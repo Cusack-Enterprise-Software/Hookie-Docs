@@ -13,7 +13,7 @@ project's event-driven [workflows](/workflows).
 | Capability | Pro and Team | Pro or Team with Brain add-on | Ultimate |
 | --- | --- | --- | --- |
 | Tables, graph and project-data pipelines | Included | Included | Included |
-| Document uploads, S3 sync and semantic search | Not included | Included | Included |
+| Document uploads, S3 sync and hybrid search | Not included | Included | Included |
 
 The add-on appears in **Plan & billing** when available and normally costs
 $10.00 a month. Ultimate is not offered in **Plan & billing**: Hookie sets it on
@@ -62,7 +62,7 @@ A document may create at most 2,500 chunks, so a smaller chunk size can reach th
 
 The document moves from `pending` to `processing` and then `ready`, or to `failed`
 with an error. Its text is retained and split into passages
-that can be found by semantic search. Excluding a document from Brain search keeps
+that can be found by search. Excluding a document from Brain search keeps
 its text but removes it from retrieval.
 
 ## Sync an S3 prefix
@@ -92,7 +92,15 @@ about 510 characters. Results return relevant passages from documents currently 
 and included in this workspace. Excluded or deleting documents are not returned.
 Workspace search returns only documents shared to the workspace; a project's own
 documents are searched from that project (see [Project context](/project-context#documents)).
-Semantic document search is distinct from graph traversal: it does not search
+
+Search is hybrid: it ranks passages by meaning (embeddings) and by their words
+(a keyword index), and merges the two lists. A passage both find ranks first, and
+exact names, codes and identifiers are found even when their meaning is vague. A
+document is findable by its words as soon as it is ready; matching by meaning
+can take a little longer to catch up. Each result's `score` is the merged rank
+score (higher is better), not a similarity percentage.
+
+Document search is distinct from graph traversal: it does not search
 arbitrary graph properties or automatically create relationships.
 
 Readers can search. Each query consumes an embedding and a vector query from
