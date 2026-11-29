@@ -26,12 +26,12 @@ A file is mirrored when it:
 - matches one of the **paths to mirror**, globs relative to the repository root where `**` crosses folders (default `agentic-context/**` and `docs/**/*.md`),
 - is not left out by a `.hookieignore` file at the repository root, which works like `.gitignore`,
 - is not a `.env` file or a key file, which are always left out,
-- is a text file under 256 KB,
+- is a text or Markdown file under 256 KB, or a PDF, Word (.docx) or HTML file under 5 MB (converted to Markdown),
 - holds nothing that looks like a key, token or password.
 
 A file that fails a check is listed as **Skipped** with the reason, and its content is never stored. Up to 500 files per repository are mirrored.
 
-The brain indexes plain ASCII text, so other characters are simplified in the mirrored copy (`é` becomes `e`, `—` becomes `--`). The file in your repository is unchanged.
+Text is mirrored exactly as written, in any language. For a PDF, Word or HTML file the brain keeps its extracted text; the file in your repository is unchanged.
 
 Mirrored files are documents with source `repo`. Files under `agentic-context/` have kind `agentic_context` and appear on the **Context** tab's **Agentic context** table; ADRs, runbooks, specs and PRDs are recognised by their folder or name.
 

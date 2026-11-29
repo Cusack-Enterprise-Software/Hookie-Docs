@@ -46,18 +46,24 @@ editing requires write access. A workspace can hold up to 50 pipelines.
 ## Upload documents
 
 Create a documents pipeline with **Uploads** as a source and **Documents** as its
-destination. You can restrict content to `text/plain` and choose a chunk size
+destination. You can choose which file types it accepts (text, Markdown, PDF,
+Word and HTML; a new pipeline accepts all five) and choose a chunk size
 from 128 to 510 characters; each of those processing steps can appear once.
 
-Enable and save the documents pipeline, then open **Documents** and select it to upload to. Disabled pipelines are not offered for uploads. Only ASCII plain text
-up to **1 MiB** per document is supported. PDF, Word, images and non-ASCII text
-are not accepted. Unsupported uploads are refused, not silently truncated.
+Enable and save the documents pipeline, then open **Documents** and select it to upload to. Disabled pipelines are not offered for uploads. A document can be:
+
+- **Text or Markdown** in any language, up to **1 MiB**, kept exactly as written.
+- **PDF, Word (.docx) or HTML**, up to **10 MiB**. Hookie converts it to Markdown
+  when you add it and keeps the extracted text, not the original file. Images
+  inside it are not described, and a scanned PDF with no text layer is refused.
+
+Other file types are refused, and nothing is ever silently truncated.
 A document may create at most 2,500 chunks, so a smaller chunk size can reach that limit before 1 MiB. Uploading identical bytes through the same pipeline returns the existing document.
 
 The document moves from `pending` to `processing` and then `ready`, or to `failed`
-with an error. Its original file is retained, and its text is split into passages
+with an error. Its text is retained and split into passages
 that can be found by semantic search. Excluding a document from Brain search keeps
-its original file but removes it from retrieval.
+its text but removes it from retrieval.
 
 ## Sync an S3 prefix
 
@@ -76,13 +82,14 @@ A changed object replaces the document from its previous version. After a comple
 listing, objects removed from the prefix have their corresponding documents deleted.
 
 Supported text extensions are `.txt`, `.text`, `.md`, `.markdown`, `.csv`, `.log`
-and `.json`. Empty objects, unsupported formats and objects larger than 1 MiB
-are skipped with a reason. The same ASCII restriction applies to uploads and S3.
+and `.json`, up to 1 MiB; `.pdf`, `.docx` and `.html` are converted as uploads are,
+up to 10 MiB. Empty objects, unsupported formats and larger objects are skipped
+with a reason.
 
 ## Search documents
 
-Search asks for a query and up to 20 results. Queries support ASCII text up to
-510 characters. Results return relevant passages from documents currently ready
+Search asks for a query and up to 20 results. Queries can be in any language, up to
+about 510 characters. Results return relevant passages from documents currently ready
 and included in this workspace. Excluded or deleting documents are not returned.
 Workspace search returns only documents shared to the workspace; a project's own
 documents are searched from that project (see [Project context](/project-context#documents)).
