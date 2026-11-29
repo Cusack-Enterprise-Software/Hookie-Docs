@@ -47,6 +47,10 @@ The account panel, your profile in the console's top bar, shows **Signed in with
 
 Hookie does not offer multi-factor authentication (an authenticator-app step) yet. If an account is ever asked for one, sign-in stops with `mfa_required` and the message that this sign-in page does not support it yet; contact [support@hookie.ai](mailto:support@hookie.ai). Over the API, `GET /admin/api/me` reports the method as `signInMethod` (see [API reference](/api-reference)).
 
+### Roles in a project
+
+On Team and Ultimate a member can also hold a role in one project, and a project can be restricted to its members. In a project, a member acts with the weaker of their workspace role and their project role. See [Restricted projects and project roles](/projects#restricted-projects-and-project-roles).
+
 ## API keys
 
 An **API key** (`hk_…`) lets a system with no browser, such as a CI job, a script or your own backend, call the admin API and the hosted MCP server at `/mcp`. Owners and admins create them in **Settings → API keys**, and only a person signed in to the console can: an agent or another key cannot.

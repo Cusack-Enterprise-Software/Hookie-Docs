@@ -84,6 +84,8 @@ are skipped with a reason. The same ASCII restriction applies to uploads and S3.
 Search asks for a query and up to 20 results. Queries support ASCII text up to
 510 characters. Results return relevant passages from documents currently ready
 and included in this workspace. Excluded or deleting documents are not returned.
+Workspace search returns only documents shared to the workspace; a project's own
+documents are searched from that project (see [Project context](/project-context#documents)).
 Semantic document search is distinct from graph traversal: it does not search
 arbitrary graph properties or automatically create relationships.
 

@@ -5,8 +5,9 @@ icon: "brain"
 ---
 
 **Workspace Brain → AI Memory** keeps reusable notes from your agent conversations
-in Hookie. It is included with Pro, Team and Ultimate and does not require the
-document Brain add-on.
+in Hookie. Every memory belongs to a project (the Default project when none is
+named), and memories are included on every plan. A project's memories and
+decisions also appear on its **Context** tab; see [Project context](/project-context).
 
 ## Connect your agent
 
@@ -27,6 +28,7 @@ It can include a chat thread ID, title and HTTPS link so you can trace the sourc
 A stable `memory_key` lets the same source app update an existing artifact instead
 of creating a duplicate.
 
+Pass `project_id` to read and write a project's memories (`/admin/api/projects/{project_id}/memories`).
 Use `list_memories` or `get_memory` to recall context, `update_memory` to edit it,
 and `delete_memory` to remove it. `list_memory_threads` lists the saved thread
 groups. The console lets you filter by app, chat thread and search text, then open
@@ -44,11 +46,21 @@ A memory is private to its author by default. Other members, including workspace
 owners and admins, cannot read it. Private memories are omitted from workspace
 exports.
 
-To share a memory, set its visibility to **Team**. Linking it to a project is optional.
-Every member of the workspace, and their authorized agents, can then read it.
-The project is a context label, not a restriction to that project's members.
-Only the author can edit the memory. An owner or admin can remove a shared memory.
-Shared memories are included in workspace exports.
+To share a memory, set its visibility:
+
+- **Project**: everyone who can see its project, and their authorized agents.
+  A member a [restricted project](/projects#restricted-projects-and-project-roles)
+  is hidden from cannot read it.
+- **Workspace**: every member of the workspace. Another project's reads include it
+  only when the workspace has the Workspace Brain (the Brain add-on, or Ultimate).
+  The older value `team` is still accepted and means **Workspace**.
+
+A memory in a project hidden from someone is never shown to them, whatever its
+visibility, unless they wrote it. Only the author can edit the memory. An owner or
+admin can remove a shared memory. Shared memories are included in workspace exports.
+
+A memory also has a **kind**: `memory`, `decision` or `thread_summary`. Agents file
+decisions with `record_decision`; see [Project context](/project-context).
 
 Change visibility back to **Private** to stop future shared reads. This cannot
 retract copies already returned to other people or agents.

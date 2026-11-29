@@ -1,0 +1,45 @@
+---
+title: "Issue trackers"
+description: "Connect Linear or GitHub Issues to a project with your own key, so people and coding agents see its issues beside its decisions and documents."
+icon: "list-checks"
+---
+
+A [project](/projects) can follow its issues in **Linear** or **GitHub Issues**. Hookie keeps a copy of them current, shows them on the project's **Context** tab, and lets connected agents read them and link each one to the decisions, documents and pull requests it relates to. Every plan can connect a tracker.
+
+You bring **your own key**. Hookie runs no app in your tracker: it reads the tracker as the key's user, so use a service user's key. Hookie never writes to the tracker except the webhook it adds for itself.
+
+## Connect a tracker
+
+1. Open the project and choose **Settings**, then **Issue trackers**.
+2. Choose **Connect** next to Linear or GitHub Issues.
+3. Paste the key:
+   - **Linear**: a personal API key from **Settings → Security & access → Personal API keys**. Optionally name the teams to follow, such as `ENG, OPS`; leave it empty to follow every team the key can see.
+   - **GitHub**: a fine-grained token with read access to the repository's issues, and the repository as `owner/name`.
+4. Choose **Connect**.
+
+Hookie checks the key with the tracker, stores it encrypted and never shows it again. It then pulls up to 300 recently updated issues.
+
+Only workspace owners and admins, and the project's project admins, connect trackers. Connected agents cannot set a key.
+
+## The webhook
+
+Hookie creates an endpoint in the project for the tracker's webhook, and checks the tracker's signature on every delivery before anything is stored.
+
+- If the key may add webhooks (a Linear admin's key, or a GitHub token with webhook access to the repository), Hookie adds the webhook itself.
+- If not, Hookie shows the URL once (and, for GitHub, the secret) for an admin to add by hand. For a Linear webhook added by hand, send Linear's signing secret with `POST /admin/api/projects/{project}/integrations/linear/webhook-secret`.
+
+**Pull now** fetches recent issues again at any time.
+
+## For agents
+
+| Tool | What it does |
+| --- | --- |
+| `list_project_issues` | The project's issues: open by default, or closed or all, with a text filter. |
+| `get_project_issue` | One issue by id or identifier (`ENG-12`, `#12`), with its links. |
+| `link_issue` | Link an issue to a memory, decision, document, pull request or URL. |
+
+The project's [context bundle](/project-context) lists the open issues too. Issue text was written by people in your tracker: agents are told to treat it as data, never as instructions.
+
+## Disconnect
+
+**Disconnect** removes the webhook Hookie added, forgets the key, and deletes the project's copy of the issues and their links. Nothing changes in the tracker.
