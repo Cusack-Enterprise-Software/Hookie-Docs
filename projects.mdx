@@ -46,6 +46,44 @@ Each plan includes a number of projects, the Default project included:
 
 The **Projects** page shows how many you have used. At the limit, **Create a project** is not offered, and the API answers `403` with `"code": "project_limit_reached"`, `max_projects`, `projects` and an `upgrade_url`. Cloning a project counts as creating one. A workspace that already has more projects than its plan allows, for example after a downgrade, keeps all of them; it just cannot add another until it is under the limit. `GET /admin/api/projects` returns `max_projects` beside the list, `null` when the plan has no limit.
 
+## Restricted projects and project roles
+
+On **Team** and **Ultimate**, a project can be closed to everyone but its members. Open the project's **Settings → Access**:
+
+- **Visible to: Everyone in the workspace** is how every project starts.
+- **Visible to: Only this project's members** hides it from every member who is not added to it. Workspace owners and admins always see every project.
+
+To anyone it is hidden from, the project does not exist: it is not in the project list, Home or Analytics, and every route under `/admin/api/projects/{id}` answers `404`, as a project in another workspace does. The Default project always stays open to the workspace.
+
+### Project members
+
+Add a workspace member under **Settings → Access → Add member** with a project role:
+
+| Project role | In this project |
+| --- | --- |
+| **Project admin** | Builds, and adds or removes the project's developers and viewers. |
+| **Developer** | Builds: endpoints, rules, destinations, workflows. |
+| **Viewer** | Reads, and changes nothing. |
+
+A project role only narrows. In the project, a member acts with the **weaker** of their workspace role and their project role: a workspace developer added as a viewer only reads there, and a workspace viewer added as a developer still only reads. Owners and admins already see every project, so they are not added.
+
+Workspace owners and admins change project members, and so does the project's own project admin, who cannot make anyone else a project admin. Connected agents and API keys cannot change who sees a project. They see exactly what their person sees.
+
+### Members who see only their projects
+
+For contractors and other outside help, create the invite with **Only the projects I add them to** ticked (in the API, `"scope": "projects"` on `POST /admin/api/invites`). They join seeing no project at all, the Default project included, until you add them to one. They cannot create or clone a project. An owner or admin can switch an existing member either way under **Settings → Members**, or with `PATCH /admin/api/members/{user_id}` and `{"scope": "projects"}`.
+
+### What a member with hidden projects cannot open
+
+A few views span every project. For a member with projects hidden from them:
+
+- **The audit log** answers `403` with `"code": "project_restricted"`.
+- **Tables, the workspace knowledge graph and the Workspace Brain** answer the same. Each project's own brain stays open to them on its **Context** tab (see [Project context](/project-context)).
+- **The live tail** must name a project they can see, with `?project_id=`.
+- Home's usage totals stay the workspace's totals, while its project lists show only their projects.
+
+Over the API: `GET`, `POST /admin/api/projects/{project_id}/members` and `PATCH`, `DELETE /admin/api/projects/{project_id}/members/{user_id}`; `PATCH /admin/api/projects/{project_id}` with `{"access": "restricted"}`. Below Team these answer `403` with `"code": "plan_feature_unavailable"`.
+
 ## The project slug
 
 Hookie makes a slug from the name, with a short random suffix, such as `orders-x7k2qa`. It is the second segment of every endpoint URL in the project:

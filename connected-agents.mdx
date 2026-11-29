@@ -127,6 +127,36 @@ Two refusals carry no link, because widening would not help:
   ```
 - `code: "agent_not_permitted"` — no agent may do this at any level: billing, platform administration, managing connected agents, invites and member changes, switching workspaces, and revealing or rotating a destination's signing secret.
 
+## Pin it to projects
+
+By default an agent sees every project its person sees. To keep it to the
+repository it works in, pin it to one or more projects: in **Settings → Connected
+agents**, choose **Choose projects** beside the agent, tick the projects and set a
+level for each.
+
+| Pin level | At most, in that project |
+| --- | --- |
+| Read | Viewer |
+| Write | Developer |
+| Manage | Admin |
+
+A pinned agent:
+
+- Sees only its pinned projects. Every other one, the Default project included,
+  answers `404` as if it did not exist.
+- Acts in each at the weakest of its access level, its person's role (and project
+  role) and the pin's level.
+- Cannot create or clone a project, and cannot open views that span every project:
+  the audit log, tables, the workspace graph and the Workspace Brain, or a live tail
+  with no project.
+
+Pins are on every plan. Only the agent's own person sets them, from the workspace
+the agent acts in, and only to projects that person can see. Clearing every pin
+returns the agent to every project. Pins go when the agent is revoked, when the
+project is deleted, or when its person leaves the workspace. Over the API:
+`GET` and `PUT /admin/api/agents/{client_id}/projects` with
+`{"projects": [{"project_id": "…", "level": "write"}]}`.
+
 ## Revoke
 
 **Settings → Connected agents** in the console lists everything you have connected, what each may do, and when it last acted. Revoking takes effect on the agent's next call, even though its token is still valid, because Hookie checks its own grant on every request.
