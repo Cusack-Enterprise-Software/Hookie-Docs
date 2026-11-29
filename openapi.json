@@ -137,7 +137,7 @@
           "upgrade_url": {
             "type": "string",
             "format": "uri",
-            "description": "Present on a monthly-quota 429, and on a `member_limit_reached` 403 (the console's Settings \u2192 Plan & billing)."
+            "description": "Present on a monthly-quota 429, and on a `member_limit_reached` or `project_limit_reached` 403 (the console's Settings \u2192 Plan & billing)."
           },
           "reason": {
             "type": "string",
@@ -149,9 +149,10 @@
               "agent_scope_insufficient",
               "insufficient_role",
               "agent_not_permitted",
-              "member_limit_reached"
+              "member_limit_reached",
+              "project_limit_reached"
             ],
-            "description": "Present on a 403 to an OAuth-connected agent, and on a member-limit 403 to anyone. `agent_scope_insufficient`: the agent's grant is below what the call needs, and widening it would let the call through (see `required_scope` and `manage_url`). `insufficient_role`: the user's OWN workspace role does not allow the call, so no grant can \u2014 a workspace owner or admin has to change the user's role first, in the console under Settings \u2192 Members. `agent_not_permitted`: no connected agent or API key may do this at any scope (billing, platform admin, managing connected agents, a destination's signing secret, invites of any kind, changing a role, removing a member, transferring ownership, listing or switching a person's workspaces, and creating API keys). To a self-registered agent account nobody has claimed yet (#331) it also carries `claim_required: true`: a person must claim the workspace with the claim link from registration before anyone can do it. `member_limit_reached` (#308): the workspace already has as many members as its plan allows, so an invite cannot be created or accepted; `max_members`, `members` and `upgrade_url` say how many and where to upgrade."
+            "description": "Present on a 403 to an OAuth-connected agent, and on a member-limit 403 to anyone. `agent_scope_insufficient`: the agent's grant is below what the call needs, and widening it would let the call through (see `required_scope` and `manage_url`). `insufficient_role`: the user's OWN workspace role does not allow the call, so no grant can \u2014 a workspace owner or admin has to change the user's role first, in the console under Settings \u2192 Members. `agent_not_permitted`: no connected agent or API key may do this at any scope (billing, platform admin, managing connected agents, a destination's signing secret, invites of any kind, changing a role, removing a member, transferring ownership, listing or switching a person's workspaces, and creating API keys). To a self-registered agent account nobody has claimed yet (#331) it also carries `claim_required: true`: a person must claim the workspace with the claim link from registration before anyone can do it. `member_limit_reached` (#308): the workspace already has as many members as its plan allows, so an invite cannot be created or accepted; `max_members`, `members` and `upgrade_url` say how many and where to upgrade. `project_limit_reached` (#664): the workspace already has as many projects as its plan allows (Free 2, Starter 5, Pro 15, Team 50, Ultimate unlimited; the Default project counts), so a project cannot be created or cloned; `max_projects`, `projects` and `upgrade_url` say how many and where to upgrade. A workspace already over the limit keeps its projects."
           },
           "required_scope": {
             "type": "string",
@@ -185,6 +186,14 @@
           "members": {
             "type": "integer",
             "description": "With `code: \"member_limit_reached\"`: the workspace's members now."
+          },
+          "max_projects": {
+            "type": "integer",
+            "description": "With `code: \"project_limit_reached\"`: the plan's project limit."
+          },
+          "projects": {
+            "type": "integer",
+            "description": "With `code: \"project_limit_reached\"`: the workspace's projects now."
           },
           "customer_id": {
             "type": [
@@ -8326,7 +8335,8 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "projects"
+                    "projects",
+                    "max_projects"
                   ],
                   "properties": {
                     "projects": {
@@ -8386,6 +8396,13 @@
                           }
                         }
                       }
+                    },
+                    "max_projects": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "The plan's project limit, the Default project included; null is unlimited (#664)."
                     }
                   }
                 }
@@ -8566,7 +8583,7 @@
             }
           },
           "403": {
-            "description": "Insufficient role - project creation is owner/admin only, so a developer is refused here even though it may write project resources; also returned for a cookie-authenticated mutation missing the X-Requested-With: fetch header. Also `reason: \"workspace_suspended\"` while the workspace is suspended. For an OAuth-connected agent the body also carries `code`, `required_scope` and `granted_scopes`, plus `manage_url` when widening its grant in Settings \u2192 Connected agents would let the call through (see Error).",
+            "description": "Insufficient role - project creation is owner/admin only, so a developer is refused here even though it may write project resources; also returned for a cookie-authenticated mutation missing the X-Requested-With: fetch header. Also `reason: \"workspace_suspended\"` while the workspace is suspended. For an OAuth-connected agent the body also carries `code`, `required_scope` and `granted_scopes`, plus `manage_url` when widening its grant in Settings \u2192 Connected agents would let the call through (see Error); or `project_limit_reached` (#664): the plan's project limit is reached.",
             "content": {
               "application/json": {
                 "schema": {

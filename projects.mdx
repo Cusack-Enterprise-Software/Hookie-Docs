@@ -34,7 +34,17 @@ Open **Projects** and choose **Create a project**. Give it a **Name** (up to 80 
 
 The choice only decides what the project starts with: either kind can have endpoints, AI triggers and workflows added later. It is shown as the project's **Type**, **Endpoints** or **AI trigger**, on **Home**, in the **Projects** list and in the project's **Settings**. The API and the MCP tools keep the stored values `webhook` and `ai_trigger`.
 
-Only owners and admins can create projects. Over the API, send `POST /admin/api/projects` with `{"name": "Orders", "type": "webhook"}`, or `"type": "ai_trigger"`. A connected agent with `hookie:manage` uses `create_project`. Hookie does not limit how many projects a workspace has.
+Only owners and admins can create projects. Over the API, send `POST /admin/api/projects` with `{"name": "Orders", "type": "webhook"}`, or `"type": "ai_trigger"`. A connected agent with `hookie:manage` uses `create_project`.
+
+### How many projects a plan allows
+
+Each plan includes a number of projects, the Default project included:
+
+| Free | Starter | Pro | Team | Ultimate |
+| --- | --- | --- | --- | --- |
+| 2 | 5 | 15 | 50 | Unlimited |
+
+The **Projects** page shows how many you have used. At the limit, **Create a project** is not offered, and the API answers `403` with `"code": "project_limit_reached"`, `max_projects`, `projects` and an `upgrade_url`. Cloning a project counts as creating one. A workspace that already has more projects than its plan allows, for example after a downgrade, keeps all of them; it just cannot add another until it is under the limit. `GET /admin/api/projects` returns `max_projects` beside the list, `null` when the plan has no limit.
 
 ## The project slug
 
