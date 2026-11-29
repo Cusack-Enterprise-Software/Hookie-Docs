@@ -8491,7 +8491,7 @@
                               "review",
                               "auto"
                             ],
-                            "description": "What automatic memory capture does with what it proposes (#682): `review` (the default) keeps proposals for their author to approve, `auto` saves them, `off` refuses capture."
+                            "description": "What automatic memory capture does with what it proposes (#682): `auto` (the default since #698) saves them, `review` keeps proposals for their author to approve, `off` refuses capture."
                           },
                           "agent_decision_review": {
                             "type": "boolean",
@@ -8888,7 +8888,7 @@
                             "review",
                             "auto"
                           ],
-                          "description": "What automatic memory capture does with what it proposes (#682): `review` (the default) keeps proposals for their author to approve, `auto` saves them, `off` refuses capture."
+                          "description": "What automatic memory capture does with what it proposes (#682): `auto` (the default since #698) saves them, `review` keeps proposals for their author to approve, `off` refuses capture."
                         },
                         "agent_decision_review": {
                           "type": "boolean",
@@ -9100,7 +9100,7 @@
                       "review",
                       "auto"
                     ],
-                    "description": "Automatic memory capture for this project (#682): review (the default), auto or off. A person only, never an agent or API key. Audited in `project_updated`."
+                    "description": "Automatic memory capture for this project (#682): auto (the default since #698), review or off. A person only, never an agent or API key. Audited in `project_updated`."
                   },
                   "agent_decision_review": {
                     "type": "boolean",
@@ -53590,7 +53590,7 @@
                   },
                   "connection_string": {
                     "type": "string",
-                    "description": "postgres://user:password@host:5432/database. Write-only: never returned. TLS is required."
+                    "description": "Your own read-only PostgreSQL login, as postgres://user:password@host:5432/database. Create a role with SELECT only, since a login that can write is refused. Write-only: never returned. TLS is required."
                   },
                   "schemas": {
                     "type": "array",
@@ -53728,7 +53728,7 @@
                   },
                   "connection_string": {
                     "type": "string",
-                    "description": "postgres://user:password@host:5432/database. Write-only: never returned. TLS is required."
+                    "description": "Your own read-only PostgreSQL login, as postgres://user:password@host:5432/database. Create a role with SELECT only, since a login that can write is refused. Write-only: never returned. TLS is required."
                   },
                   "schemas": {
                     "type": "array",
@@ -54406,7 +54406,8 @@
                   },
                   "token": {
                     "type": "string",
-                    "writeOnly": true
+                    "writeOnly": true,
+                    "description": "Your own GitHub fine-grained token for this repository. It needs Contents: read. Add Webhooks: write if Hookie should add the push webhook. Create it in GitHub under Settings, Developer settings. Write-only."
                   },
                   "branch": {
                     "type": "string",
@@ -54672,7 +54673,7 @@
       "post": {
         "operationId": "extractProjectMemories",
         "summary": "Capture memories from an agent session",
-        "description": "Automatic memory capture (#682). Send the transcript of a working session (at most 300,000 characters); Workers AI reads its last 20,000 characters and proposes up to 5 memories and decisions worth keeping, skipping what the project already knows. Credential-shaped text is redacted before the model sees it, the transcript is never stored (the AI call log records only its size), and a proposal holding a credential is dropped. The project's `memory_extraction` setting decides what happens: `review` (the default) saves them as the caller's proposals with status pending, seen only by the caller until they approve each one; `auto` saves them as ordinary memories; `off` answers 409 `memory_extraction_off`. Requires write access in the project. Each call counts against the plan's daily allowance (Free 10, Starter 40, Pro 100, Team 300, Ultimate 1,000 per UTC day): 429 `memory_extraction_limit_reached` with `limit` and `upgrade_url` once used. Model tokens count against the monthly AI allowance (429 `ai_quota_exceeded`). 503 when the model is busy; that call is not charged.",
+        "description": "Automatic memory capture (#682). Send the transcript of a working session (at most 300,000 characters); Workers AI reads its last 20,000 characters and proposes up to 5 memories and decisions worth keeping, skipping what the project already knows. Credential-shaped text is redacted before the model sees it, the transcript is never stored (the AI call log records only its size), and a proposal holding a credential is dropped. The project's `memory_extraction` setting decides what happens: `auto` (the default) saves them as ordinary memories; `review` saves them as the caller's proposals with status pending, seen only by the caller until they approve each one; `off` answers 409 `memory_extraction_off`. Requires write access in the project. Each call counts against the plan's daily allowance (Free 10, Starter 40, Pro 100, Team 300, Ultimate 1,000 per UTC day): 429 `memory_extraction_limit_reached` with `limit` and `upgrade_url` once used. Model tokens count against the monthly AI allowance (429 `ai_quota_exceeded`). 503 when the model is busy; that call is not charged.",
         "tags": [
           "Projects"
         ],
@@ -55536,7 +55537,7 @@
                 "properties": {
                   "config": {
                     "type": "object",
-                    "description": "The source's settings. notion: {} (every page shared with the integration). gdrive: {folder_id} (a folder id or its URL, shared with the service account). confluence: {site, email, space_keys} (site is your-site.atlassian.net; email is the Atlassian account the API token belongs to; up to 20 space keys). web: {url} (an https start page; pages under the same origin and path are read, robots.txt is honoured)."
+                    "description": "The source's settings. notion: {} (every page shared with your own Notion integration). gdrive: {folder_id} (a folder id or its URL, shared with your own service account). confluence: {site, email, space_keys} (site is your-site.atlassian.net; email is the Atlassian account the API token belongs to; up to 20 space keys). web: {url} (an https start page; pages under the same origin and path are read, robots.txt is honoured)."
                   },
                   "credential": {
                     "type": "string",
@@ -55619,7 +55620,7 @@
                 "properties": {
                   "config": {
                     "type": "object",
-                    "description": "The source's settings. notion: {} (every page shared with the integration). gdrive: {folder_id} (a folder id or its URL, shared with the service account). confluence: {site, email, space_keys} (site is your-site.atlassian.net; email is the Atlassian account the API token belongs to; up to 20 space keys). web: {url} (an https start page; pages under the same origin and path are read, robots.txt is honoured)."
+                    "description": "The source's settings. notion: {} (every page shared with your own Notion integration). gdrive: {folder_id} (a folder id or its URL, shared with your own service account). confluence: {site, email, space_keys} (site is your-site.atlassian.net; email is the Atlassian account the API token belongs to; up to 20 space keys). web: {url} (an https start page; pages under the same origin and path are read, robots.txt is honoured)."
                   },
                   "credential": {
                     "type": "string",
