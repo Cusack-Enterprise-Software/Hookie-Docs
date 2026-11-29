@@ -78,6 +78,7 @@
           "brain-ingestion",
           "ai-memory",
           "stale-memories",
+          "storage-rules",
           "customer-portal",
           "broadcast-logs",
           "analytics",
