@@ -59,8 +59,8 @@ What happens next is set per project under **Settings → Automatic memory captu
 
 | Setting | What happens |
 | --- | --- |
-| **Propose, and I approve each one** (default) | Proposals wait on the Context tab under **Waiting for your review**. Only the person whose agent ran the session sees them, and agents never recall them, until that person approves one. |
-| **Save straight away** | Proposals are saved as memories without review. |
+| **Save straight away** (default) | Proposals are saved as memories without review. |
+| **Propose, and I approve each one** | Proposals wait on the Context tab under **Waiting for your review**. Only the person whose agent ran the session sees them, and agents never recall them, until that person approves one. |
 | **Off** | Nothing is captured (`409 memory_extraction_off`). Agents can still save memories one at a time. |
 
 Only a person approves a proposal, never an agent, and only an owner or admin, never an agent, changes the setting.
@@ -85,7 +85,9 @@ Under **Settings → Automatic memory capture**, an owner or admin can turn on *
 
 ## Documents
 
-Upload with **Add a document**, `upload_project_document`, or `POST /admin/api/projects/{project_id}/brain/documents`: send `text` (with `content_type` `text/plain` or `text/markdown`; any language, up to 1 MiB), or a PDF, Word or HTML file as `content_base64` with its `content_type` (up to 10 MiB). Hookie converts a file to Markdown and keeps that text, not the original. Through an agent a tool call is limited to 1 MiB, so files sent that way must be under about 700 KB. A document has a `kind` (`prd`, `spec`, `adr`, `runbook`, `agentic_context`, `generated` or `other`) and a `source` (`upload`, `repo` or `agent`; an agent's upload is always marked `agent`).
+Upload with **Add a document**, `upload_project_document`, or `POST /admin/api/projects/{project_id}/brain/documents`: send `text` (with `content_type` `text/plain` or `text/markdown`; any language, up to 1 MiB), or a PDF, Word or HTML file as `content_base64` with its `content_type` (up to 10 MiB). Hookie converts a file to Markdown and keeps that text, not the original. Through an agent a tool call is limited to 1 MiB, so files sent that way must be under about 700 KB. A document has a `kind` (`prd`, `spec`, `adr`, `runbook`, `agentic_context`, `generated` or `other`) and a `source` (`upload`, `repo`, `connector` or `agent`; an agent's upload is always marked `agent`).
+
+Documents can also be mirrored into the brain and kept current for you: from a GitHub repository with [repository sync](/repository-sync) (source `repo`), or from Notion, Google Drive, Confluence or a public website with [knowledge connectors](/knowledge-connectors) (source `connector`).
 
 A project's documents are indexed in their own search space, so another project's search never finds them. A document can instead be shared to the workspace with `"share_scope": "workspace"` when it is uploaded. That needs the Workspace Brain, and cannot be changed later.
 

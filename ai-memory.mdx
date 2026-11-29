@@ -37,8 +37,8 @@ a memory to edit it or follow its source thread.
 The CLI exposes these tools as `hookie memories …`. The explicit project behavior below requires `@hookieai/cli` **0.3.1 or later**. Use `--project` explicitly when you want to link a saved memory, filter a list or change an existing link. Omitting it does not apply the Default project.
 
 Your agent can also hand over a whole session with `extract_memories`, and Hookie
-proposes what is worth keeping. By default the proposals wait for you to approve
-them on the project's Context tab; see [Automatic memory capture](/project-context#automatic-memory-capture).
+proposes what is worth keeping. By default the proposals are saved straight away
+(a project can make them wait for your approval instead); see [Automatic memory capture](/project-context#automatic-memory-capture).
 
 Every change to a memory keeps its earlier version, which you can compare and
 restore with `list_memory_versions` and `restore_memory_version`, or on the
