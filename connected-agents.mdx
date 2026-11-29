@@ -161,6 +161,10 @@ project is deleted, or when its person leaves the workspace. Over the API:
 `GET` and `PUT /admin/api/agents/{client_id}/projects` with
 `{"projects": [{"project_id": "…", "level": "write"}]}`.
 
+## See what it read
+
+Every read an agent makes from the brain (searches, the context bundle, documents, memories and graph queries) is logged with its query and the ids and titles that came back, never the content. Choose **Reads** beside the agent, or see [Brain reads](/brain-reads).
+
 ## Revoke
 
 **Settings → Connected agents** in the console lists everything you have connected, what each may do, and when it last acted. Revoking takes effect on the agent's next call, even though its token is still valid, because Hookie checks its own grant on every request.

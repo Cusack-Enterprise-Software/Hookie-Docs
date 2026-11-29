@@ -1,0 +1,55 @@
+---
+title: "Brain reads"
+description: "See what each agent and person read from the brain: who read, how, the query and which documents, memories and graph nodes came back. Never the text itself."
+icon: "eye"
+---
+
+Hookie keeps a log of reads from a workspace's brain, by [connected agents](/connected-agents), [API keys](/api-keys) and people. Use it to check what an agent looked at before it acted, or to answer "who has been reading this document?".
+
+## What is logged
+
+One entry per request, for each of these reads:
+
+- [Knowledge search](/project-context) and the project context bundle (`get_project_context`). A search that looks through memories, documents, the graph and issues at once is one entry.
+- Document search, opening a document, downloading its file and reading an earlier version.
+- Opening a memory, and memory searches (a list with a search term).
+- Workspace document search and document reads, and graph context queries.
+
+Each entry records:
+
+- **Who read:** the connected agent or API key and the person it acts for, or the person.
+- **How:** through MCP, the API or the console.
+- **Where:** the project, or the workspace brain.
+- **What was asked:** the query, up to 500 characters. A query that looks like a credential is stored as withheld.
+- **What came back:** the ids and titles of the documents, memories, decisions, graph nodes and issues returned, up to 50.
+
+**Never the content.** The log keeps no document text, passage, memory content, node properties or issue description. A private memory is logged by its id only, without its title. Plain listings (all documents, all memories, issues, repository files, connector pages) are not logged.
+
+## Where to find it
+
+- **Settings → Brain reads** for the whole workspace.
+- A project's **Context** tab, for that project's reads.
+- **Reads** beside an agent in **Settings → Connected agents**, or beside a key in **API keys**.
+
+Filter by reader, kind of reader (agents, people or everyone), the kind of read, a document, the query text and dates.
+
+## Who sees what
+
+- **Owners and admins** see everyone's reads and can export them as CSV or JSON. Each export is recorded in the audit log.
+- **Everyone else** sees their own reads and their agents' reads.
+- Someone kept out of some [projects](/projects), including an agent pinned to one project, sees nothing of those projects in the log, and no workspace-brain reads.
+
+Agents can read the log too, with the `list_brain_reads` MCP tool, under the same rules.
+
+## How long reads are kept
+
+Reads follow the plan's history retention:
+
+| Plan | Kept for |
+| --- | --- |
+| Free | 7 days |
+| Starter | 30 days |
+| Pro | 90 days |
+| Team and Ultimate | 1 year |
+
+Deleting a project deletes its reads. Reads are included in a [workspace export](/data-deletion) and removed when the workspace is erased.
