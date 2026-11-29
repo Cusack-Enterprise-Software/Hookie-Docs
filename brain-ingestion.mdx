@@ -68,12 +68,11 @@ its text but removes it from retrieval.
 ## Sync an S3 prefix
 
 Add an **S3** source to a documents pipeline, with its bucket, AWS region and
-optional prefix. After saving, open **S3 sources…** to configure credentials.
+optional prefix. After saving, open **S3 sources…** and enter an access key id and secret access key from your own AWS account. Create them in the AWS console under **IAM → Users → Security credentials → Create access key**.
 Credentials are separate from the pipeline definition, encrypted at rest and
 never returned by the listing API. Connected OAuth agents cannot set them.
 
-Use an AWS principal restricted to listing the chosen bucket prefix and reading
-its objects. Hookie does not need write or delete access to your bucket.
+Use an IAM user in your own AWS account that can only list the chosen bucket prefix and read its objects (`s3:ListBucket` and `s3:GetObject`). Hookie has no AWS account or role of its own to grant. It does not need write or delete access to your bucket.
 
 Choose **Sync S3 now** to start a run. Enabled sources with credentials also sync
 hourly. Hookie lists and reads the chosen AWS regional S3 endpoint without
