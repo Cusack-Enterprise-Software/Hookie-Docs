@@ -2622,6 +2622,157 @@
             "format": "date-time"
           }
         }
+      },
+      "BrainRead": {
+        "type": "object",
+        "description": "One read from the Brain (#686): who read, how, the query and the ids and titles it returned. Never a document body, passage text, memory content or node properties.",
+        "required": [
+          "id",
+          "at",
+          "project_id",
+          "user_id",
+          "actor_kind",
+          "credential",
+          "via",
+          "operation",
+          "items",
+          "item_count",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "project_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "null for a read of the workspace Brain."
+          },
+          "project_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "user_id": {
+            "type": "string",
+            "description": "The person. An agent or API key reads for this person."
+          },
+          "user_email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "actor_kind": {
+            "type": "string",
+            "enum": [
+              "person",
+              "oauth_agent",
+              "api_key",
+              "agent_registration",
+              "agent_account"
+            ]
+          },
+          "credential": {
+            "type": "string",
+            "description": "session, oauth:<client id>, api_key:<id> or oauth:workos_registration:<id>."
+          },
+          "agent_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The agent's registered name, the API key's name, or its client id. null for a person."
+          },
+          "via": {
+            "type": "string",
+            "enum": [
+              "console",
+              "api",
+              "mcp"
+            ]
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "knowledge",
+              "search",
+              "context",
+              "document_get",
+              "document_content",
+              "document_version",
+              "workspace_search",
+              "memory_get",
+              "memory_search",
+              "graph_context"
+            ]
+          },
+          "query": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "At most 500 characters; [withheld: looks like a credential] when it looked like one."
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "required": [
+                "k",
+                "id"
+              ],
+              "properties": {
+                "k": {
+                  "type": "string",
+                  "enum": [
+                    "doc",
+                    "memory",
+                    "node",
+                    "issue",
+                    "decision"
+                  ]
+                },
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The title. null for a private memory (its author's alone) and a document that was not found."
+                },
+                "p": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The item's project: an id, null for none (the workspace Brain, a workspace memory), absent when unknown. A caller with hidden projects is shown only items of projects they can see."
+                }
+              }
+            }
+          },
+          "item_count": {
+            "type": "integer",
+            "description": "How many were returned, even when items holds only the first 50."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "not_found"
+            ]
+          }
+        }
       }
     },
     "parameters": {
@@ -8491,7 +8642,7 @@
                               "review",
                               "auto"
                             ],
-                            "description": "What automatic memory capture does with what it proposes (#682): `review` (the default) keeps proposals for their author to approve, `auto` saves them, `off` refuses capture."
+                            "description": "What automatic memory capture does with what it proposes (#682): `auto` (the default since #698) saves them, `review` keeps proposals for their author to approve, `off` refuses capture."
                           },
                           "agent_decision_review": {
                             "type": "boolean",
@@ -8888,7 +9039,7 @@
                             "review",
                             "auto"
                           ],
-                          "description": "What automatic memory capture does with what it proposes (#682): `review` (the default) keeps proposals for their author to approve, `auto` saves them, `off` refuses capture."
+                          "description": "What automatic memory capture does with what it proposes (#682): `auto` (the default since #698) saves them, `review` keeps proposals for their author to approve, `off` refuses capture."
                         },
                         "agent_decision_review": {
                           "type": "boolean",
@@ -9100,7 +9251,7 @@
                       "review",
                       "auto"
                     ],
-                    "description": "Automatic memory capture for this project (#682): review (the default), auto or off. A person only, never an agent or API key. Audited in `project_updated`."
+                    "description": "Automatic memory capture for this project (#682): auto (the default since #698), review or off. A person only, never an agent or API key. Audited in `project_updated`."
                   },
                   "agent_decision_review": {
                     "type": "boolean",
@@ -21342,6 +21493,332 @@
             }
           }
         ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ]
+      }
+    },
+    "/admin/api/brain-reads": {
+      "get": {
+        "operationId": "listBrainReads",
+        "summary": "List Brain reads",
+        "tags": [
+          "Audit"
+        ],
+        "description": "What agents and people read from the Brain (#686): every search, context bundle, knowledge search, document, memory and graph read, across the workspace, with who read it, how (console, API or MCP), the query and the ids and titles returned. Never a body. Kept for the plan's Brain history retention (Free 7 days, Starter 30, Pro 90, Team and Ultimate 365). Owners and admins see every read; anyone else sees only their own and their agents' (an agent is held to its grant, so it sees every read only at hookie:manage). A project hidden from the caller never shows; a caller with hidden projects (or an agent pinned to some) sees no read with no project, and of each read only the items of projects they can see. The list and the export take the same filters, so a file holds exactly the rows on screen.",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "A project id, or none for reads of the workspace Brain."
+          },
+          {
+            "name": "agent",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "One reader's credential: session, oauth:<client id>, api_key:<id> or oauth:workos_registration:<id>."
+          },
+          {
+            "name": "user",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "One person's user id (their reads and their agents'). With agent, that person's copy of the agent: one client id can be several people's agents."
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "agents",
+                "people",
+                "all"
+              ]
+            },
+            "description": "agents, people or all (the default)."
+          },
+          {
+            "name": "operation",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "knowledge",
+                "search",
+                "context",
+                "document_get",
+                "document_content",
+                "document_version",
+                "workspace_search",
+                "memory_get",
+                "memory_search",
+                "graph_context"
+              ]
+            },
+            "description": "One kind of read."
+          },
+          {
+            "name": "document",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only reads that returned this document id."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Part of the query text."
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "ISO 8601 time, inclusive."
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "ISO 8601 time, inclusive."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "1 to 100 (default 25)."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Rows to skip."
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "csv",
+                "json"
+              ]
+            },
+            "description": "csv or json downloads every matching row (up to 10,000) as a file: owner/admin only, and audited as export_brain_reads."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Newest first. With format=csv the body is a text/csv attachment (brain-reads-<date>.csv) whose items column reads name (id); name (id). With format=json it is an attachment holding {reads}.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "reads",
+                        "total",
+                        "limit",
+                        "offset"
+                      ],
+                      "properties": {
+                        "reads": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/BrainRead"
+                          }
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "offset": {
+                          "type": "integer"
+                        }
+                      },
+                      "description": "The paged list (no format)."
+                    },
+                    {
+                      "type": "object",
+                      "description": "format=json: the export file, every matching row (up to 10,000) with no paging fields.",
+                      "required": [
+                        "reads"
+                      ],
+                      "properties": {
+                        "reads": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/BrainRead"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ]
+      }
+    },
+    "/admin/api/brain-reads/readers": {
+      "get": {
+        "operationId": "listBrainReaders",
+        "summary": "List who read from the Brain",
+        "tags": [
+          "Audit"
+        ],
+        "description": "The readers in the Brain read log the caller may see (#686), one per credential, and for a person or a connected agent one per user too (people all read as session, and one client id can be several people's agents), with a display name, how many reads and the latest: for the console's reader filter.",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "A project id, or none."
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "ISO 8601 time, inclusive."
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "ISO 8601 time, inclusive."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "readers"
+                  ],
+                  "properties": {
+                    "readers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "credential": {
+                            "type": "string"
+                          },
+                          "actor_kind": {
+                            "type": "string"
+                          },
+                          "user_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Set for a person and a connected agent: send it back as user, with agent, to filter to this reader."
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "user_email": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reads": {
+                            "type": "integer"
+                          },
+                          "last_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        },
         "security": [
           {
             "session": []
@@ -52714,6 +53191,210 @@
         }
       }
     },
+    "/admin/api/projects/{project_id}/brain/reads": {
+      "get": {
+        "operationId": "listProjectBrainReads",
+        "summary": "List a project's Brain reads",
+        "tags": [
+          "Projects"
+        ],
+        "description": "What agents and people read from this project's brain (#686), on every plan. Kept for the plan's Brain history retention (Free 7 days, Starter 30, Pro 90, Team and Ultimate 365). Owners and admins see every read; anyone else sees only their own and their agents' (an agent is held to its grant, so it sees every read only at hookie:manage). A project hidden from the caller never shows; a caller with hidden projects (or an agent pinned to some) sees no read with no project, and of each read only the items of projects they can see. The list and the export take the same filters, so a file holds exactly the rows on screen.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Project id or slug."
+          },
+          {
+            "name": "agent",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "One reader's credential: session, oauth:<client id>, api_key:<id> or oauth:workos_registration:<id>."
+          },
+          {
+            "name": "user",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "One person's user id (their reads and their agents'). With agent, that person's copy of the agent: one client id can be several people's agents."
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "agents",
+                "people",
+                "all"
+              ]
+            },
+            "description": "agents, people or all (the default)."
+          },
+          {
+            "name": "operation",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "knowledge",
+                "search",
+                "context",
+                "document_get",
+                "document_content",
+                "document_version",
+                "workspace_search",
+                "memory_get",
+                "memory_search",
+                "graph_context"
+              ]
+            },
+            "description": "One kind of read."
+          },
+          {
+            "name": "document",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only reads that returned this document id."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Part of the query text."
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "ISO 8601 time, inclusive."
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "ISO 8601 time, inclusive."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "1 to 100 (default 25)."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Rows to skip."
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "csv",
+                "json"
+              ]
+            },
+            "description": "csv or json downloads every matching row (up to 10,000) as a file: owner/admin only, and audited as export_brain_reads."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Newest first. With format=csv the body is a text/csv attachment (brain-reads-<date>.csv) whose items column reads name (id); name (id). With format=json it is an attachment holding {reads}.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "reads",
+                        "total",
+                        "limit",
+                        "offset"
+                      ],
+                      "properties": {
+                        "reads": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/BrainRead"
+                          }
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "offset": {
+                          "type": "integer"
+                        }
+                      },
+                      "description": "The paged list (no format)."
+                    },
+                    {
+                      "type": "object",
+                      "description": "format=json: the export file, every matching row (up to 10,000) with no paging fields.",
+                      "required": [
+                        "reads"
+                      ],
+                      "properties": {
+                        "reads": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/BrainRead"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
     "/admin/api/projects/{project_id}/brain/knowledge": {
       "post": {
         "operationId": "searchProjectKnowledge",
@@ -53590,7 +54271,7 @@
                   },
                   "connection_string": {
                     "type": "string",
-                    "description": "postgres://user:password@host:5432/database. Write-only: never returned. TLS is required."
+                    "description": "Your own read-only PostgreSQL login, as postgres://user:password@host:5432/database. Create a role with SELECT only, since a login that can write is refused. Write-only: never returned. TLS is required."
                   },
                   "schemas": {
                     "type": "array",
@@ -53728,7 +54409,7 @@
                   },
                   "connection_string": {
                     "type": "string",
-                    "description": "postgres://user:password@host:5432/database. Write-only: never returned. TLS is required."
+                    "description": "Your own read-only PostgreSQL login, as postgres://user:password@host:5432/database. Create a role with SELECT only, since a login that can write is refused. Write-only: never returned. TLS is required."
                   },
                   "schemas": {
                     "type": "array",
@@ -54406,7 +55087,8 @@
                   },
                   "token": {
                     "type": "string",
-                    "writeOnly": true
+                    "writeOnly": true,
+                    "description": "Your own GitHub fine-grained token for this repository. It needs Contents: read. Add Webhooks: write if Hookie should add the push webhook. Create it in GitHub under Settings, Developer settings. Write-only."
                   },
                   "branch": {
                     "type": "string",
@@ -54672,7 +55354,7 @@
       "post": {
         "operationId": "extractProjectMemories",
         "summary": "Capture memories from an agent session",
-        "description": "Automatic memory capture (#682). Send the transcript of a working session (at most 300,000 characters); Workers AI reads its last 20,000 characters and proposes up to 5 memories and decisions worth keeping, skipping what the project already knows. Credential-shaped text is redacted before the model sees it, the transcript is never stored (the AI call log records only its size), and a proposal holding a credential is dropped. The project's `memory_extraction` setting decides what happens: `review` (the default) saves them as the caller's proposals with status pending, seen only by the caller until they approve each one; `auto` saves them as ordinary memories; `off` answers 409 `memory_extraction_off`. Requires write access in the project. Each call counts against the plan's daily allowance (Free 10, Starter 40, Pro 100, Team 300, Ultimate 1,000 per UTC day): 429 `memory_extraction_limit_reached` with `limit` and `upgrade_url` once used. Model tokens count against the monthly AI allowance (429 `ai_quota_exceeded`). 503 when the model is busy; that call is not charged.",
+        "description": "Automatic memory capture (#682). Send the transcript of a working session (at most 300,000 characters); Workers AI reads its last 20,000 characters and proposes up to 5 memories and decisions worth keeping, skipping what the project already knows. Credential-shaped text is redacted before the model sees it, the transcript is never stored (the AI call log records only its size), and a proposal holding a credential is dropped. The project's `memory_extraction` setting decides what happens: `auto` (the default) saves them as ordinary memories; `review` saves them as the caller's proposals with status pending, seen only by the caller until they approve each one; `off` answers 409 `memory_extraction_off`. Requires write access in the project. Each call counts against the plan's daily allowance (Free 10, Starter 40, Pro 100, Team 300, Ultimate 1,000 per UTC day): 429 `memory_extraction_limit_reached` with `limit` and `upgrade_url` once used. Model tokens count against the monthly AI allowance (429 `ai_quota_exceeded`). 503 when the model is busy; that call is not charged.",
         "tags": [
           "Projects"
         ],
@@ -55536,7 +56218,7 @@
                 "properties": {
                   "config": {
                     "type": "object",
-                    "description": "The source's settings. notion: {} (every page shared with the integration). gdrive: {folder_id} (a folder id or its URL, shared with the service account). confluence: {site, email, space_keys} (site is your-site.atlassian.net; email is the Atlassian account the API token belongs to; up to 20 space keys). web: {url} (an https start page; pages under the same origin and path are read, robots.txt is honoured)."
+                    "description": "The source's settings. notion: {} (every page shared with your own Notion integration). gdrive: {folder_id} (a folder id or its URL, shared with your own service account). confluence: {site, email, space_keys} (site is your-site.atlassian.net; email is the Atlassian account the API token belongs to; up to 20 space keys). web: {url} (an https start page; pages under the same origin and path are read, robots.txt is honoured)."
                   },
                   "credential": {
                     "type": "string",
@@ -55619,7 +56301,7 @@
                 "properties": {
                   "config": {
                     "type": "object",
-                    "description": "The source's settings. notion: {} (every page shared with the integration). gdrive: {folder_id} (a folder id or its URL, shared with the service account). confluence: {site, email, space_keys} (site is your-site.atlassian.net; email is the Atlassian account the API token belongs to; up to 20 space keys). web: {url} (an https start page; pages under the same origin and path are read, robots.txt is honoured)."
+                    "description": "The source's settings. notion: {} (every page shared with your own Notion integration). gdrive: {folder_id} (a folder id or its URL, shared with your own service account). confluence: {site, email, space_keys} (site is your-site.atlassian.net; email is the Atlassian account the API token belongs to; up to 20 space keys). web: {url} (an https start page; pages under the same origin and path are read, robots.txt is honoured)."
                   },
                   "credential": {
                     "type": "string",

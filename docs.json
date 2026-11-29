@@ -60,6 +60,7 @@
           "workflows",
           "data-workspace",
           "project-context",
+          "brain-reads",
           "repository-sync",
           "knowledge-connectors",
           "issue-trackers",
