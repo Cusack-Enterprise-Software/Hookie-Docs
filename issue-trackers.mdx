@@ -14,7 +14,7 @@ You bring **your own key**. Hookie runs no app in your tracker: it reads the tra
 2. Choose **Connect** next to Linear or GitHub Issues.
 3. Paste the key:
    - **Linear**: a personal API key from **Settings → Security & access → Personal API keys**. Optionally name the teams to follow, such as `ENG, OPS`; leave it empty to follow every team the key can see.
-   - **GitHub**: a fine-grained token with read access to the repository's issues, and the repository as `owner/name`.
+   - **GitHub**: your own fine-grained personal access token, from **GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens**. Give it **Issues: read** on the repository. Then enter the repository as `owner/name`.
 4. Choose **Connect**.
 
 Hookie checks the key with the tracker, stores it encrypted and never shows it again. It then pulls up to 300 recently updated issues.
