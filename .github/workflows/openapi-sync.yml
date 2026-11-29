@@ -30,7 +30,7 @@ permissions:
 jobs:
   openapi-sync:
     name: openapi.json matches hookie.ai
-    runs-on: namespace-profile-cusack-enterprises
+    runs-on: namespace-profile-default
     timeout-minutes: 5
     env:
       PUBLISHED_URL: https://hookie.ai/openapi.json
