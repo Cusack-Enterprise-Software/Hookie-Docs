@@ -2773,6 +2773,308 @@
             ]
           }
         }
+      },
+      "StorageRules": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Version 1 of a project's rules for what agents may store (#689). Every key is optional; a missing key means the system limit applies.",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "enum": [
+              1
+            ]
+          },
+          "memory": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kinds": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "memory",
+                    "decision",
+                    "thread_summary"
+                  ]
+                },
+                "description": "Memory kinds that may be stored."
+              },
+              "min_tags": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20
+              },
+              "require_thread": {
+                "type": "boolean",
+                "description": "A memory must name its chat thread (thread.id)."
+              },
+              "title_min": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 200
+              },
+              "title_max": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 200
+              },
+              "max_content_chars": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 32768
+              }
+            }
+          },
+          "document": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kinds": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "prd",
+                    "spec",
+                    "adr",
+                    "runbook",
+                    "agentic_context",
+                    "generated",
+                    "other"
+                  ]
+                },
+                "description": "Document kinds that may be stored."
+              },
+              "content_types": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "text/plain",
+                    "text/markdown",
+                    "application/pdf",
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    "text/html"
+                  ]
+                },
+                "description": "File types that may be uploaded."
+              },
+              "max_bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10485760,
+                "description": "The largest file, in bytes as uploaded (before conversion)."
+              },
+              "require_source_ref": {
+                "type": "boolean",
+                "description": "A document must say where it came from (source_ref)."
+              }
+            }
+          }
+        }
+      },
+      "StorageRulesResponse": {
+        "type": "object",
+        "properties": {
+          "project_id": {
+            "type": "string"
+          },
+          "applies_to": {
+            "type": "string",
+            "enum": [
+              "agents",
+              "everyone"
+            ]
+          },
+          "rules": {
+            "$ref": "#/components/schemas/StorageRules"
+          },
+          "effective": {
+            "type": "object",
+            "description": "Every rule in force: the rules with unset keys filled from the system limits.",
+            "properties": {
+              "memory": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kinds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "memory",
+                        "decision",
+                        "thread_summary"
+                      ]
+                    },
+                    "description": "Memory kinds that may be stored."
+                  },
+                  "min_tags": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 20
+                  },
+                  "require_thread": {
+                    "type": "boolean",
+                    "description": "A memory must name its chat thread (thread.id)."
+                  },
+                  "title_min": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200
+                  },
+                  "title_max": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200
+                  },
+                  "max_content_chars": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32768
+                  }
+                }
+              },
+              "document": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kinds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "prd",
+                        "spec",
+                        "adr",
+                        "runbook",
+                        "agentic_context",
+                        "generated",
+                        "other"
+                      ]
+                    },
+                    "description": "Document kinds that may be stored."
+                  },
+                  "content_types": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "text/plain",
+                        "text/markdown",
+                        "application/pdf",
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        "text/html"
+                      ]
+                    },
+                    "description": "File types that may be uploaded."
+                  },
+                  "max_bytes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10485760,
+                    "description": "The largest file, in bytes as uploaded (before conversion)."
+                  },
+                  "require_source_ref": {
+                    "type": "boolean",
+                    "description": "A document must say where it came from (source_ref)."
+                  }
+                }
+              }
+            }
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "0 when the project has no rules."
+          },
+          "updated_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "StorageRuleViolation": {
+        "type": "object",
+        "description": "The 422 body of a write that breaks a project's storage rules (#689): saving, editing, restoring or capturing a memory, uploading or restoring a document. Automatic capture instead drops a refused proposal and lists it under refused_by_rules, and is a 422 only when every proposal was refused.",
+        "required": [
+          "error",
+          "code",
+          "violations"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Each violation in words, and where to read the rules."
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "storage_rule_violation"
+            ]
+          },
+          "project_id": {
+            "type": "string"
+          },
+          "violations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "rule",
+                "message",
+                "limit",
+                "actual"
+              ],
+              "properties": {
+                "rule": {
+                  "type": "string",
+                  "description": "For example memory.min_tags or document.max_bytes."
+                },
+                "message": {
+                  "type": "string"
+                },
+                "limit": {},
+                "actual": {}
+              }
+            }
+          },
+          "refused_by_rules": {
+            "type": "array",
+            "description": "Automatic capture only: the proposals refused, one entry per broken rule.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "rule": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "parameters": {
@@ -38739,6 +39041,157 @@
         }
       }
     },
+    "/admin/api/projects/{project_id}/storage-rules": {
+      "get": {
+        "operationId": "getProjectStorageRules",
+        "summary": "Get a project's storage rules",
+        "tags": [
+          "Projects"
+        ],
+        "description": "What the project lets agents store in its brain (#689): who the rules bind (applies_to: agents, the default, or everyone), the rules as set, and effective, every rule with unset keys filled from the system limits. A project with no rules answers revision 0, rules {} and the system limits. Needs the read role, so an agent at hookie:read can read them (MCP: get_project_storage_rules); the project context bundle also carries applies_to and effective as storage_rules when the project has rules. A write that breaks a rule is refused with 422 and the StorageRuleViolation body.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Project id (UUID) belonging to the caller workspace."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The project's storage rules",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageRulesResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      },
+      "put": {
+        "operationId": "putProjectStorageRules",
+        "summary": "Set a project's storage rules",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Set the rules (#689), replacing the whole rule set. Rules only tighten the system limits: a value looser than one (a title over 200 characters, content over 32,768 characters, more than 20 tags, a file over 10 MiB, a kind or file type the system does not have) and any unknown key are refused with 400. revision is the revision you read: 0 creates the rules, and a mismatch is 409 (code storage_rules_changed). Needs the manage role in the project, and a person: an agent, an Agent Registration or an API key is refused with 403 at every scope. Audited as project_updated with the rules before and after.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Project id (UUID) belonging to the caller workspace."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "revision"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "applies_to": {
+                    "type": "string",
+                    "enum": [
+                      "agents",
+                      "everyone"
+                    ],
+                    "description": "Who the rules bind. Omitted: unchanged (agents for new rules). People in the console are exempt under agents."
+                  },
+                  "rules": {
+                    "$ref": "#/components/schemas/StorageRules"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "The revision you read; 0 when the project has no rules yet."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The rules as saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageRulesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, or a rule looser than the system limit"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "The rules changed since they were read (code storage_rules_changed)"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteProjectStorageRules",
+        "summary": "Remove a project's storage rules",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Remove the rules (#689): the system limits apply again. Needs the manage role in the project, and a person. Answers the empty rules (revision 0).",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Project id (UUID) belonging to the caller workspace."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The project's storage rules, now none",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageRulesResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
     "/admin/api/projects/{project_id}/config": {
       "get": {
         "operationId": "exportProjectConfig",
@@ -47251,7 +47704,7 @@
             "description": "Too large"
           },
           "422": {
-            "description": "The file holds no text to index"
+            "description": "The file holds no text to index, or the pipeline's project's storage rules refuse it (code storage_rule_violation, with violations)"
           }
         },
         "parameters": [
@@ -49127,6 +49580,16 @@
           },
           "201": {
             "description": "Created"
+          },
+          "422": {
+            "description": "Refused by the project's storage rules (code storage_rule_violation)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageRuleViolation"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -49344,6 +49807,16 @@
           },
           "409": {
             "description": "Version conflict, provisioning, or capacity limit"
+          },
+          "422": {
+            "description": "Refused by the project's storage rules (code storage_rule_violation)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageRuleViolation"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -51497,6 +51970,16 @@
           },
           "201": {
             "description": "Created"
+          },
+          "422": {
+            "description": "Refused by the project's storage rules (code storage_rule_violation)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageRuleViolation"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -51746,6 +52229,16 @@
           },
           "409": {
             "description": "Version conflict, provisioning, or capacity limit"
+          },
+          "422": {
+            "description": "Refused by the project's storage rules (code storage_rule_violation)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageRuleViolation"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -52017,7 +52510,14 @@
             "description": "Unsupported content"
           },
           "422": {
-            "description": "The file holds no text to index"
+            "description": "The file holds no text to index, or the project's storage rules refuse it (code storage_rule_violation, with the StorageRuleViolation body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageRuleViolation"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -55605,6 +56105,16 @@
           },
           "503": {
             "description": "Workers AI is unavailable or busy; not charged"
+          },
+          "422": {
+            "description": "Refused by the project's storage rules (code storage_rule_violation)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageRuleViolation"
+                }
+              }
+            }
           }
         }
       }
@@ -55886,6 +56396,16 @@
           },
           "409": {
             "description": "The revision is stale, or the version is already the current text"
+          },
+          "422": {
+            "description": "Refused by the project's storage rules (code storage_rule_violation)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageRuleViolation"
+                }
+              }
+            }
           }
         }
       }
@@ -55998,6 +56518,16 @@
           },
           "409": {
             "description": "The revision is stale, or the version is already the current text"
+          },
+          "422": {
+            "description": "Refused by the project's storage rules (code storage_rule_violation)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageRuleViolation"
+                }
+              }
+            }
           }
         }
       }
@@ -56183,6 +56713,16 @@
           },
           "409": {
             "description": "A repository mirror, the version is already the current text, or another document holds that text"
+          },
+          "422": {
+            "description": "Refused by the project's storage rules (code storage_rule_violation)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageRuleViolation"
+                }
+              }
+            }
           }
         }
       }
@@ -56819,6 +57359,16 @@
           },
           "409": {
             "description": "Version conflict, provisioning, or capacity limit"
+          },
+          "422": {
+            "description": "Refused by the project's storage rules (code storage_rule_violation)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageRuleViolation"
+                }
+              }
+            }
           }
         }
       }
@@ -57032,6 +57582,16 @@
           },
           "409": {
             "description": "Version conflict, provisioning, or capacity limit"
+          },
+          "422": {
+            "description": "Refused by the project's storage rules (code storage_rule_violation)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageRuleViolation"
+                }
+              }
+            }
           }
         }
       }

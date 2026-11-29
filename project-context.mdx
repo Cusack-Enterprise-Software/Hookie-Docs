@@ -115,7 +115,7 @@ These MCP tools work on one project. Each takes a `project_id`:
 
 | Tool | What it does |
 | --- | --- |
-| `get_project_context` | The project, its latest thread summary, recent decisions and memories, and its documents, in one call. Start here. `merge_proposals_pending` counts possible duplicates. |
+| `get_project_context` | The project, its latest thread summary, recent decisions and memories, and its documents, in one call. Start here. `merge_proposals_pending` counts possible duplicates, and `storage_rules` carries the project's [storage rules](/storage-rules) when it has some. |
 | `search_project_knowledge` | Searches the project's memories, documents and graph at once. A part that cannot run, such as the graph below Pro, is named in `unavailable`. |
 | `record_decision` | Files a decision, shared with the project by default. |
 | `extract_memories` | Hands over the session's transcript for [automatic memory capture](#automatic-memory-capture). Call it at the end of a session or before compacting. |
@@ -123,6 +123,7 @@ These MCP tools work on one project. Each takes a `project_id`:
 | `list_memory_merge_proposals`, `accept_memory_merge`, `dismiss_memory_merge` | Review pairs of memories that look like [duplicates](/stale-memories#possible-duplicates), and merge or dismiss them. |
 | `list_document_versions`, `restore_project_document` | Read a document's history (and one version's text) and put an earlier version back. `upload_project_document` takes `replaces` to add a new version. |
 | `list_project_documents`, `upload_project_document`, `delete_project_document` | Manage the project's documents. |
+| `get_project_storage_rules` | Reads what the project lets agents store: who its [storage rules](/storage-rules) apply to, and every rule with unset ones at the system limit. A write that breaks a rule is refused with `422 storage_rule_violation`. |
 
 The CLI has the same tools as `hookie context get|search`, `hookie decisions record` and `hookie documents list|upload|delete`.
 
