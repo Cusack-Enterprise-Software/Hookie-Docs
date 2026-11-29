@@ -8,6 +8,8 @@ A [project](/projects) can mirror files from one GitHub repository branch into i
 
 **Git stays the source of truth.** Each push re-indexes the files that changed and removes the files you deleted. Hookie never writes to the repository, except the push webhook it adds for itself.
 
+To mirror pages from Notion, Google Drive, Confluence or a public website instead, use [knowledge connectors](/knowledge-connectors).
+
 ## Connect a repository
 
 1. Create a GitHub **fine-grained token** with **Contents: read** on the repository. Add **Webhooks: read and write** if you want Hookie to add the push webhook itself.
