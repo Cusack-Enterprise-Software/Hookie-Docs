@@ -36,6 +36,10 @@ a memory to edit it or follow its source thread.
 
 The CLI exposes these tools as `hookie memories …`. The explicit project behavior below requires `@hookieai/cli` **0.3.1 or later**. Use `--project` explicitly when you want to link a saved memory, filter a list or change an existing link. Omitting it does not apply the Default project.
 
+Your agent can also hand over a whole session with `extract_memories`, and Hookie
+proposes what is worth keeping. By default the proposals wait for you to approve
+them on the project's Context tab; see [Automatic memory capture](/project-context#automatic-memory-capture).
+
 Memories are limited to **2,000 per member**, with up to **32,768 characters** each.
 The source app is attributed from the connected agent's registration where
 available; console saves are labelled `console`.
@@ -67,8 +71,8 @@ retract copies already returned to other people or agents.
 
 ## Leaving and deletion
 
-Removing a member or leaving the workspace removes that member's private memories
-from the workspace. Memories they shared remain available to the team. Workspace
+Removing a member or leaving the workspace removes that member's private memories,
+and any proposals still waiting for their review, from the workspace. Memories they shared remain available to the team. Workspace
 erasure removes both private and shared memories.
 
 Deleting a memory removes it from Hookie; it does not delete the original chat
