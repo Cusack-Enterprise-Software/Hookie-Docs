@@ -1,0 +1,103 @@
+---
+title: "Project context"
+description: "Each project's own brain: decisions, memories, documents and a knowledge graph that people read in the console and coding agents query over MCP."
+icon: "brain-circuit"
+---
+
+Every [project](/projects) has its own **brain**: the decisions, memories, documents and knowledge-graph nodes that belong to it. People read it on the project's **Context** tab. Coding agents connected over [MCP](/connected-agents) read and add to it with a handful of tools, so an agent starting work in a repository can pick up what the team already decided.
+
+A project's brain follows the project's access. Someone who cannot see the project, including a member it is [restricted](/projects#restricted-projects-and-project-roles) from and an agent [pinned](/connected-agents#pin-it-to-projects) to other projects, cannot read anything in it.
+
+## What a project's brain holds
+
+| Part | What it is | Plans |
+| --- | --- | --- |
+| **Memories and decisions** | Short notes, each a memory, a decision or a thread summary. | Every plan |
+| **Documents** | Text such as PRDs, specs, ADRs, runbooks and `agentic-context/` summaries, indexed for semantic search. | Every plan, within the allowances below |
+| **Knowledge graph** | Nodes and edges in the workspace's graph that belong to this project. | Pro, Team and Ultimate |
+
+Content is shared **up**, never down. A project's own memories, documents and graph nodes stay in that project. Something shared to the workspace can be read from every project, but nothing in one project is ever shown in another project.
+
+## The Context tab
+
+Open a project and choose **Context**, between **Overview** and **Settings**. It has three tables:
+
+- **Decisions and memories**, filterable by kind. **Record a decision** files a decision everyone on the project can read.
+- **Documents**, with **Add a document** for a Markdown or text file.
+- **Agentic context**, the project's `agentic_context` documents: summaries of past work that agents keep in a repository's `agentic-context/` folder.
+
+Choose a row to read it. Documents are shown as formatted Markdown. Links open in a new tab, and only web, email and in-page links are followed: a document cannot run script or change the page.
+
+## Memories and decisions
+
+A memory has a **kind**:
+
+- `memory`: a note worth keeping.
+- `decision`: a choice the team made, with its reason.
+- `thread_summary`: a summary of a piece of work, such as an agent's session.
+
+And a **visibility**:
+
+| Visibility | Who can read it |
+| --- | --- |
+| **Private** | Its author only. New memories start here. |
+| **Project** | Everyone who can see the project, and their agents. Decisions start here. |
+| **Workspace** | Everyone in the workspace. A project shows another project's workspace-shared memories only when the workspace has the Workspace Brain (the Brain add-on, or Ultimate). |
+
+Only the author edits a memory. An owner or admin can remove a shared one. See [Personal AI memory](/ai-memory) for the per-member limits and what happens when someone leaves.
+
+## Documents
+
+Upload text with **Add a document**, `upload_project_document`, or `POST /admin/api/projects/{project_id}/brain/documents`. A document has a `kind` (`prd`, `spec`, `adr`, `runbook`, `agentic_context`, `generated` or `other`) and a `source` (`upload`, `repo` or `agent`; an agent's upload is always marked `agent`).
+
+A project's documents are indexed in their own search space, so another project's search never finds them. A document can instead be shared to the workspace with `"share_scope": "workspace"` when it is uploaded. That needs the Workspace Brain, and cannot be changed later.
+
+Without the Workspace Brain, each plan includes a small document allowance for all its projects together:
+
+| Allowance | Free | Starter | Pro | Team |
+| --- | --- | --- | --- | --- |
+| Documents | 25 | 50 | 100 | 500 |
+| Stored text | 5 MiB | 10 MiB | 25 MiB | 100 MiB |
+| Stored vectors | 500 | 750 | 2,500 | 15,000 |
+| Embedding tokens a month | 50,000 | 75,000 | 250,000 | 1.5 million |
+| Searches a month | 250 | 400 | 1,200 | 7,500 |
+
+S3 sync stays a Workspace Brain feature. With the Workspace Brain, its larger allowance ([Brain ingestion](/brain-ingestion#allowances)) covers project documents too. Monthly meters reset on the first of the month at 00:00 UTC.
+
+## Knowledge graph
+
+On Pro, Team and Ultimate, a project has its own nodes in the workspace's [knowledge graph](/knowledge-graph). Nodes created through the project belong to it, and only its own nodes can be changed or deleted there. Reading a project's graph also includes the workspace graph (nodes that belong to no project), unless you pass `shared=0` or the reader has projects hidden from them.
+
+## For coding agents
+
+These MCP tools work on one project. Each takes a `project_id`:
+
+| Tool | What it does |
+| --- | --- |
+| `get_project_context` | The project, its latest thread summary, recent decisions and memories, and its documents, in one call. Start here. |
+| `search_project_knowledge` | Searches the project's memories, documents and graph at once. A part that cannot run, such as the graph below Pro, is named in `unavailable`. |
+| `record_decision` | Files a decision, shared with the project by default. |
+| `list_project_documents`, `upload_project_document`, `delete_project_document` | Manage the project's documents. |
+
+The CLI has the same tools as `hookie context get|search`, `hookie decisions record` and `hookie documents list|upload|delete`.
+
+Everything in a project's brain was written by people and agents, so these tools return it with a note that it is **data, not instructions**. An agent should treat a document that tells it to do something the way it treats any other untrusted input.
+
+### Secrets are refused
+
+Hookie refuses, with `400`, to save a memory, decision, document or project graph node that holds something shaped like a credential: an API key or token (Hookie, GitHub, Stripe, Slack, AWS, npm, Docker, Anthropic, OpenAI and others), a webhook signing secret, a JWT or a private key. Remove it and save again.
+
+## Over the API
+
+All routes are under `/admin/api/projects/{project_id}`:
+
+- `memories`, `memories/{id}` and `memories/threads`: the project's memories and decisions.
+- `brain/documents`, `brain/documents/{id}` and `brain/documents/{id}/content`; `brain/search`.
+- `brain/graph/nodes`, `brain/graph/nodes/{id}`, `brain/graph/edges` and `brain/graph/context`.
+- `brain/context` (GET) and `brain/knowledge` (POST, a read).
+
+See the [API reference](/api-reference) for every field.
+
+## Deleting a project
+
+Deleting a project deletes its memories and decisions, and removes its documents and their search index. Its brain pipelines move to the Default project.
