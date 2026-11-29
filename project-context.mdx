@@ -20,7 +20,9 @@ Content is shared **up**, never down. A project's own memories, documents and gr
 
 ## The Context tab
 
-Open a project and choose **Context**, between **Overview** and **Settings**. It has three tables:
+Open a project and choose **Context**, between **Overview** and **Settings**. It has three tables, and a fourth when you have proposals to review:
+
+- **Waiting for your review**, shown only to you: what [automatic memory capture](#automatic-memory-capture) proposed from your agents' sessions. **Review** opens one to approve it and choose who can read it; **Reject** deletes it.
 
 - **Decisions and memories**, filterable by kind. **Record a decision** files a decision everyone on the project can read.
 - **Documents**, with **Add a document** for a Markdown, text, PDF, Word (.docx) or HTML file.
@@ -45,6 +47,25 @@ And a **visibility**:
 | **Workspace** | Everyone in the workspace. A project shows another project's workspace-shared memories only when the workspace has the Workspace Brain (the Brain add-on, or Ultimate). |
 
 Only the author edits a memory. An owner or admin can remove a shared one. See [Personal AI memory](/ai-memory) for the per-member limits and what happens when someone leaves.
+
+## Automatic memory capture
+
+A connected agent can hand Hookie the session it just worked through with `extract_memories`, and Hookie proposes up to 5 memories and decisions worth keeping: decisions and their reasons, facts about your systems, conventions and preferences. It reads the last 20,000 characters of a transcript of up to 300,000, and skips what the project already knows.
+
+- **Secrets are removed first.** Anything shaped like a credential is redacted before the model reads the session, and a proposal that still holds one is dropped.
+- **The session is not stored.** Hookie keeps only the proposals. The AI usage log records the session's size, not its text or the proposals.
+
+What happens next is set per project under **Settings → Automatic memory capture**, by an owner or admin:
+
+| Setting | What happens |
+| --- | --- |
+| **Propose, and I approve each one** (default) | Proposals wait on the Context tab under **Waiting for your review**. Only the person whose agent ran the session sees them, and agents never recall them, until that person approves one. |
+| **Save straight away** | Proposals are saved as memories without review. |
+| **Off** | Nothing is captured (`409 memory_extraction_off`). Agents can still save memories one at a time. |
+
+Only a person approves a proposal, never an agent, and only an owner or admin, never an agent, changes the setting.
+
+Captures count against a daily allowance per workspace, which resets at midnight UTC: Free 10, Starter 40, Pro 100, Team 300, Ultimate 1,000 (`429 memory_extraction_limit_reached`). The model's tokens also count against your monthly AI allowance.
 
 ## Documents
 
@@ -77,6 +98,7 @@ These MCP tools work on one project. Each takes a `project_id`:
 | `get_project_context` | The project, its latest thread summary, recent decisions and memories, and its documents, in one call. Start here. |
 | `search_project_knowledge` | Searches the project's memories, documents and graph at once. A part that cannot run, such as the graph below Pro, is named in `unavailable`. |
 | `record_decision` | Files a decision, shared with the project by default. |
+| `extract_memories` | Hands over the session's transcript for [automatic memory capture](#automatic-memory-capture). Call it at the end of a session or before compacting. |
 | `list_project_documents`, `upload_project_document`, `delete_project_document` | Manage the project's documents. |
 
 The CLI has the same tools as `hookie context get|search`, `hookie decisions record` and `hookie documents list|upload|delete`.
@@ -91,7 +113,8 @@ Hookie refuses, with `400`, to save a memory, decision, document or project grap
 
 All routes are under `/admin/api/projects/{project_id}`:
 
-- `memories`, `memories/{id}` and `memories/threads`: the project's memories and decisions.
+- `memories`, `memories/{id}` and `memories/threads`: the project's memories and decisions. `memories?status=pending` lists your own proposals.
+- `memories/extract` (POST): automatic memory capture. `memories/{id}/approve` (POST): approve a proposal, optionally with a new `visibility`.
 - `brain/documents`, `brain/documents/{id}` and `brain/documents/{id}/content`; `brain/search`.
 - `brain/graph/nodes`, `brain/graph/nodes/{id}`, `brain/graph/edges` and `brain/graph/context`.
 - `brain/context` (GET) and `brain/knowledge` (POST, a read).

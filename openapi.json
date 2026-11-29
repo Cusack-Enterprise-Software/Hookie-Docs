@@ -8483,6 +8483,15 @@
                               null
                             ],
                             "description": "The caller's own project role here, or null (#664)."
+                          },
+                          "memory_extraction": {
+                            "type": "string",
+                            "enum": [
+                              "off",
+                              "review",
+                              "auto"
+                            ],
+                            "description": "What automatic memory capture does with what it proposes (#682): `review` (the default) keeps proposals for their author to approve, `auto` saves them, `off` refuses capture."
                           }
                         }
                       }
@@ -8867,6 +8876,15 @@
                             null
                           ],
                           "description": "The caller's own project role here, or null (#664)."
+                        },
+                        "memory_extraction": {
+                          "type": "string",
+                          "enum": [
+                            "off",
+                            "review",
+                            "auto"
+                          ],
+                          "description": "What automatic memory capture does with what it proposes (#682): `review` (the default) keeps proposals for their author to approve, `auto` saves them, `off` refuses capture."
                         }
                       }
                     }
@@ -9023,7 +9041,7 @@
             "$ref": "#/components/responses/RateLimited"
           }
         },
-        "description": "Owner/admin only. Slug and type are immutable. `access` (#664) restricts the project to its members: 400 for the Default project, 403 `plan_feature_unavailable` below Team, 403 `agent_not_permitted` for an agent or API key.",
+        "description": "Owner/admin only. Slug and type are immutable. `access` (#664) restricts the project to its members: 400 for the Default project, 403 `plan_feature_unavailable` below Team, 403 `agent_not_permitted` for an agent or API key. `memory_extraction` (#682) sets what automatic memory capture does: 400 for any other value, 403 `agent_not_permitted` for an agent or API key.",
         "parameters": [
           {
             "name": "project_id",
@@ -9066,6 +9084,15 @@
                       "restricted"
                     ],
                     "description": "Restrict the project to its project members, or open it to the workspace (#664). Team and Ultimate; never the Default project; a person only, never an agent or API key. Audited in `project_updated`."
+                  },
+                  "memory_extraction": {
+                    "type": "string",
+                    "enum": [
+                      "off",
+                      "review",
+                      "auto"
+                    ],
+                    "description": "Automatic memory capture for this project (#682): review (the default), auto or off. A person only, never an agent or API key. Audited in `project_updated`."
                   }
                 }
               }
@@ -48441,7 +48468,7 @@
       "get": {
         "operationId": "listMemories",
         "summary": "List AI memories",
-        "description": "Personal AI memory artifacts (#533), across every project the caller can see; every plan has it (#663). Returns the caller's own memories and those shared with them (default), only their own (scope=mine), or only shared ones (scope=shared; team is the older name). A memory is private (its author only), project (everyone who can see its project) or workspace (shared up to the workspace). A member's private memories are never visible to anyone else, including owners and admins, and a memory in a project hidden from the caller is never returned. Filter by kind, source app, chat thread or project, or search with q. Newest first; limit 1\u2013100, with total.",
+        "description": "Personal AI memory artifacts (#533), across every project the caller can see; every plan has it (#663). Returns the caller's own memories and those shared with them (default), only their own (scope=mine), or only shared ones (scope=shared; team is the older name). A memory is private (its author only), project (everyone who can see its project) or workspace (shared up to the workspace). A member's private memories are never visible to anyone else, including owners and admins, and a memory in a project hidden from the caller is never returned. Filter by kind, source app, chat thread or project, or search with q. Newest first; limit 1\u2013100, with total. Proposals from automatic capture (#682) are left out unless status=pending, which lists only the caller's own.",
         "tags": [
           "Data workspace"
         ],
@@ -48470,6 +48497,19 @@
           }
         },
         "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "pending"
+              ],
+              "default": "active"
+            },
+            "description": "pending lists the caller's own proposals from automatic capture (#682) that wait for their review; nobody else, and no recall, ever reads them."
+          },
           {
             "name": "scope",
             "in": "query",
@@ -50743,7 +50783,7 @@
       "get": {
         "operationId": "listProjectMemories",
         "summary": "List AI memories",
-        "description": "A project's brain (#663), on every plan; a project hidden from the caller answers 404. Returns this project's memories visible to the caller, plus memories other projects shared to the workspace when the workspace has the Workspace Brain (the Brain add-on, or Ultimate); shared=0 leaves those out. Personal AI memory artifacts (#533), across every project the caller can see; every plan has it (#663). Returns the caller's own memories and those shared with them (default), only their own (scope=mine), or only shared ones (scope=shared; team is the older name). A memory is private (its author only), project (everyone who can see its project) or workspace (shared up to the workspace). A member's private memories are never visible to anyone else, including owners and admins, and a memory in a project hidden from the caller is never returned. Filter by kind, source app, chat thread or project, or search with q. Newest first; limit 1\u2013100, with total.",
+        "description": "A project's brain (#663), on every plan; a project hidden from the caller answers 404. Returns this project's memories visible to the caller, plus memories other projects shared to the workspace when the workspace has the Workspace Brain (the Brain add-on, or Ultimate); shared=0 leaves those out. Personal AI memory artifacts (#533), across every project the caller can see; every plan has it (#663). Returns the caller's own memories and those shared with them (default), only their own (scope=mine), or only shared ones (scope=shared; team is the older name). A memory is private (its author only), project (everyone who can see its project) or workspace (shared up to the workspace). A member's private memories are never visible to anyone else, including owners and admins, and a memory in a project hidden from the caller is never returned. Filter by kind, source app, chat thread or project, or search with q. Newest first; limit 1\u2013100, with total. Proposals from automatic capture (#682) are left out unless status=pending, which lists only the caller's own.",
         "tags": [
           "Projects"
         ],
@@ -50772,6 +50812,19 @@
           }
         },
         "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "pending"
+              ],
+              "default": "active"
+            },
+            "description": "pending lists the caller's own proposals from automatic capture (#682) that wait for their review; nobody else, and no recall, ever reads them."
+          },
           {
             "name": "project_id",
             "in": "path",
@@ -54594,6 +54647,297 @@
           },
           "404": {
             "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/memories/extract": {
+      "post": {
+        "operationId": "extractProjectMemories",
+        "summary": "Capture memories from an agent session",
+        "description": "Automatic memory capture (#682). Send the transcript of a working session (at most 300,000 characters); Workers AI reads its last 20,000 characters and proposes up to 5 memories and decisions worth keeping, skipping what the project already knows. Credential-shaped text is redacted before the model sees it, the transcript is never stored (the AI call log records only its size), and a proposal holding a credential is dropped. The project's `memory_extraction` setting decides what happens: `review` (the default) saves them as the caller's proposals with status pending, seen only by the caller until they approve each one; `auto` saves them as ordinary memories; `off` answers 409 `memory_extraction_off`. Requires write access in the project. Each call counts against the plan's daily allowance (Free 10, Starter 40, Pro 100, Team 300, Ultimate 1,000 per UTC day): 429 `memory_extraction_limit_reached` with `limit` and `upgrade_url` once used. Model tokens count against the monthly AI allowance (429 `ai_quota_exceeded`). 503 when the model is busy; that call is not charged.",
+        "tags": [
+          "Projects"
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Project id or slug."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "transcript"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "transcript": {
+                    "type": "string",
+                    "maxLength": 300000,
+                    "description": "The session's text, oldest first."
+                  },
+                  "thread": {
+                    "type": "object",
+                    "required": [
+                      "id"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "title": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "url": {
+                        "type": "string",
+                        "format": "uri"
+                      }
+                    },
+                    "description": "The session it came from; saved on each proposal."
+                  },
+                  "client": {
+                    "type": "string",
+                    "enum": [
+                      "claude",
+                      "claude-code",
+                      "chatgpt",
+                      "codex",
+                      "other"
+                    ],
+                    "description": "Used only when the agent's registration does not say which app it is."
+                  },
+                  "visibility": {
+                    "type": "string",
+                    "enum": [
+                      "private",
+                      "project",
+                      "workspace"
+                    ],
+                    "default": "private",
+                    "description": "The visibility the proposals are saved with; an approval may change it."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What was proposed (or, in auto mode, saved).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "mode",
+                    "memories",
+                    "dropped",
+                    "redacted",
+                    "transcript_chars_read"
+                  ],
+                  "properties": {
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "review",
+                        "auto"
+                      ]
+                    },
+                    "memories": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "dropped": {
+                      "type": "integer",
+                      "description": "Proposals left out: malformed, already known, credential-shaped, past 5, or over the member's memory cap."
+                    },
+                    "redacted": {
+                      "type": "integer",
+                      "description": "Credential-shaped values redacted from the transcript before the model read it."
+                    },
+                    "transcript_chars_read": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "Automatic memory capture is off for this project (`memory_extraction_off`), or the member is at their memory cap"
+          },
+          "413": {
+            "description": "The transcript is longer than 300,000 characters"
+          },
+          "429": {
+            "description": "Today's extraction allowance (`memory_extraction_limit_reached`) or the monthly AI allowance (`ai_quota_exceeded`) is used"
+          },
+          "503": {
+            "description": "Workers AI is unavailable or busy; not charged"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/memories/{memory_id}/approve": {
+      "post": {
+        "operationId": "approveProjectMemory",
+        "summary": "Approve a proposed memory",
+        "description": "Approve a proposal from automatic capture (#682): it becomes an ordinary memory, recalled by agents and shared as its visibility says. Only its author approves, and only as a person: an agent or API key gets 403, so the agent that proposed a memory never accepts it. Optionally set `visibility` as it is approved. To reject a proposal, delete it.",
+        "tags": [
+          "Projects"
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Project id or slug."
+          },
+          {
+            "name": "memory_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "visibility": {
+                    "type": "string",
+                    "enum": [
+                      "private",
+                      "project",
+                      "workspace"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "The memory is not waiting for review"
+          }
+        }
+      }
+    },
+    "/admin/api/data-workspace/memories/{memory_id}/approve": {
+      "post": {
+        "operationId": "approveMemory",
+        "summary": "Approve a proposed memory",
+        "description": "Approve a proposal from automatic capture (#682): it becomes an ordinary memory, recalled by agents and shared as its visibility says. Only its author approves, and only as a person: an agent or API key gets 403, so the agent that proposed a memory never accepts it. Optionally set `visibility` as it is approved. To reject a proposal, delete it. The same as the project route, for a proposal in any project the caller can see.",
+        "tags": [
+          "Data workspace"
+        ],
+        "parameters": [
+          {
+            "name": "memory_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "visibility": {
+                    "type": "string",
+                    "enum": [
+                      "private",
+                      "project",
+                      "workspace"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "The memory is not waiting for review"
           }
         }
       }
