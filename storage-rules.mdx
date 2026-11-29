@@ -128,7 +128,7 @@ The rules that bind the caller are checked when:
 - **A memory is saved**, including saving again under a `memory_key`, and when a decision is recorded.
 - **A memory is edited** and its title, content, tags or kind change. A move to another project is checked against that project's rules.
 - **An earlier version of a memory is restored**, against that version's own text.
-- **A merge proposal is accepted** and the kept memory's author gives it new text or tags. See [Stale memories and duplicates](/stale-memories#review-and-merge).
+- **A merge proposal is accepted by the kept memory's author** and the kept memory's text or tags change, including when it takes the tags of both memories, as it does by default. See [Stale memories and duplicates](/stale-memories#review-and-merge).
 - **[Automatic memory capture](/project-context#automatic-memory-capture) runs.** The allowed kinds and limits are added to the model's instructions. A proposal that still breaks a rule is dropped and listed in `refused_by_rules`, with its `title`, `rule` and `message`. The capture is refused with `422` only when every proposal breaks a rule.
 - **A project document is uploaded**, before it is converted.
 - **A document is uploaded through a documents pipeline.** It is checked against the pipeline's project (the Default project for an older pipeline), as kind `other` with no `source_ref`.
@@ -167,7 +167,8 @@ the same for the Default project.
   `applies_to`, `rules` (as set), `effective`, `revision` (0 when there are none),
   `updated_by` and `updated_at`.
 - `PUT storage-rules` with `{applies_to, rules, revision}`: an owner or admin, as a
-  person. Send the `revision` you read; `0` creates the rules. If the rules changed
+  person. It replaces the whole rule set, so a rule you leave out goes back to the
+  system limit. Send the `revision` you read; `0` creates the rules. If the rules changed
   since you read them, the request is refused with `409` and the code
   `storage_rules_changed`. Read them again and resend.
 - `DELETE storage-rules`: an owner or admin, as a person. Removes the rules and returns
