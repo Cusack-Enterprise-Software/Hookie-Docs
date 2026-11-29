@@ -10,7 +10,8 @@
 #   - on the daily run after a hookie-ai release, until these docs catch up.
 #
 # The fix is always the same: copy the spec production serves at
-# https://hookie.ai/openapi.json over openapi.json here.
+# https://hookie.ai/openapi.json over openapi.json here, then run
+# node scripts/api-nav.mjs so the API reference sidebar lists any new endpoint.
 #
 # No secrets: the spec is public.
 
@@ -39,8 +40,9 @@ jobs:
       PUBLISHED_URL: https://hookie.ai/openapi.json
       FIX: >-
         Download https://hookie.ai/openapi.json (the copy of docs/openapi.json
-        that production serves) over openapi.json in this repository, and
-        commit it.
+        that production serves) over openapi.json in this repository, run
+        node scripts/api-nav.mjs to list any new endpoints in docs.json, and
+        commit both.
     steps:
       - uses: actions/checkout@v4
 

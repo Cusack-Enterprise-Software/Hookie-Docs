@@ -1,0 +1,30 @@
+# Checks that the API reference sidebar in docs.json lists every endpoint in
+# openapi.json. Mintlify only builds pages for the endpoints docs.json lists, so
+# an endpoint the sidebar misses would have no page. The fix is always:
+#   node scripts/api-nav.mjs
+# and commit docs.json and api-reference/.
+
+name: API navigation
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api-nav:
+    name: docs.json lists every endpoint
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: namespace-profile-default
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the API reference navigation
+        run: node scripts/api-nav.mjs --check
