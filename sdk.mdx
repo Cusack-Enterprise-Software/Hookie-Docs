@@ -86,3 +86,7 @@ Helpers cover projects, endpoints, destinations, deliveries and search. `hookie.
 ## Errors
 
 Everything the SDK throws is a `HookieError` with `status`, `reason`, `retryAfter` and `idempotencyKey`. Branch on its class: `HookieNetworkError`, `HookieAuthError`, `HookieValidationError`, `HookieNotFoundError`, `HookieConflictError`, `HookieRateLimitError` (its `isQuota` is true when the monthly plan quota is used up) and `HookieServerError`.
+
+## Python
+
+For Python, LangChain, LangGraph and CrewAI, see the [Python SDK](/sdk/python). For n8n workflows, see the [n8n node](/integrations/n8n).
