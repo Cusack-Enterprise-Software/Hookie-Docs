@@ -56,49 +56,762 @@
         "group": "Guides",
         "icon": "book-open",
         "pages": [
-          "forms",
-          "hosted-forms",
-          "signatures",
-          "endpoint-verification",
-          "destinations",
-          "slack-app",
-          "database-sources",
-          "ingest-keys",
-          "streaming",
-          "workflows",
-          "data-workspace",
-          "project-context",
-          "brain-reads",
-          "repository-sync",
-          "knowledge-connectors",
-          "issue-trackers",
-          "project-databases",
-          "workspace-policies",
-          "knowledge-graph",
-          "brain-ingestion",
-          "ai-memory",
-          "stale-memories",
-          "storage-rules",
-          "customer-portal",
-          "broadcast-logs",
-          "analytics",
-          "team-members",
-          "two-step-sign-in",
-          "single-sign-on",
-          "connected-agents",
-          "claude-code-plugin",
-          "agent-self-registration",
-          "workos-agent-auth",
-          "api-keys",
-          "data-api",
-          "data-deletion",
-          "api-reference"
+          {
+            "group": "Collect events",
+            "icon": "inbox",
+            "pages": [
+              "forms",
+              "hosted-forms",
+              "signatures",
+              "endpoint-verification",
+              "ingest-keys",
+              "database-sources",
+              "streaming"
+            ]
+          },
+          {
+            "group": "Deliver and automate",
+            "icon": "paper-plane",
+            "pages": [
+              "destinations",
+              "slack-app",
+              "workflows",
+              "customer-portal",
+              "broadcast-logs"
+            ]
+          },
+          {
+            "group": "Work with data",
+            "icon": "table",
+            "pages": [
+              "data-workspace",
+              "analytics",
+              "data-api",
+              "data-deletion"
+            ]
+          },
+          {
+            "group": "Project context and brain",
+            "icon": "brain",
+            "pages": [
+              "project-context",
+              "brain-reads",
+              "brain-ingestion",
+              "repository-sync",
+              "knowledge-connectors",
+              "issue-trackers",
+              "project-databases",
+              "knowledge-graph",
+              "ai-memory",
+              "stale-memories",
+              "storage-rules",
+              "workspace-policies"
+            ]
+          },
+          {
+            "group": "Connect agents",
+            "icon": "robot",
+            "pages": [
+              "connected-agents",
+              "claude-code-plugin",
+              "agent-self-registration",
+              "workos-agent-auth"
+            ]
+          },
+          {
+            "group": "Team and security",
+            "icon": "shield",
+            "pages": [
+              "team-members",
+              "two-step-sign-in",
+              "single-sign-on",
+              "api-keys"
+            ]
+          }
         ]
       },
       {
         "group": "API reference",
         "icon": "terminal",
-        "openapi": "openapi.json"
+        "openapi": "openapi.json",
+        "pages": [
+          "api-reference",
+          {
+            "group": "Ingest",
+            "icon": "inbox",
+            "pages": [
+              {
+                "group": "Ingest",
+                "pages": [
+                  "GET /{workspace}/{project}/{webhook}",
+                  "POST /{workspace}/{project}/{webhook}",
+                  "OPTIONS /{workspace}/{project}/{webhook}",
+                  "POST /{workspace}/{project}/{webhook}/{dataset}",
+                  "PUT /v1/ingest/{ingest_key}",
+                  "POST /v1/ingest/{ingest_key}",
+                  "PUT /v1/ingest/{ingest_key}/{dataset}",
+                  "POST /v1/ingest/{ingest_key}/{dataset}",
+                  "PUT /v1/webhooks/{ingest_key}/{slug}",
+                  "POST /v1/webhooks/{ingest_key}/{slug}",
+                  "POST /v1/examples/submit",
+                  "OPTIONS /v1/examples/submit",
+                  "GET /v1/forms/{workspace}/{project}/{slug}",
+                  "GET /v1/forms/{workspace}/{project}/{slug}/page",
+                  "POST /v1/forms/{workspace}/{project}/{slug}/page"
+                ]
+              },
+              {
+                "group": "Webhooks",
+                "pages": [
+                  "GET /admin/api/projects/{project_id}/webhooks",
+                  "POST /admin/api/projects/{project_id}/webhooks",
+                  "POST /admin/api/projects/{project_id}/webhooks/{id}/versions",
+                  "GET /admin/api/projects/{project_id}/webhooks/{id}",
+                  "DELETE /admin/api/projects/{project_id}/webhooks/{id}",
+                  "PATCH /admin/api/projects/{project_id}/webhooks/{id}",
+                  "POST /admin/api/projects/{project_id}/webhooks/{id}/rotate",
+                  "POST /admin/api/projects/{project_id}/webhooks/{id}/rotate-verification-secret",
+                  "GET /admin/api/projects/{project_id}/webhooks/{id}/form-sync",
+                  "POST /admin/api/projects/{project_id}/webhooks/{id}/form-sync",
+                  "GET /admin/api/projects/{project_id}/webhooks/{id}/activity"
+                ]
+              },
+              {
+                "group": "Ingest keys",
+                "pages": [
+                  "GET /admin/api/projects/{project_id}/ingest-keys",
+                  "POST /admin/api/projects/{project_id}/ingest-keys",
+                  "GET /admin/api/projects/{project_id}/ingest-keys/{id}",
+                  "DELETE /admin/api/projects/{project_id}/ingest-keys/{id}",
+                  "PATCH /admin/api/projects/{project_id}/ingest-keys/{id}",
+                  "POST /admin/api/projects/{project_id}/ingest-keys/{id}/rotate"
+                ]
+              },
+              {
+                "group": "IP allowlist",
+                "pages": [
+                  "GET /admin/api/ip-allowlist",
+                  "PUT /admin/api/ip-allowlist",
+                  "api-reference/ip-allowlist/replace-the-workspace-level-ingest-ip-allowlist-1"
+                ]
+              },
+              {
+                "group": "Submissions",
+                "pages": [
+                  "GET /admin/api/projects/{project_id}/submissions",
+                  "PATCH /admin/api/projects/{project_id}/submissions/{id}"
+                ]
+              },
+              {
+                "group": "Streaming",
+                "pages": [
+                  "GET /v1/stream",
+                  "GET /admin/api/stream"
+                ]
+              }
+            ]
+          },
+          {
+            "group": "Data and routing",
+            "icon": "database",
+            "pages": [
+              {
+                "group": "Datasets",
+                "pages": [
+                  "GET /admin/api/projects/{project_id}/datasets",
+                  "GET /admin/api/projects/{project_id}/datasets/{dataset}"
+                ]
+              },
+              {
+                "group": "Records",
+                "pages": [
+                  "GET /admin/api/projects/{project_id}/records/{id}",
+                  "DELETE /admin/api/projects/{project_id}/records/{id}",
+                  "GET /admin/api/projects/{project_id}/datasets/{dataset}/records",
+                  "GET /admin/api/projects/{project_id}/webhooks/{id}/records",
+                  "GET /admin/api/projects/{project_id}/datasets/{dataset}/purge",
+                  "POST /admin/api/projects/{project_id}/datasets/{dataset}/purge",
+                  "GET /admin/api/projects/{project_id}/records/{id}/history"
+                ]
+              },
+              {
+                "group": "Record views",
+                "pages": [
+                  "GET /admin/api/projects/{project_id}/record-views",
+                  "POST /admin/api/projects/{project_id}/record-views",
+                  "GET /admin/api/projects/{project_id}/record-views/{id}",
+                  "DELETE /admin/api/projects/{project_id}/record-views/{id}",
+                  "PATCH /admin/api/projects/{project_id}/record-views/{id}"
+                ]
+              },
+              {
+                "group": "Rules",
+                "pages": [
+                  "GET /admin/api/projects/{project_id}/rules",
+                  "POST /admin/api/projects/{project_id}/rules",
+                  "GET /admin/api/projects/{project_id}/rules/{id}",
+                  "DELETE /admin/api/projects/{project_id}/rules/{id}",
+                  "PATCH /admin/api/projects/{project_id}/rules/{id}",
+                  "POST /admin/api/projects/{project_id}/rules/test"
+                ]
+              },
+              {
+                "group": "Transforms",
+                "pages": [
+                  "GET /admin/api/projects/{project_id}/transforms",
+                  "POST /admin/api/projects/{project_id}/transforms",
+                  "POST /admin/api/projects/{project_id}/transforms/test",
+                  "GET /admin/api/projects/{project_id}/transforms/{transform_id}",
+                  "DELETE /admin/api/projects/{project_id}/transforms/{transform_id}",
+                  "PATCH /admin/api/projects/{project_id}/transforms/{transform_id}",
+                  "GET /admin/api/projects/{project_id}/transforms/{transform_id}/versions"
+                ]
+              },
+              {
+                "group": "Presets",
+                "pages": [
+                  "GET /admin/api/destination-presets",
+                  "GET /admin/api/source-presets"
+                ]
+              },
+              {
+                "group": "Search",
+                "pages": [
+                  "POST /admin/api/projects/{project_id}/search/events",
+                  "POST /admin/api/projects/{project_id}/search/deliveries",
+                  "POST /admin/api/projects/{project_id}/search/ai-runs",
+                  "POST /admin/api/projects/{project_id}/search/ai-calls",
+                  "GET /admin/api/projects/{project_id}/search/ai-calls/{id}",
+                  "POST /admin/api/projects/{project_id}/search/submissions",
+                  "GET /admin/api/projects/{project_id}/search/correlate/{id}"
+                ]
+              },
+              {
+                "group": "Data API",
+                "pages": [
+                  "GET /v1/data",
+                  "GET /v1/data/{dataset}",
+                  "GET /admin/api/projects/{project_id}/data-api",
+                  "PUT /admin/api/projects/{project_id}/data-api/exposures",
+                  "PATCH /admin/api/projects/{project_id}/data-api/exposures",
+                  "POST /admin/api/projects/{project_id}/data-api/keys",
+                  "DELETE /admin/api/projects/{project_id}/data-api/keys/{key_id}"
+                ]
+              }
+            ]
+          },
+          {
+            "group": "Delivery",
+            "icon": "paper-plane",
+            "pages": [
+              {
+                "group": "Destinations",
+                "pages": [
+                  "GET /admin/api/projects/{project_id}/destinations",
+                  "POST /admin/api/projects/{project_id}/destinations",
+                  "GET /admin/api/projects/{project_id}/destinations/{id}",
+                  "DELETE /admin/api/projects/{project_id}/destinations/{id}",
+                  "PATCH /admin/api/projects/{project_id}/destinations/{id}",
+                  "GET /admin/api/projects/{project_id}/destinations/{id}/secret",
+                  "POST /admin/api/projects/{project_id}/destinations/{id}/rotate-secret",
+                  "POST /admin/api/projects/{project_id}/destinations/{id}/expire-previous-secret"
+                ]
+              },
+              {
+                "group": "Deliveries",
+                "pages": [
+                  "GET /admin/api/projects/{project_id}/deliveries",
+                  "GET /admin/api/projects/{project_id}/deliveries/metrics",
+                  "POST /admin/api/projects/{project_id}/deliveries/replay",
+                  "GET /admin/api/projects/{project_id}/deliveries/held",
+                  "POST /admin/api/projects/{project_id}/deliveries/held/release",
+                  "GET /admin/api/projects/{project_id}/deliveries/{id}",
+                  "DELETE /admin/api/projects/{project_id}/deliveries/{id}",
+                  "POST /admin/api/projects/{project_id}/deliveries/{id}/replay"
+                ]
+              },
+              {
+                "group": "Delivery",
+                "pages": [
+                  "GET /admin/api/projects/{project_id}/email-recipients",
+                  "POST /admin/api/projects/{project_id}/email-recipients",
+                  "GET /v1/email-consent/confirm",
+                  "POST /v1/email-consent/confirm",
+                  "api-reference/delivery/show-the-recipient-consent-form-1",
+                  "POST /v1/email-consent/unsubscribe",
+                  "WEBHOOK delivery"
+                ]
+              },
+              {
+                "group": "Broadcast Logs",
+                "pages": [
+                  "GET /admin/api/projects/{project_id}/telemetry",
+                  "POST /admin/api/projects/{project_id}/telemetry",
+                  "DELETE /admin/api/projects/{project_id}/telemetry",
+                  "PATCH /admin/api/projects/{project_id}/telemetry",
+                  "POST /admin/api/projects/{project_id}/telemetry/test"
+                ]
+              }
+            ]
+          },
+          {
+            "group": "Triggers and automation",
+            "icon": "bolt",
+            "pages": [
+              {
+                "group": "Triggers",
+                "pages": [
+                  "GET /admin/api/projects/{project_id}/triggers",
+                  "POST /admin/api/projects/{project_id}/triggers",
+                  "GET /admin/api/projects/{project_id}/triggers/{trigger_id}",
+                  "DELETE /admin/api/projects/{project_id}/triggers/{trigger_id}",
+                  "PATCH /admin/api/projects/{project_id}/triggers/{trigger_id}"
+                ]
+              },
+              {
+                "group": "Cron triggers",
+                "pages": [
+                  "GET /admin/api/projects/{project_id}/cron-triggers",
+                  "POST /admin/api/projects/{project_id}/cron-triggers",
+                  "POST /admin/api/projects/{project_id}/cron-triggers/preview",
+                  "GET /admin/api/projects/{project_id}/cron-triggers/{cron_trigger_id}",
+                  "DELETE /admin/api/projects/{project_id}/cron-triggers/{cron_trigger_id}",
+                  "PATCH /admin/api/projects/{project_id}/cron-triggers/{cron_trigger_id}",
+                  "POST /admin/api/projects/{project_id}/cron-triggers/{cron_trigger_id}/test"
+                ]
+              },
+              {
+                "group": "WebSocket triggers",
+                "pages": [
+                  "GET /admin/api/projects/{project_id}/ws-triggers",
+                  "POST /admin/api/projects/{project_id}/ws-triggers",
+                  "GET /admin/api/projects/{project_id}/ws-triggers/{ws_trigger_id}",
+                  "DELETE /admin/api/projects/{project_id}/ws-triggers/{ws_trigger_id}",
+                  "PATCH /admin/api/projects/{project_id}/ws-triggers/{ws_trigger_id}",
+                  "POST /admin/api/projects/{project_id}/ws-triggers/{ws_trigger_id}/test"
+                ]
+              },
+              {
+                "group": "Sources",
+                "pages": [
+                  "GET /admin/api/projects/{project_id}/sources",
+                  "POST /admin/api/projects/{project_id}/sources",
+                  "GET /admin/api/projects/{project_id}/sources/{source_id}",
+                  "DELETE /admin/api/projects/{project_id}/sources/{source_id}",
+                  "PATCH /admin/api/projects/{project_id}/sources/{source_id}",
+                  "POST /admin/api/projects/{project_id}/sources/{source_id}/test"
+                ]
+              },
+              {
+                "group": "Workflows",
+                "pages": [
+                  "GET /admin/api/projects/{project_id}/workflows",
+                  "POST /admin/api/projects/{project_id}/workflows",
+                  "GET /admin/api/projects/{project_id}/workflows/{workflow_id}",
+                  "PUT /admin/api/projects/{project_id}/workflows/{workflow_id}",
+                  "DELETE /admin/api/projects/{project_id}/workflows/{workflow_id}",
+                  "PATCH /admin/api/projects/{project_id}/workflows/{workflow_id}",
+                  "GET /admin/api/projects/{project_id}/workflows/{workflow_id}/instances",
+                  "GET /admin/api/projects/{project_id}/workflow-instances/{instance_id}",
+                  "DELETE /admin/api/projects/{project_id}/workflow-instances/{instance_id}",
+                  "POST /admin/api/projects/{project_id}/workflow-instances/{instance_id}/cancel",
+                  "POST /admin/api/projects/{project_id}/workflow-instances/{instance_id}/retry"
+                ]
+              },
+              {
+                "group": "AI agents",
+                "pages": [
+                  "GET /admin/api/projects/{project_id}/ai-agents",
+                  "POST /admin/api/projects/{project_id}/ai-agents",
+                  "GET /admin/api/projects/{project_id}/ai-agents/{agent_id}",
+                  "PUT /admin/api/projects/{project_id}/ai-agents/{agent_id}",
+                  "DELETE /admin/api/projects/{project_id}/ai-agents/{agent_id}",
+                  "PATCH /admin/api/projects/{project_id}/ai-agents/{agent_id}",
+                  "GET /admin/api/ai-models"
+                ]
+              }
+            ]
+          },
+          {
+            "group": "Projects and brain",
+            "icon": "brain",
+            "pages": [
+              {
+                "group": "Projects",
+                "pages": [
+                  "GET /admin/api/projects",
+                  "POST /admin/api/projects",
+                  "GET /admin/api/projects/{project_id}",
+                  "DELETE /admin/api/projects/{project_id}",
+                  "PATCH /admin/api/projects/{project_id}",
+                  "GET /admin/api/projects/{project_id}/storage-rules",
+                  "PUT /admin/api/projects/{project_id}/storage-rules",
+                  "DELETE /admin/api/projects/{project_id}/storage-rules",
+                  "GET /admin/api/projects/{project_id}/config",
+                  "POST /admin/api/projects/{project_id}/config",
+                  "POST /admin/api/projects/{project_id}/clone",
+                  "GET /admin/api/projects/{project_id}/members",
+                  "POST /admin/api/projects/{project_id}/members",
+                  "DELETE /admin/api/projects/{project_id}/members/{user_id}",
+                  "PATCH /admin/api/projects/{project_id}/members/{user_id}",
+                  "GET /admin/api/projects/{project_id}/memories",
+                  "POST /admin/api/projects/{project_id}/memories",
+                  "GET /admin/api/projects/{project_id}/memories/threads",
+                  "GET /admin/api/projects/{project_id}/memories/{memory_id}",
+                  "DELETE /admin/api/projects/{project_id}/memories/{memory_id}",
+                  "PATCH /admin/api/projects/{project_id}/memories/{memory_id}",
+                  "GET /admin/api/projects/{project_id}/brain/documents",
+                  "POST /admin/api/projects/{project_id}/brain/documents",
+                  "GET /admin/api/projects/{project_id}/brain/documents/{document_id}",
+                  "DELETE /admin/api/projects/{project_id}/brain/documents/{document_id}",
+                  "GET /admin/api/projects/{project_id}/brain/documents/{document_id}/content",
+                  "POST /admin/api/projects/{project_id}/brain/search",
+                  "GET /admin/api/projects/{project_id}/brain/graph/nodes",
+                  "POST /admin/api/projects/{project_id}/brain/graph/nodes",
+                  "GET /admin/api/projects/{project_id}/brain/graph/nodes/{node_id}",
+                  "DELETE /admin/api/projects/{project_id}/brain/graph/nodes/{node_id}",
+                  "PATCH /admin/api/projects/{project_id}/brain/graph/nodes/{node_id}",
+                  "GET /admin/api/projects/{project_id}/brain/graph/edges",
+                  "POST /admin/api/projects/{project_id}/brain/graph/edges",
+                  "DELETE /admin/api/projects/{project_id}/brain/graph/edges",
+                  "GET /admin/api/projects/{project_id}/brain/graph/context",
+                  "GET /admin/api/projects/{project_id}/brain/context",
+                  "GET /admin/api/projects/{project_id}/brain/reads",
+                  "POST /admin/api/projects/{project_id}/brain/knowledge",
+                  "GET /admin/api/projects/{project_id}/integrations",
+                  "GET /admin/api/projects/{project_id}/integrations/{provider}",
+                  "PUT /admin/api/projects/{project_id}/integrations/{provider}",
+                  "DELETE /admin/api/projects/{project_id}/integrations/{provider}",
+                  "POST /admin/api/projects/{project_id}/integrations/{provider}/sync",
+                  "POST /admin/api/projects/{project_id}/integrations/{provider}/webhook-secret",
+                  "GET /admin/api/projects/{project_id}/issues",
+                  "GET /admin/api/projects/{project_id}/issues/{provider}/{issue}",
+                  "POST /admin/api/projects/{project_id}/issues/{provider}/{issue}/links",
+                  "DELETE /admin/api/projects/{project_id}/issues/{provider}/{issue}/links/{link_id}",
+                  "GET /admin/api/projects/{project_id}/databases",
+                  "POST /admin/api/projects/{project_id}/databases",
+                  "GET /admin/api/projects/{project_id}/databases/{database_id}",
+                  "DELETE /admin/api/projects/{project_id}/databases/{database_id}",
+                  "PATCH /admin/api/projects/{project_id}/databases/{database_id}",
+                  "POST /admin/api/projects/{project_id}/databases/{database_id}/check",
+                  "GET /admin/api/projects/{project_id}/databases/{database_id}/schema",
+                  "POST /admin/api/projects/{project_id}/databases/{database_id}/query",
+                  "GET /admin/api/projects/{project_id}/databases/{database_id}/queries",
+                  "GET /admin/api/projects/{project_id}/repo",
+                  "PUT /admin/api/projects/{project_id}/repo",
+                  "DELETE /admin/api/projects/{project_id}/repo",
+                  "PATCH /admin/api/projects/{project_id}/repo",
+                  "POST /admin/api/projects/{project_id}/repo/sync",
+                  "GET /admin/api/projects/{project_id}/repo/files",
+                  "POST /admin/api/projects/{project_id}/memories/extract",
+                  "POST /admin/api/projects/{project_id}/memories/{memory_id}/approve",
+                  "GET /admin/api/projects/{project_id}/memories/{memory_id}/versions",
+                  "POST /admin/api/projects/{project_id}/memories/{memory_id}/restore",
+                  "GET /admin/api/projects/{project_id}/brain/documents/{document_id}/versions",
+                  "GET /admin/api/projects/{project_id}/brain/documents/{document_id}/versions/{version_id}",
+                  "POST /admin/api/projects/{project_id}/brain/documents/{document_id}/restore",
+                  "GET /admin/api/projects/{project_id}/connectors",
+                  "GET /admin/api/projects/{project_id}/connectors/{provider}",
+                  "PUT /admin/api/projects/{project_id}/connectors/{provider}",
+                  "DELETE /admin/api/projects/{project_id}/connectors/{provider}",
+                  "PATCH /admin/api/projects/{project_id}/connectors/{provider}",
+                  "POST /admin/api/projects/{project_id}/connectors/{provider}/sync",
+                  "GET /admin/api/projects/{project_id}/connectors/{provider}/pages",
+                  "GET /admin/api/projects/{project_id}/memories/merge-proposals",
+                  "POST /admin/api/projects/{project_id}/memories/merge-proposals/{proposal_id}/accept",
+                  "POST /admin/api/projects/{project_id}/memories/merge-proposals/{proposal_id}/dismiss"
+                ]
+              },
+              {
+                "group": "Knowledge graph",
+                "pages": [
+                  "GET /admin/api/data-workspace/graph",
+                  "GET /admin/api/data-workspace/graph/nodes",
+                  "POST /admin/api/data-workspace/graph/nodes",
+                  "GET /admin/api/data-workspace/graph/nodes/{node_id}",
+                  "DELETE /admin/api/data-workspace/graph/nodes/{node_id}",
+                  "PATCH /admin/api/data-workspace/graph/nodes/{node_id}",
+                  "GET /admin/api/data-workspace/graph/edges",
+                  "POST /admin/api/data-workspace/graph/edges",
+                  "DELETE /admin/api/data-workspace/graph/edges",
+                  "GET /admin/api/data-workspace/graph/context",
+                  "POST /admin/api/data-workspace/graph/mutations",
+                  "GET /admin/api/data-workspace/graph/mutations/{mutation_id}",
+                  "GET /admin/api/data-workspace/graph/pending",
+                  "DELETE /admin/api/data-workspace/graph/pending/{mutation_id}",
+                  "GET /admin/api/data-workspace/graph/conflicts",
+                  "POST /admin/api/data-workspace/graph/conflicts/{mutation_id}/resolve",
+                  "GET /admin/api/data-workspace/graph/grants",
+                  "POST /admin/api/data-workspace/graph/grants",
+                  "DELETE /admin/api/data-workspace/graph/grants/{project_id}",
+                  "GET /admin/api/data-workspace/graph/runs",
+                  "GET /admin/api/data-workspace/graph/runs/{run_id}",
+                  "GET /admin/api/data-workspace/graph/overview",
+                  "POST /admin/api/data-workspace/graph/inclusion"
+                ]
+              }
+            ]
+          },
+          {
+            "group": "Data workspace",
+            "icon": "table",
+            "pages": [
+              {
+                "group": "Data workspace",
+                "pages": [
+                  "GET /admin/api/data-workspace",
+                  "POST /admin/api/data-workspace/provision",
+                  "GET /admin/api/data-workspace/tables",
+                  "POST /admin/api/data-workspace/tables",
+                  "GET /admin/api/data-workspace/tables/{table_id}",
+                  "DELETE /admin/api/data-workspace/tables/{table_id}",
+                  "PATCH /admin/api/data-workspace/tables/{table_id}",
+                  "GET /admin/api/data-workspace/tables/{table_id}/rows",
+                  "POST /admin/api/data-workspace/tables/{table_id}/rows",
+                  "DELETE /admin/api/data-workspace/tables/{table_id}/rows/{record_id}",
+                  "PATCH /admin/api/data-workspace/tables/{table_id}/rows/{record_id}",
+                  "GET /admin/api/data-workspace/tables/{table_id}/views",
+                  "POST /admin/api/data-workspace/tables/{table_id}/views",
+                  "DELETE /admin/api/data-workspace/tables/{table_id}/views/{view_id}",
+                  "PATCH /admin/api/data-workspace/tables/{table_id}/views/{view_id}",
+                  "POST /admin/api/data-workspace/tables/{table_id}/preview",
+                  "GET /admin/api/data-workspace/tables/{table_id}/inputs",
+                  "POST /admin/api/data-workspace/tables/{table_id}/inputs",
+                  "DELETE /admin/api/data-workspace/tables/{table_id}/inputs/{input_id}",
+                  "PATCH /admin/api/data-workspace/tables/{table_id}/inputs/{input_id}",
+                  "POST /admin/api/data-workspace/inputs/{input_id}/import",
+                  "GET /admin/api/data-workspace/dashboards",
+                  "POST /admin/api/data-workspace/dashboards",
+                  "GET /admin/api/data-workspace/dashboards/{dashboard_id}",
+                  "DELETE /admin/api/data-workspace/dashboards/{dashboard_id}",
+                  "PATCH /admin/api/data-workspace/dashboards/{dashboard_id}",
+                  "GET /admin/api/data-workspace/documents",
+                  "POST /admin/api/data-workspace/documents",
+                  "PATCH /admin/api/data-workspace/documents/{document_id}/inclusion",
+                  "GET /admin/api/data-workspace/pipelines",
+                  "POST /admin/api/data-workspace/pipelines",
+                  "GET /admin/api/data-workspace/pipelines/{pipeline_id}",
+                  "DELETE /admin/api/data-workspace/pipelines/{pipeline_id}",
+                  "PATCH /admin/api/data-workspace/pipelines/{pipeline_id}",
+                  "GET /admin/api/data-workspace/pipelines/{pipeline_id}/runs",
+                  "POST /admin/api/data-workspace/pipelines/{pipeline_id}/runs",
+                  "GET /admin/api/data-workspace/pipelines/{pipeline_id}/runs/{run_id}",
+                  "PATCH /admin/api/data-workspace/pipelines/{pipeline_id}/runs/{run_id}",
+                  "GET /admin/api/data-workspace/documents/{document_id}",
+                  "DELETE /admin/api/data-workspace/documents/{document_id}",
+                  "GET /admin/api/data-workspace/documents/{document_id}/content",
+                  "GET /admin/api/data-workspace/usage",
+                  "POST /admin/api/data-workspace/search",
+                  "GET /admin/api/data-workspace/pipelines/{pipeline_id}/s3",
+                  "PUT /admin/api/data-workspace/pipelines/{pipeline_id}/s3",
+                  "DELETE /admin/api/data-workspace/pipelines/{pipeline_id}/s3",
+                  "GET /admin/api/data-workspace/memories",
+                  "POST /admin/api/data-workspace/memories",
+                  "GET /admin/api/data-workspace/memories/threads",
+                  "GET /admin/api/data-workspace/memories/{memory_id}",
+                  "DELETE /admin/api/data-workspace/memories/{memory_id}",
+                  "PATCH /admin/api/data-workspace/memories/{memory_id}",
+                  "GET /admin/api/data-workspace/tables/{table_id}/rows/{record_id}/history",
+                  "POST /admin/api/data-workspace/memories/{memory_id}/approve",
+                  "GET /admin/api/data-workspace/memories/{memory_id}/versions",
+                  "POST /admin/api/data-workspace/memories/{memory_id}/restore",
+                  "GET /admin/api/data-workspace/memories/merge-proposals",
+                  "POST /admin/api/data-workspace/memories/merge-proposals/{proposal_id}/accept",
+                  "POST /admin/api/data-workspace/memories/merge-proposals/{proposal_id}/dismiss"
+                ]
+              },
+              {
+                "group": "Dashboard",
+                "pages": [
+                  "GET /admin/api/dashboard/summary",
+                  "GET /admin/api/dashboard/timeseries",
+                  "GET /admin/api/dashboard/analytics"
+                ]
+              }
+            ]
+          },
+          {
+            "group": "Customer portal",
+            "icon": "users",
+            "pages": [
+              {
+                "group": "Customer Portal",
+                "pages": [
+                  "GET /portal/api/me",
+                  "GET /portal/api/event-types",
+                  "GET /portal/api/destinations",
+                  "POST /portal/api/destinations",
+                  "PUT /portal/api/destinations/{id}",
+                  "DELETE /portal/api/destinations/{id}",
+                  "api-reference/customer-portal/edit-pause-or-resume-one-of-this-customers-destinations-1",
+                  "GET /portal/api/deliveries",
+                  "POST /portal/api/session",
+                  "DELETE /portal/api/session",
+                  "GET /portal/api/destinations/{id}/secret",
+                  "POST /portal/api/destinations/{id}/rotate-secret",
+                  "POST /portal/api/destinations/{id}/expire-previous-secret",
+                  "GET /portal/api/deliveries/{id}",
+                  "POST /portal/api/deliveries/{id}/replay",
+                  "GET /portal/api/examples",
+                  "GET /portal/api/views",
+                  "GET /portal/api/views/{id}/records"
+                ]
+              },
+              {
+                "group": "Portals",
+                "pages": [
+                  "GET /admin/api/projects/{project_id}/portal",
+                  "PUT /admin/api/projects/{project_id}/portal",
+                  "DELETE /admin/api/projects/{project_id}/portal",
+                  "PATCH /admin/api/projects/{project_id}/portal",
+                  "GET /admin/api/projects/{project_id}/portals",
+                  "POST /admin/api/projects/{project_id}/portals",
+                  "GET /admin/api/projects/{project_id}/portals/{portal_id}",
+                  "PUT /admin/api/projects/{project_id}/portals/{portal_id}",
+                  "DELETE /admin/api/projects/{project_id}/portals/{portal_id}",
+                  "PATCH /admin/api/projects/{project_id}/portals/{portal_id}",
+                  "GET /admin/api/projects/{project_id}/portals/{portal_id}/tokens",
+                  "POST /admin/api/projects/{project_id}/portals/{portal_id}/tokens"
+                ]
+              }
+            ]
+          },
+          {
+            "group": "Workspace and account",
+            "icon": "building",
+            "pages": [
+              {
+                "group": "Workspace",
+                "pages": [
+                  "GET /admin/api/workspace",
+                  "PATCH /admin/api/workspace",
+                  "GET /admin/api/api-keys",
+                  "POST /admin/api/api-keys",
+                  "DELETE /admin/api/api-keys/{key_id}",
+                  "GET /admin/api/workspace/closure",
+                  "POST /admin/api/workspace/closure",
+                  "DELETE /admin/api/workspace/closure",
+                  "GET /admin/api/workspace/export",
+                  "GET /admin/api/invites",
+                  "POST /admin/api/invites",
+                  "DELETE /admin/api/invites/{invite_id}",
+                  "POST /admin/api/invites/accept",
+                  "POST /admin/api/invites/preview",
+                  "GET /admin/api/members",
+                  "DELETE /admin/api/members/{user_id}",
+                  "PATCH /admin/api/members/{user_id}",
+                  "POST /admin/api/members/transfer-ownership",
+                  "GET /admin/api/workspaces",
+                  "POST /admin/api/workspaces/active",
+                  "GET /admin/api/workspace/google-domain",
+                  "PUT /admin/api/workspace/google-domain",
+                  "DELETE /admin/api/workspace/google-domain",
+                  "PATCH /admin/api/workspace/google-domain",
+                  "POST /admin/api/agent-accounts/claim-preview",
+                  "POST /admin/api/agent-accounts/claim",
+                  "PUT /admin/api/mfa/policy",
+                  "GET /admin/api/workspace/policies",
+                  "PUT /admin/api/workspace/policies",
+                  "GET /admin/api/workspace/directory-groups",
+                  "POST /admin/api/workspace/directory-groups",
+                  "POST /admin/api/workspace/directory-groups/sync",
+                  "DELETE /admin/api/workspace/directory-groups/{mapping_id}"
+                ]
+              },
+              {
+                "group": "Account",
+                "pages": [
+                  "GET /admin/api/me",
+                  "GET /admin/api/mfa",
+                  "DELETE /admin/api/mfa",
+                  "POST /admin/api/mfa/enroll",
+                  "POST /admin/api/mfa/verify"
+                ]
+              },
+              {
+                "group": "Billing",
+                "pages": [
+                  "GET /admin/api/billing/status",
+                  "POST /admin/api/billing/subscribe",
+                  "GET /admin/api/billing/details",
+                  "POST /admin/api/billing/portal",
+                  "POST /admin/api/billing/brain-addon",
+                  "DELETE /admin/api/billing/brain-addon",
+                  "POST /admin/api/billing/sso-addon",
+                  "DELETE /admin/api/billing/sso-addon"
+                ]
+              },
+              {
+                "group": "SSO",
+                "pages": [
+                  "GET /admin/api/sso",
+                  "POST /admin/api/sso",
+                  "PUT /admin/api/sso/{sso_config_id}",
+                  "DELETE /admin/api/sso/{sso_config_id}",
+                  "PATCH /admin/api/sso/{sso_config_id}",
+                  "POST /admin/api/sso/{sso_config_id}/test",
+                  "GET /admin/api/sso/requests",
+                  "POST /admin/api/sso/requests",
+                  "DELETE /admin/api/sso/requests/{request_id}",
+                  "POST /admin/api/sso/portal-link"
+                ]
+              },
+              {
+                "group": "Audit",
+                "pages": [
+                  "GET /admin/api/audit",
+                  "GET /admin/api/brain-reads",
+                  "GET /admin/api/brain-reads/readers",
+                  "GET /admin/api/audit/actions"
+                ]
+              },
+              {
+                "group": "Connected agents",
+                "pages": [
+                  "GET /admin/api/agents",
+                  "DELETE /admin/api/agents/{grant_id}",
+                  "PATCH /admin/api/agents/{grant_id}",
+                  "GET /admin/api/agents/{grant_id}/projects",
+                  "PUT /admin/api/agents/{grant_id}/projects"
+                ]
+              },
+              {
+                "group": "Agents",
+                "pages": [
+                  "GET /v1/agents/register/challenge",
+                  "POST /v1/agents/register"
+                ]
+              }
+            ]
+          },
+          {
+            "group": "Monitoring",
+            "icon": "chart-line",
+            "pages": [
+              {
+                "group": "Observability",
+                "pages": [
+                  "GET /admin/api/projects/{project_id}/errors",
+                  "GET /admin/api/projects/{project_id}/errors/{id}"
+                ]
+              },
+              {
+                "group": "Stats",
+                "pages": [
+                  "GET /admin/api/projects/{project_id}/stats"
+                ]
+              },
+              {
+                "group": "Status",
+                "pages": [
+                  "GET /health",
+                  "OPTIONS /health",
+                  "HEAD /health"
+                ]
+              }
+            ]
+          }
+        ]
       }
     ]
   },
