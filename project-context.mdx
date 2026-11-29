@@ -28,7 +28,7 @@ Open a project and choose **Context**, between **Overview** and **Settings**. It
 - **Documents**, with **Add a document** for a Markdown, text, PDF, Word (.docx) or HTML file.
 - **Agentic context**, the project's `agentic_context` documents: summaries of past work that agents keep in a repository's `agentic-context/` folder.
 
-Choose a row to read it. Documents are shown as formatted Markdown. Links open in a new tab, and only web, email and in-page links are followed: a document cannot run script or change the page.
+Choose a row to read it, and **Show history** to see its earlier versions (see [Version history](#version-history)). Documents are shown as formatted Markdown. Links open in a new tab, and only web, email and in-page links are followed: a document cannot run script or change the page.
 
 ## Memories and decisions
 
@@ -67,6 +67,22 @@ Only a person approves a proposal, never an agent, and only an owner or admin, n
 
 Captures count against a daily allowance per workspace, which resets at midnight UTC: Free 10, Starter 40, Pro 100, Team 300, Ultimate 1,000 (`429 memory_extraction_limit_reached`). The model's tokens also count against your monthly AI allowance.
 
+## Version history
+
+Editing a memory or decision keeps what it said before. Each earlier version shows who wrote it (a person in the console, or which agent) and when. **Show changes** compares it line by line with the text that replaced it, and **Restore this version** puts it back as a new revision, so the text it replaces is kept too. Only a memory's author restores it. A version written while the memory was private is shown only to its author, even after the memory is shared. Once a memory moves to another project, its earlier versions are shown only to its author. A change to who can read a memory, with the same text, keeps no version.
+
+Documents keep their earlier versions the same way. **Upload a new version** on a document (or `replaces` with the document's id when uploading through the API or an agent) takes the old document's place and keeps its text as a version, and **Restore this version** brings an earlier text back. When a file mirrored by [repository sync](/projects) changes, its earlier text is kept too; a mirrored file itself is changed in the repository, not restored by hand. Deleting a document deletes its history.
+
+| Kept | Free | Starter | Pro | Team | Ultimate |
+| --- | --- | --- | --- | --- | --- |
+| How long | 7 days | 30 days | 90 days | 365 days | 365 days |
+
+At most 50 versions of a memory and 10 of a document are kept.
+
+### Approving agents' decisions
+
+Under **Settings → Automatic memory capture**, an owner or admin can turn on **Decisions agents record wait for approval**. A decision an agent then records waits on the Context tab, under **Waiting for your review**, until the person whose agent recorded it approves it, and agents cannot change a decision once it is approved. Decisions people record are saved directly. It is off by default, and an agent can never change it.
+
 ## Documents
 
 Upload with **Add a document**, `upload_project_document`, or `POST /admin/api/projects/{project_id}/brain/documents`: send `text` (with `content_type` `text/plain` or `text/markdown`; any language, up to 1 MiB), or a PDF, Word or HTML file as `content_base64` with its `content_type` (up to 10 MiB). Hookie converts a file to Markdown and keeps that text, not the original. Through an agent a tool call is limited to 1 MiB, so files sent that way must be under about 700 KB. A document has a `kind` (`prd`, `spec`, `adr`, `runbook`, `agentic_context`, `generated` or `other`) and a `source` (`upload`, `repo` or `agent`; an agent's upload is always marked `agent`).
@@ -99,6 +115,8 @@ These MCP tools work on one project. Each takes a `project_id`:
 | `search_project_knowledge` | Searches the project's memories, documents and graph at once. A part that cannot run, such as the graph below Pro, is named in `unavailable`. |
 | `record_decision` | Files a decision, shared with the project by default. |
 | `extract_memories` | Hands over the session's transcript for [automatic memory capture](#automatic-memory-capture). Call it at the end of a session or before compacting. |
+| `list_memory_versions`, `restore_memory_version` | Read a memory's [history](#version-history) and put an earlier version back. |
+| `list_document_versions`, `restore_project_document` | Read a document's history (and one version's text) and put an earlier version back. `upload_project_document` takes `replaces` to add a new version. |
 | `list_project_documents`, `upload_project_document`, `delete_project_document` | Manage the project's documents. |
 
 The CLI has the same tools as `hookie context get|search`, `hookie decisions record` and `hookie documents list|upload|delete`.
@@ -115,6 +133,8 @@ All routes are under `/admin/api/projects/{project_id}`:
 
 - `memories`, `memories/{id}` and `memories/threads`: the project's memories and decisions. `memories?status=pending` lists your own proposals.
 - `memories/extract` (POST): automatic memory capture. `memories/{id}/approve` (POST): approve a proposal, optionally with a new `visibility`.
+- `memories/{id}/versions` (GET) and `memories/{id}/restore` (POST `{version, revision}`): a memory's history.
+- `brain/documents/{id}/versions[/{version_id}]` (GET) and `brain/documents/{id}/restore` (POST `{version_id}`): a document's history.
 - `brain/documents`, `brain/documents/{id}` and `brain/documents/{id}/content`; `brain/search`.
 - `brain/graph/nodes`, `brain/graph/nodes/{id}`, `brain/graph/edges` and `brain/graph/context`.
 - `brain/context` (GET) and `brain/knowledge` (POST, a read).
