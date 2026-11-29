@@ -23,7 +23,7 @@ Content is shared **up**, never down. A project's own memories, documents and gr
 Open a project and choose **Context**, between **Overview** and **Settings**. It has three tables:
 
 - **Decisions and memories**, filterable by kind. **Record a decision** files a decision everyone on the project can read.
-- **Documents**, with **Add a document** for a Markdown or text file.
+- **Documents**, with **Add a document** for a Markdown, text, PDF, Word (.docx) or HTML file.
 - **Agentic context**, the project's `agentic_context` documents: summaries of past work that agents keep in a repository's `agentic-context/` folder.
 
 Choose a row to read it. Documents are shown as formatted Markdown. Links open in a new tab, and only web, email and in-page links are followed: a document cannot run script or change the page.
@@ -48,7 +48,7 @@ Only the author edits a memory. An owner or admin can remove a shared one. See [
 
 ## Documents
 
-Upload text with **Add a document**, `upload_project_document`, or `POST /admin/api/projects/{project_id}/brain/documents`. A document has a `kind` (`prd`, `spec`, `adr`, `runbook`, `agentic_context`, `generated` or `other`) and a `source` (`upload`, `repo` or `agent`; an agent's upload is always marked `agent`).
+Upload with **Add a document**, `upload_project_document`, or `POST /admin/api/projects/{project_id}/brain/documents`: send `text` (with `content_type` `text/plain` or `text/markdown`; any language, up to 1 MiB), or a PDF, Word or HTML file as `content_base64` with its `content_type` (up to 10 MiB). Hookie converts a file to Markdown and keeps that text, not the original. Through an agent a tool call is limited to 1 MiB, so files sent that way must be under about 700 KB. A document has a `kind` (`prd`, `spec`, `adr`, `runbook`, `agentic_context`, `generated` or `other`) and a `source` (`upload`, `repo` or `agent`; an agent's upload is always marked `agent`).
 
 A project's documents are indexed in their own search space, so another project's search never finds them. A document can instead be shared to the workspace with `"share_scope": "workspace"` when it is uploaded. That needs the Workspace Brain, and cannot be changed later.
 
