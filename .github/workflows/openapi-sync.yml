@@ -9,8 +9,8 @@
 #     from a hookie-ai commit that has not been released yet;
 #   - on the daily run after a hookie-ai release, until these docs catch up.
 #
-# The fix is always the same: copy hookie-ai's docs/openapi.json, at `main`
-# (the commit production runs), over openapi.json here.
+# The fix is always the same: copy the spec production serves at
+# https://hookie.ai/openapi.json over openapi.json here.
 #
 # No secrets: the spec is public.
 
@@ -30,14 +30,17 @@ permissions:
 jobs:
   openapi-sync:
     name: openapi.json matches hookie.ai
+    # A fork's pull request does not run on the paid runner; its change is
+    # checked again by the push to main and the daily run.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: namespace-profile-default
     timeout-minutes: 5
     env:
       PUBLISHED_URL: https://hookie.ai/openapi.json
       FIX: >-
-        Copy docs/openapi.json from the hookie-ai repository at main
-        (https://github.com/bcusack1996/hookie-ai/blob/main/docs/openapi.json)
-        over openapi.json in this repository, and commit it.
+        Download https://hookie.ai/openapi.json (the copy of docs/openapi.json
+        that production serves) over openapi.json in this repository, and
+        commit it.
     steps:
       - uses: actions/checkout@v4
 
