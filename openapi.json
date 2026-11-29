@@ -55395,6 +55395,465 @@
           }
         }
       }
+    },
+    "/admin/api/projects/{project_id}/connectors": {
+      "get": {
+        "operationId": "listProjectConnectors",
+        "summary": "List the project's knowledge connectors",
+        "tags": [
+          "Projects"
+        ],
+        "description": "The outside sources the project mirrors into its brain (#685): each connector's provider, settings (no credential), the account it reads as, page counts (mirrored, skipped, waiting), state, last sync and last error. Also answers the providers offered and the limits (500 pages per connector, 20 read per run).",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Project id or slug."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/connectors/{provider}": {
+      "get": {
+        "operationId": "getProjectConnector",
+        "summary": "Get one knowledge connector",
+        "tags": [
+          "Projects"
+        ],
+        "description": "One connector, as in the list. 404 when the project has none for this provider.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Project id or slug."
+          },
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "notion",
+                "gdrive",
+                "confluence",
+                "web"
+              ]
+            },
+            "description": "notion, gdrive (Google Drive), confluence or web (a public website)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      },
+      "put": {
+        "operationId": "connectProjectConnector",
+        "summary": "Connect a knowledge source",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Mirrors Notion pages, a Google Drive folder, Confluence spaces or a public website into the project's brain, with the customer's own credential. Needs a project or workspace admin; refused to connected agents (agent_not_permitted). The credential and settings are checked with the provider first (connector_credential_rejected when refused), the credential is encrypted and never returned, and the first sync runs. Pages become documents with source connector; a page that changes is re-indexed with its earlier text kept as a version, and a page that is deleted, trashed or no longer shared leaves the brain. A daily sync keeps it current. One connector per provider per project, up to 500 pages each.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Project id or slug."
+          },
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "notion",
+                "gdrive",
+                "confluence",
+                "web"
+              ]
+            },
+            "description": "notion, gdrive (Google Drive), confluence or web (a public website)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "config": {
+                    "type": "object",
+                    "description": "The source's settings. notion: {} (every page shared with the integration). gdrive: {folder_id} (a folder id or its URL, shared with the service account). confluence: {site, email, space_keys} (site is your-site.atlassian.net; email is the Atlassian account the API token belongs to; up to 20 space keys). web: {url} (an https start page; pages under the same origin and path are read, robots.txt is honoured)."
+                  },
+                  "credential": {
+                    "type": "string",
+                    "writeOnly": true,
+                    "description": "The customer's own credential, encrypted and never returned. notion: an internal integration token. gdrive: a service-account JSON key file. confluence: an Atlassian API token. web: none. Required when connecting; omit on a PATCH to keep the stored one."
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "429": {
+            "description": "The provider is rate-limiting requests"
+          },
+          "502": {
+            "description": "The provider could not be reached"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateProjectConnector",
+        "summary": "Change a knowledge connector",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Changes the settings or replaces the credential of an existing connector; fields left out keep their stored values. Changing what a stored credential reads (another folder, site or spaces) needs the credential sent again (connector_credential_required). Checked with the provider like a connect, then synced again.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Project id or slug."
+          },
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "notion",
+                "gdrive",
+                "confluence",
+                "web"
+              ]
+            },
+            "description": "notion, gdrive (Google Drive), confluence or web (a public website)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "config": {
+                    "type": "object",
+                    "description": "The source's settings. notion: {} (every page shared with the integration). gdrive: {folder_id} (a folder id or its URL, shared with the service account). confluence: {site, email, space_keys} (site is your-site.atlassian.net; email is the Atlassian account the API token belongs to; up to 20 space keys). web: {url} (an https start page; pages under the same origin and path are read, robots.txt is honoured)."
+                  },
+                  "credential": {
+                    "type": "string",
+                    "writeOnly": true,
+                    "description": "The customer's own credential, encrypted and never returned. notion: an internal integration token. gdrive: a service-account JSON key file. confluence: an Atlassian API token. web: none. Required when connecting; omit on a PATCH to keep the stored one."
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "429": {
+            "description": "The provider is rate-limiting requests"
+          },
+          "502": {
+            "description": "The provider could not be reached"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "disconnectProjectConnector",
+        "summary": "Disconnect a knowledge source",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Removes the connector, its credential and every document it mirrored into the brain. Needs a project or workspace admin; refused to connected agents.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Project id or slug."
+          },
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "notion",
+                "gdrive",
+                "confluence",
+                "web"
+              ]
+            },
+            "description": "notion, gdrive (Google Drive), confluence or web (a public website)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/connectors/{provider}/sync": {
+      "post": {
+        "operationId": "syncProjectConnector",
+        "summary": "Sync a knowledge connector now",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Brings the brain in step with the source: new and changed pages read (up to 20 per run, the rest left pending for the scheduled sync, in remaining), removed pages dropped. rate_limited says the provider asked Hookie to slow down; the sync carries on later. Needs write access to the project's context; connected agents may. A page that cannot be read this time keeps its last text and is tried again within the hour; a page the source no longer has is marked gone.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Project id or slug."
+          },
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "notion",
+                "gdrive",
+                "confluence",
+                "web"
+              ]
+            },
+            "description": "notion, gdrive (Google Drive), confluence or web (a public website)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "The brain is out of capacity, or a sync of this connector is already running (connector_sync_running)"
+          },
+          "502": {
+            "description": "The provider could not be reached"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/connectors/{provider}/pages": {
+      "get": {
+        "operationId": "listProjectConnectorPages",
+        "summary": "List a connector's pages",
+        "tags": [
+          "Projects"
+        ],
+        "description": "The pages a connector tracks: id at the provider, title, link, the version read, the brain document it became, why it was skipped, when it was read and synced.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Project id or slug."
+          },
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "notion",
+                "gdrive",
+                "confluence",
+                "web"
+              ]
+            },
+            "description": "notion, gdrive (Google Drive), confluence or web (a public website)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
     }
   },
   "webhooks": {
