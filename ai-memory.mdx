@@ -40,6 +40,10 @@ Your agent can also hand over a whole session with `extract_memories`, and Hooki
 proposes what is worth keeping. By default the proposals wait for you to approve
 them on the project's Context tab; see [Automatic memory capture](/project-context#automatic-memory-capture).
 
+Every change to a memory keeps its earlier version, which you can compare and
+restore with `list_memory_versions` and `restore_memory_version`, or on the
+project's Context tab; see [Version history](/project-context#version-history).
+
 Memories are limited to **2,000 per member**, with up to **32,768 characters** each.
 The source app is attributed from the connected agent's registration where
 available; console saves are labelled `console`.
