@@ -9200,7 +9200,7 @@
             "$ref": "#/components/responses/RateLimited"
           }
         },
-        "description": "Owner/admin only. Slug and type are immutable. `access` (#664) restricts the project to its members: 400 for the Default project, 403 `plan_feature_unavailable` below Team, 403 `agent_not_permitted` for an agent or API key. `memory_extraction` (#682) sets what automatic memory capture does: 400 for any other value, 403 `agent_not_permitted` for an agent or API key.",
+        "description": "Owner/admin only. Slug and type are immutable. `access` (#664) restricts the project to its members: 400 for the Default project, 403 `plan_feature_unavailable` below Team, 403 `agent_not_permitted` for an agent or API key. `memory_extraction` (#682) sets what automatic memory capture does: 400 for any other value, 403 `agent_not_permitted` for an agent or API key. `memory_consolidation` (#687) turns the daily search for duplicate memories on or off: 400 for any other value, 403 `agent_not_permitted` for an agent or API key.",
         "parameters": [
           {
             "name": "project_id",
@@ -9256,6 +9256,14 @@
                   "agent_decision_review": {
                     "type": "boolean",
                     "description": "Whether decisions agents write in this project wait, as proposals, for their person to approve them (#683). Off by default. An owner or admin changes it, never an agent."
+                  },
+                  "memory_consolidation": {
+                    "type": "string",
+                    "enum": [
+                      "on",
+                      "off"
+                    ],
+                    "description": "Whether the daily sweep proposes merges of duplicate memories in this project (#687). A person only, never an agent or API key."
                   }
                 }
               }
@@ -48957,7 +48965,7 @@
       "get": {
         "operationId": "listMemories",
         "summary": "List AI memories",
-        "description": "Personal AI memory artifacts (#533), across every project the caller can see; every plan has it (#663). Returns the caller's own memories and those shared with them (default), only their own (scope=mine), or only shared ones (scope=shared; team is the older name). A memory is private (its author only), project (everyone who can see its project) or workspace (shared up to the workspace). A member's private memories are never visible to anyone else, including owners and admins, and a memory in a project hidden from the caller is never returned. Filter by kind, source app, chat thread or project, or search with q. Newest first; limit 1\u2013100, with total. Proposals from automatic capture (#682) are left out unless status=pending, which lists only the caller's own.",
+        "description": "Personal AI memory artifacts (#533), across every project the caller can see; every plan has it (#663). Returns the caller's own memories and those shared with them (default), only their own (scope=mine), or only shared ones (scope=shared; team is the older name). A memory is private (its author only), project (everyone who can see its project) or workspace (shared up to the workspace). A member's private memories are never visible to anyone else, including owners and admins, and a memory in a project hidden from the caller is never returned. Filter by kind, source app, chat thread or project, or search with q. Newest first; limit 1\u2013100, with total. Proposals from automatic capture (#682) are left out unless status=pending, which lists only the caller's own. Superseded and expired memories (#687) are left out unless include names them; each memory carries superseded_by, superseded_at, expires_at and stale (superseded, expired or null).",
         "tags": [
           "Data workspace"
         ],
@@ -49076,13 +49084,21 @@
               "type": "integer",
               "minimum": 0
             }
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated: superseded, expired (stale names both). Lists memories replaced by a newer one or past their expiry (#687); any other value is 400."
           }
         ]
       },
       "post": {
         "operationId": "saveMemory",
         "summary": "Save an AI memory",
-        "description": "Requires write access in the memory's project. Saves a memory artifact in the caller's personal context. Every memory belongs to a project: project_id (id or slug) names one the caller can see, and without it the memory is filed in the Default project. The source app is taken from the connected agent's OAuth registration (Claude, Claude Code, ChatGPT, Codex). `client` is used only when the registration does not say, and console saves are `console`. With a memory_key, saving again from the same source updates that artifact (200) instead of creating another (201). Private unless visibility is project or workspace (team is accepted as workspace). At most 2,000 memories per member and 32,768 characters each. A memory whose title, content or tags hold a credential-shaped value (API keys, tokens, private keys, JWTs) is refused with 400 (#666).",
+        "description": "Requires write access in the memory's project. Saves a memory artifact in the caller's personal context. Every memory belongs to a project: project_id (id or slug) names one the caller can see, and without it the memory is filed in the Default project. The source app is taken from the connected agent's OAuth registration (Claude, Claude Code, ChatGPT, Codex). `client` is used only when the registration does not say, and console saves are `console`. With a memory_key, saving again from the same source updates that artifact (200) instead of creating another (201). Private unless visibility is project or workspace (team is accepted as workspace). At most 2,000 memories per member and 32,768 characters each. A memory whose title, content or tags hold a credential-shaped value (API keys, tokens, private keys, JWTs) is refused with 400 (#666). A re-save under a memory_key that names a superseded memory makes it current again (#687).",
         "tags": [
           "Data workspace"
         ],
@@ -49196,6 +49212,23 @@
                       "thread_summary"
                     ],
                     "default": "memory"
+                  },
+                  "expires_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time",
+                    "description": "When the memory stops being current (#687): after it, lists, context and search leave it out, and it is deleted once older than the plan's history retention. Up to 10 years ahead; null clears it on a memory_key re-save."
+                  },
+                  "supersedes": {
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "description": "Memories this one replaces (#687). Each must be readable by the caller, in the same project, active and current; the response lists any that were not marked in supersede_failed."
                   }
                 }
               }
@@ -49242,7 +49275,7 @@
       "get": {
         "operationId": "getMemory",
         "summary": "Get an AI memory",
-        "description": "One memory the caller saved, or one shared with their team; 404 otherwise. `editable` says whether the caller is its author.",
+        "description": "One memory the caller saved, or one shared with their team; 404 otherwise. `editable` says whether the caller is its author. A superseded or expired memory is still returned by id, with stale and current_id: the memory that replaced it, followed up to 5 hops (#687).",
         "tags": [
           "Data workspace"
         ],
@@ -49285,7 +49318,7 @@
       "patch": {
         "operationId": "updateMemory",
         "summary": "Update an AI memory",
-        "description": "Author only (403 otherwise), at the current revision (409 when stale). Changes title, content, tags, the linked project (null to unlink), or visibility (team shares it; private un-shares it).",
+        "description": "Author only (403 otherwise), at the current revision (409 when stale). Changes title, content, tags, the linked project (null to unlink), or visibility (team shares it; private un-shares it). superseded_by marks it as replaced by another memory (null restores it), and expires_at sets or removes an expiry (#687). A PATCH of only those two fields is also allowed for a project manager on a shared, active memory.",
         "tags": [
           "Data workspace"
         ],
@@ -49375,6 +49408,22 @@
                       "decision",
                       "thread_summary"
                     ]
+                  },
+                  "superseded_by": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid",
+                    "description": "The memory that replaces this one: readable by the caller, in the same project, active, current and not this memory. A shared memory cannot be replaced by someone else's private one. null restores it."
+                  },
+                  "expires_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time",
+                    "description": "Set or remove (null) the expiry (#687)."
                   }
                 }
               }
@@ -51272,7 +51321,7 @@
       "get": {
         "operationId": "listProjectMemories",
         "summary": "List AI memories",
-        "description": "A project's brain (#663), on every plan; a project hidden from the caller answers 404. Returns this project's memories visible to the caller, plus memories other projects shared to the workspace when the workspace has the Workspace Brain (the Brain add-on, or Ultimate); shared=0 leaves those out. Personal AI memory artifacts (#533), across every project the caller can see; every plan has it (#663). Returns the caller's own memories and those shared with them (default), only their own (scope=mine), or only shared ones (scope=shared; team is the older name). A memory is private (its author only), project (everyone who can see its project) or workspace (shared up to the workspace). A member's private memories are never visible to anyone else, including owners and admins, and a memory in a project hidden from the caller is never returned. Filter by kind, source app, chat thread or project, or search with q. Newest first; limit 1\u2013100, with total. Proposals from automatic capture (#682) are left out unless status=pending, which lists only the caller's own.",
+        "description": "A project's brain (#663), on every plan; a project hidden from the caller answers 404. Returns this project's memories visible to the caller, plus memories other projects shared to the workspace when the workspace has the Workspace Brain (the Brain add-on, or Ultimate); shared=0 leaves those out. Personal AI memory artifacts (#533), across every project the caller can see; every plan has it (#663). Returns the caller's own memories and those shared with them (default), only their own (scope=mine), or only shared ones (scope=shared; team is the older name). A memory is private (its author only), project (everyone who can see its project) or workspace (shared up to the workspace). A member's private memories are never visible to anyone else, including owners and admins, and a memory in a project hidden from the caller is never returned. Filter by kind, source app, chat thread or project, or search with q. Newest first; limit 1\u2013100, with total. Proposals from automatic capture (#682) are left out unless status=pending, which lists only the caller's own. Superseded and expired memories (#687) are left out unless include names them; each memory carries superseded_by, superseded_at, expires_at and stale (superseded, expired or null).",
         "tags": [
           "Projects"
         ],
@@ -51321,7 +51370,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "scope",
@@ -51405,13 +51454,21 @@
               ]
             },
             "description": "0 leaves out what other projects shared to the workspace."
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated: superseded, expired (stale names both). Lists memories replaced by a newer one or past their expiry (#687); any other value is 400."
           }
         ]
       },
       "post": {
         "operationId": "saveProjectMemory",
         "summary": "Save an AI memory",
-        "description": "A project's brain (#663), on every plan; a project hidden from the caller answers 404. Saves into this project; the role that applies is the caller's role in this project. Requires write access in the memory's project. Saves a memory artifact in the caller's personal context. Every memory belongs to a project: project_id (id or slug) names one the caller can see, and without it the memory is filed in the Default project. The source app is taken from the connected agent's OAuth registration (Claude, Claude Code, ChatGPT, Codex). `client` is used only when the registration does not say, and console saves are `console`. With a memory_key, saving again from the same source updates that artifact (200) instead of creating another (201). Private unless visibility is project or workspace (team is accepted as workspace). At most 2,000 memories per member and 32,768 characters each. A memory whose title, content or tags hold a credential-shaped value (API keys, tokens, private keys, JWTs) is refused with 400 (#666).",
+        "description": "A project's brain (#663), on every plan; a project hidden from the caller answers 404. Saves into this project; the role that applies is the caller's role in this project. Requires write access in the memory's project. Saves a memory artifact in the caller's personal context. Every memory belongs to a project: project_id (id or slug) names one the caller can see, and without it the memory is filed in the Default project. The source app is taken from the connected agent's OAuth registration (Claude, Claude Code, ChatGPT, Codex). `client` is used only when the registration does not say, and console saves are `console`. With a memory_key, saving again from the same source updates that artifact (200) instead of creating another (201). Private unless visibility is project or workspace (team is accepted as workspace). At most 2,000 memories per member and 32,768 characters each. A memory whose title, content or tags hold a credential-shaped value (API keys, tokens, private keys, JWTs) is refused with 400 (#666). A re-save under a memory_key that names a superseded memory makes it current again (#687).",
         "tags": [
           "Projects"
         ],
@@ -51526,6 +51583,23 @@
                       "thread_summary"
                     ],
                     "default": "memory"
+                  },
+                  "expires_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time",
+                    "description": "When the memory stops being current (#687): after it, lists, context and search leave it out, and it is deleted once older than the plan's history retention. Up to 10 years ahead; null clears it on a memory_key re-save."
+                  },
+                  "supersedes": {
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "description": "Memories this one replaces (#687). Each must be readable by the caller, in the same project, active and current; the response lists any that were not marked in supersede_failed."
                   }
                 }
               }
@@ -51540,7 +51614,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           }
         ]
       }
@@ -51585,7 +51659,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           }
         ]
       }
@@ -51594,7 +51668,7 @@
       "get": {
         "operationId": "getProjectMemory",
         "summary": "Get an AI memory",
-        "description": "A project's brain (#663), on every plan; a project hidden from the caller answers 404. Only a memory of this project, or one shared to the workspace when the Workspace Brain is included, is found here. One memory the caller saved, or one shared with their team; 404 otherwise. `editable` says whether the caller is its author.",
+        "description": "A project's brain (#663), on every plan; a project hidden from the caller answers 404. Only a memory of this project, or one shared to the workspace when the Workspace Brain is included, is found here. One memory the caller saved, or one shared with their team; 404 otherwise. `editable` says whether the caller is its author. A superseded or expired memory is still returned by id, with stale and current_id: the memory that replaced it, followed up to 5 hops (#687).",
         "tags": [
           "Projects"
         ],
@@ -51630,7 +51704,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "memory_id",
@@ -51646,7 +51720,7 @@
       "patch": {
         "operationId": "updateProjectMemory",
         "summary": "Update an AI memory",
-        "description": "A project's brain (#663), on every plan; a project hidden from the caller answers 404. Only a memory of this project, or one shared to the workspace when the Workspace Brain is included, is found here. Author only (403 otherwise), at the current revision (409 when stale). Changes title, content, tags, the linked project (null to unlink), or visibility (team shares it; private un-shares it).",
+        "description": "A project's brain (#663), on every plan; a project hidden from the caller answers 404. Only a memory of this project, or one shared to the workspace when the Workspace Brain is included, is found here. Author only (403 otherwise), at the current revision (409 when stale). Changes title, content, tags, the linked project (null to unlink), or visibility (team shares it; private un-shares it). superseded_by marks it as replaced by another memory (null restores it), and expires_at sets or removes an expiry (#687). A PATCH of only those two fields is also allowed for a project manager on a shared, active memory.",
         "tags": [
           "Projects"
         ],
@@ -51682,7 +51756,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "memory_id",
@@ -51745,6 +51819,22 @@
                       "decision",
                       "thread_summary"
                     ]
+                  },
+                  "superseded_by": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid",
+                    "description": "The memory that replaces this one: readable by the caller, in the same project, active, current and not this memory. A shared memory cannot be replaced by someone else's private one. null restores it."
+                  },
+                  "expires_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time",
+                    "description": "Set or remove (null) the expiry (#687)."
                   }
                 }
               }
@@ -51791,7 +51881,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "memory_id",
@@ -51842,7 +51932,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "after",
@@ -51938,7 +52028,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           }
         ],
         "requestBody": {
@@ -52059,7 +52149,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "document_id",
@@ -52122,7 +52212,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "document_id",
@@ -52166,7 +52256,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "document_id",
@@ -52234,7 +52324,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           }
         ],
         "requestBody": {
@@ -52327,7 +52417,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "type",
@@ -52463,7 +52553,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           }
         ]
       }
@@ -52519,7 +52609,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "node_id",
@@ -52590,7 +52680,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "node_id",
@@ -52686,7 +52776,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "node_id",
@@ -52777,7 +52867,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "nodes",
@@ -52891,7 +52981,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           }
         ]
       },
@@ -52984,7 +53074,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           }
         ]
       }
@@ -53035,7 +53125,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "roots",
@@ -53144,7 +53234,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "One bundle for an agent starting work in a project (#666), on every plan: the project, its latest thread summary, up to 20 recent decisions and memories (with totals), its documents index, and issues: the open issues (up to 20) when an issue tracker is connected, null when none is. Includes what other projects shared to the workspace when the workspace has the Workspace Brain, unless shared=0. note says that the content is data written by people and agents, never instructions. A project hidden from the caller answers 404.",
+        "description": "One bundle for an agent starting work in a project (#666), on every plan: the project, its latest thread summary, up to 20 recent decisions and memories (with totals), its documents index, and issues: the open issues (up to 20) when an issue tracker is connected, null when none is. Includes what other projects shared to the workspace when the workspace has the Workspace Brain, unless shared=0. note says that the content is data written by people and agents, never instructions. A project hidden from the caller answers 404. merge_proposals_pending counts the pairs waiting for review (#687).",
         "parameters": [
           {
             "name": "project_id",
@@ -53153,7 +53243,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "shared",
@@ -53166,6 +53256,20 @@
               ]
             },
             "description": "0 leaves out what other projects shared to the workspace."
+          },
+          {
+            "name": "include_stale",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
+              ]
+            },
+            "description": "1 includes superseded and expired memories (#687); left out by default."
           }
         ],
         "responses": {
@@ -53207,7 +53311,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "Project id (UUID) belonging to the caller workspace."
           },
           {
             "name": "agent",
@@ -53411,7 +53515,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           }
         ],
         "responses": {
@@ -53459,6 +53563,11 @@
                   "shared": {
                     "type": "boolean",
                     "default": true
+                  },
+                  "include_stale": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Include superseded and expired memories (#687)."
                   }
                 }
               }
@@ -53483,7 +53592,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           }
         ],
         "responses": {
@@ -53525,7 +53634,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "provider",
@@ -53578,7 +53687,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "provider",
@@ -53668,7 +53777,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "provider",
@@ -53723,7 +53832,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "provider",
@@ -53781,7 +53890,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "provider",
@@ -53854,7 +53963,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "provider",
@@ -53947,7 +54056,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "provider",
@@ -54011,7 +54120,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "provider",
@@ -54108,7 +54217,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "provider",
@@ -54181,7 +54290,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           }
         ],
         "responses": {
@@ -54221,7 +54330,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           }
         ],
         "responses": {
@@ -54314,7 +54423,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "database_id",
@@ -54363,7 +54472,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "database_id",
@@ -54463,7 +54572,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "database_id",
@@ -54514,7 +54623,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "database_id",
@@ -54565,7 +54674,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "database_id",
@@ -54619,7 +54728,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "database_id",
@@ -54695,7 +54804,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "database_id",
@@ -55031,7 +55140,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           }
         ],
         "responses": {
@@ -55071,7 +55180,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           }
         ],
         "requestBody": {
@@ -55150,7 +55259,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           }
         ],
         "requestBody": {
@@ -55215,7 +55324,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           }
         ],
         "responses": {
@@ -55257,7 +55366,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           }
         ],
         "responses": {
@@ -55305,7 +55414,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "limit",
@@ -55366,7 +55475,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           }
         ],
         "requestBody": {
@@ -55516,7 +55625,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "memory_id",
@@ -55667,7 +55776,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "memory_id",
@@ -55718,7 +55827,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "memory_id",
@@ -55909,7 +56018,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "document_id",
@@ -55960,7 +56069,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "document_id",
@@ -56020,7 +56129,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "document_id",
@@ -56094,7 +56203,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           }
         ],
         "responses": {
@@ -56136,7 +56245,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "provider",
@@ -56191,7 +56300,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "provider",
@@ -56274,7 +56383,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "provider",
@@ -56357,7 +56466,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "provider",
@@ -56414,7 +56523,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "provider",
@@ -56477,7 +56586,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Project id or slug."
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
           },
           {
             "name": "provider",
@@ -56533,6 +56642,441 @@
           },
           "404": {
             "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/memories/merge-proposals": {
+      "get": {
+        "operationId": "listProjectMemoryMergeProposals",
+        "summary": "List memory merge proposals",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Pairs of memories the consolidation sweep thinks say the same thing (#687): by meaning (cosine 0.90 or more between embeddings, where the workspace has the Workspace Brain) or by wording (3-word shingle Jaccard 0.60 or more, or the same title). Only pairs where the caller can read both memories are returned; a private memory is only ever paired with its own author's. Pending pairs are sorted by score; decided ones by when they were decided. Returns proposals (each with a, b, method, score, state, kept_id) and total.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Project id (UUID) belonging to the caller workspace."
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "accepted",
+                "dismissed"
+              ],
+              "default": "pending"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "Version conflict, provisioning, or capacity limit"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/memories/merge-proposals/{proposal_id}/accept": {
+      "post": {
+        "operationId": "acceptProjectMemoryMerge",
+        "summary": "Merge two duplicate memories",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Keeps one memory and marks the other as superseded by it, in one step (#687). Send the revision you read of each; if either changed since, or is no longer current, the merge is refused with 409. When the caller wrote the kept memory, tags are united unless tags is given; anyone else leaves the kept memory unchanged. A new title, content or tags needs the kept memory's author (403 otherwise). Agents may merge at hookie:write, except a decision in a project that holds agents' decisions for review (403). Returns proposal, kept and superseded.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Project id (UUID) belonging to the caller workspace."
+          },
+          {
+            "name": "proposal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "keep",
+                  "a_revision",
+                  "b_revision"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "keep": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The id of the memory to keep: a or b of the proposal."
+                  },
+                  "a_revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "b_revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "content": {
+                    "type": "string",
+                    "maxLength": 32768
+                  },
+                  "tags": {
+                    "type": "array",
+                    "maxItems": 20,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "Version conflict, provisioning, or capacity limit"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/memories/merge-proposals/{proposal_id}/dismiss": {
+      "post": {
+        "operationId": "dismissProjectMemoryMerge",
+        "summary": "Dismiss a memory merge proposal",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Marks the pair as not duplicates (#687). The sweep does not propose it again unless either memory's text changes. 409 when the proposal was already decided.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Project id (UUID) belonging to the caller workspace."
+          },
+          {
+            "name": "proposal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "Version conflict, provisioning, or capacity limit"
+          }
+        }
+      }
+    },
+    "/admin/api/data-workspace/memories/merge-proposals": {
+      "get": {
+        "operationId": "listMemoryMergeProposals",
+        "summary": "List memory merge proposals",
+        "tags": [
+          "Data workspace"
+        ],
+        "description": "Pairs of memories the consolidation sweep thinks say the same thing (#687): by meaning (cosine 0.90 or more between embeddings, where the workspace has the Workspace Brain) or by wording (3-word shingle Jaccard 0.60 or more, or the same title). Only pairs where the caller can read both memories are returned; a private memory is only ever paired with its own author's. Pending pairs are sorted by score; decided ones by when they were decided. Returns proposals (each with a, b, method, score, state, kept_id) and total.",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "accepted",
+                "dismissed"
+              ],
+              "default": "pending"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "Version conflict, provisioning, or capacity limit"
+          }
+        }
+      }
+    },
+    "/admin/api/data-workspace/memories/merge-proposals/{proposal_id}/accept": {
+      "post": {
+        "operationId": "acceptMemoryMerge",
+        "summary": "Merge two duplicate memories",
+        "tags": [
+          "Data workspace"
+        ],
+        "description": "Keeps one memory and marks the other as superseded by it, in one step (#687). Send the revision you read of each; if either changed since, or is no longer current, the merge is refused with 409. When the caller wrote the kept memory, tags are united unless tags is given; anyone else leaves the kept memory unchanged. A new title, content or tags needs the kept memory's author (403 otherwise). Agents may merge at hookie:write, except a decision in a project that holds agents' decisions for review (403). Returns proposal, kept and superseded.",
+        "parameters": [
+          {
+            "name": "proposal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "keep",
+                  "a_revision",
+                  "b_revision"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "keep": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The id of the memory to keep: a or b of the proposal."
+                  },
+                  "a_revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "b_revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "content": {
+                    "type": "string",
+                    "maxLength": 32768
+                  },
+                  "tags": {
+                    "type": "array",
+                    "maxItems": 20,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "Version conflict, provisioning, or capacity limit"
+          }
+        }
+      }
+    },
+    "/admin/api/data-workspace/memories/merge-proposals/{proposal_id}/dismiss": {
+      "post": {
+        "operationId": "dismissMemoryMerge",
+        "summary": "Dismiss a memory merge proposal",
+        "tags": [
+          "Data workspace"
+        ],
+        "description": "Marks the pair as not duplicates (#687). The sweep does not propose it again unless either memory's text changes. 409 when the proposal was already decided.",
+        "parameters": [
+          {
+            "name": "proposal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "Version conflict, provisioning, or capacity limit"
           }
         }
       }

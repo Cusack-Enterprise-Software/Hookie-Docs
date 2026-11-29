@@ -48,6 +48,8 @@ And a **visibility**:
 
 Only the author edits a memory. An owner or admin can remove a shared one. See [Personal AI memory](/ai-memory) for the per-member limits and what happens when someone leaves.
 
+Superseded and expired memories are left out of the Context tab, `get_project_context` and knowledge search unless you ask for them. See [Stale memories and duplicates](/stale-memories).
+
 ## Automatic memory capture
 
 A connected agent can hand Hookie the session it just worked through with `extract_memories`, and Hookie proposes up to 5 memories and decisions worth keeping: decisions and their reasons, facts about your systems, conventions and preferences. It reads the last 20,000 characters of a transcript of up to 300,000, and skips what the project already knows.
@@ -113,11 +115,12 @@ These MCP tools work on one project. Each takes a `project_id`:
 
 | Tool | What it does |
 | --- | --- |
-| `get_project_context` | The project, its latest thread summary, recent decisions and memories, and its documents, in one call. Start here. |
+| `get_project_context` | The project, its latest thread summary, recent decisions and memories, and its documents, in one call. Start here. `merge_proposals_pending` counts possible duplicates. |
 | `search_project_knowledge` | Searches the project's memories, documents and graph at once. A part that cannot run, such as the graph below Pro, is named in `unavailable`. |
 | `record_decision` | Files a decision, shared with the project by default. |
 | `extract_memories` | Hands over the session's transcript for [automatic memory capture](#automatic-memory-capture). Call it at the end of a session or before compacting. |
 | `list_memory_versions`, `restore_memory_version` | Read a memory's [history](#version-history) and put an earlier version back. |
+| `list_memory_merge_proposals`, `accept_memory_merge`, `dismiss_memory_merge` | Review pairs of memories that look like [duplicates](/stale-memories#possible-duplicates), and merge or dismiss them. |
 | `list_document_versions`, `restore_project_document` | Read a document's history (and one version's text) and put an earlier version back. `upload_project_document` takes `replaces` to add a new version. |
 | `list_project_documents`, `upload_project_document`, `delete_project_document` | Manage the project's documents. |
 
@@ -136,6 +139,7 @@ All routes are under `/admin/api/projects/{project_id}`:
 - `memories`, `memories/{id}` and `memories/threads`: the project's memories and decisions. `memories?status=pending` lists your own proposals.
 - `memories/extract` (POST): automatic memory capture. `memories/{id}/approve` (POST): approve a proposal, optionally with a new `visibility`.
 - `memories/{id}/versions` (GET) and `memories/{id}/restore` (POST `{version, revision}`): a memory's history.
+- `memories/merge-proposals` (GET), `memories/merge-proposals/{id}/accept` and `memories/merge-proposals/{id}/dismiss` (POST): [possible duplicates](/stale-memories#possible-duplicates).
 - `brain/documents/{id}/versions[/{version_id}]` (GET) and `brain/documents/{id}/restore` (POST `{version_id}`): a document's history.
 - `brain/documents`, `brain/documents/{id}` and `brain/documents/{id}/content`; `brain/search`.
 - `brain/graph/nodes`, `brain/graph/nodes/{id}`, `brain/graph/edges` and `brain/graph/context`.
