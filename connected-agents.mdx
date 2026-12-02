@@ -131,6 +131,10 @@ Two refusals carry no link, because widening would not help:
   ```
 - `code: "agent_not_permitted"` — no agent may do this at any level: billing, platform administration, managing connected agents, invites and member changes, switching workspaces, and revealing or rotating a destination's signing secret.
 
+## Import workspace table records
+
+With workspace-wide `hookie:write` access, an agent can call `bulk_insert_workspace_records` to append up to 500 typed rows to one Data workspace table. Keep the import UUID and the absolute row offset between calls so an interrupted import can resume. A successful call reports how many positions were newly inserted and how many already existed. See the [batch example, limits and recovery steps](/data-workspace#import-rows-in-batches).
+
 ## Pin it to projects
 
 By default an agent sees every project its person sees. To keep it to the

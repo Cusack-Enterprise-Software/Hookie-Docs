@@ -46,7 +46,7 @@ These are not single API calls, so they are not generated. [Operations](/cli/ope
 
 ## Generated commands
 
-Synced from the production tool catalog at `hookie-ai` commit `92f018a` (143 generated commands). A project-scoped command takes the global `--project` flag described above.
+A project-scoped command takes the global `--project` flag described above.
 
 ### ai-agents
 
@@ -141,7 +141,8 @@ Synced from the production tool catalog at `hookie-ai` commit `92f018a` (143 gen
 
 | Command | Flags | Behavior |
 | --- | --- | --- |
-| `hookie data-records insert` | `--table-id* --values*` | Insert one structured record into a workspace table. Values must match the table field keys and types; use list_workspace_tables to discover them. |
+| `hookie data-records bulk-insert` | `--table-id* --import-id* --offset* --rows*` | Insert 1–500 typed rows into a Data Workspace table. Supply a stable import_id UUID and the zero-based offset of the first row. Reuse those positions when retrying or splitting the same import. Previously imported positions are skipped, including rows edited or deleted since. Returns &#123;inserted, existing&#125;. The batch is atomic. Each request must fit within the 1 MiB body limit. |
+| `hookie data-records insert` | `--table-id* --values*` | Insert one structured record into a workspace table. Values must match the table field keys and types; use list_workspace_tables to discover them. Clients with an older tool list can call bulk_insert_workspace_records through this tool by supplying values: &#123;"$bulk": &#123;"import_id": "&lt;UUID&gt;", "offset": 0, "rows": [...]&#125;&#125;. $bulk must be the only values property. |
 | `hookie data-records update` | `--table-id* --record-id* --version* --values*` | Replace a workspace record’s values using its current version. A stale version returns 409; read the record again before editing. Provide all fields to preserve their values. |
 | `hookie data-records delete` ⚠️ | `--table-id* --record-id* --version*` | Delete one workspace table record at its current version. Its values and provenance are cleared at once, its graph node is emptied and its edges removed; a stale version returns 409. A capture from the same source record is not recreated. Cannot be undone. |
 
