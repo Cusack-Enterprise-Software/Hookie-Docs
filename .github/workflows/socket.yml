@@ -1,0 +1,50 @@
+name: Socket policy
+
+on:
+  pull_request:
+  merge_group:
+
+permissions:
+  checks: read
+
+jobs:
+  socket:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Verify Socket's project report and pull request alerts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+          import time
+
+          revision = os.environ["REVISION"]
+          endpoint = f"repos/{os.environ['GITHUB_REPOSITORY']}/commits/{revision}/check-runs"
+          expected = ["Socket Security: Pull Request Alerts", "Socket Security: Project Report"]
+          deadline = time.monotonic() + 600
+          while True:
+              response = subprocess.check_output([
+                  "gh", "api", "--method", "GET", endpoint,
+                  "-F", "app_id=156372", "-f", "filter=latest", "-F", "per_page=100",
+              ])
+              runs = json.loads(response)["check_runs"]
+              current = {}
+              for run in sorted(runs, key=lambda item: item["id"]):
+                  if run["app"]["id"] == 156372 and run["head_sha"] == revision and run["name"] in expected:
+                      current[run["name"]] = run
+              for name, run in current.items():
+                  if run["status"] == "completed" and run["conclusion"] != "success":
+                      raise SystemExit(f"{name} concluded {run['conclusion']} on {revision}.")
+              waiting = [name for name in expected if current.get(name, {}).get("conclusion") != "success"]
+              if not waiting:
+                  print(f"Socket passed both checks on {revision}.")
+                  break
+              if time.monotonic() >= deadline:
+                  raise SystemExit(f"Timed out waiting for {', '.join(waiting)} on {revision}.")
+              time.sleep(10)
+          PY
