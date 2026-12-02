@@ -44,7 +44,7 @@ jobs:
         node scripts/api-nav.mjs to list any new endpoints in docs.json, and
         commit both.
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Download the published spec
         run: |

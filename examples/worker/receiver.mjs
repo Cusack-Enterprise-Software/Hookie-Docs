@@ -32,9 +32,7 @@ export default {
       reader.releaseLock();
     }
     try {
-      const raw = new TextDecoder("utf-8", { fatal: true }).decode(
-        await new Blob(chunks).arrayBuffer(),
-      );
+      const raw = new Uint8Array(await new Blob(chunks).arrayBuffer());
       new Webhook(env.HOOKIE_SIGNING_SECRET).verify(raw, Object.fromEntries(request.headers));
     } catch {
       return new Response("Invalid signature", { status: 401 });

@@ -4,7 +4,7 @@
     "title": "Hookie API",
     "version": "1.0.0",
     "summary": "Capture, route and deliver webhooks.",
-    "description": "Hookie exposes three HTTP surfaces.\n\n**Ingest + streaming** is the public plane. A path-form endpoint URL authenticates by its own high-entropy slug \u2014 there is no key, token or cookie \u2014 and an `ik_live_\u2026` ingest key authenticates the `/v1/*` routes. An endpoint URL files each payload into the endpoint's own dataset through the endpoint's own criteria and mappings (none means the whole payload, as one record); `/v1/ingest/{ingest_key}/{dataset}` stores the payload whole into the named dataset. Project mapping rules are evaluated on exactly one shape, `POST /v1/ingest/{ingest_key}` with no dataset segment, and never on an endpoint URL.\n\n**The customer portal API** is a separate, token-authed surface for your end customers, scoped to one portal and one customer.\n\n**The admin API** drives the console. It accepts either a browser session or an OAuth bearer token from a connected coding agent \u2014 the same routes, the same validation, the same audit trail. An agent's authority is its user's workspace role narrowed to the scopes granted in the console. It also accepts an **admin API key** (`hk_\u2026`, Settings \u2192 API keys) for CI, infrastructure-as-code and vendor backends: the key acts as the member who created it, capped at the key's role (viewer, developer or admin \u2014 never billing or platform administration), optionally limited to one project, with an optional expiry and IP allowlist. Keys are stored as a SHA-256 hash and shown once; if their creator leaves the workspace they stop working. The same key works on the hosted MCP server at `/mcp`.\n\n**A refused agent is told how to proceed.** An agent's grant is one rung of a ladder \u2014 `hookie:read` < `hookie:write` < `hookie:manage` \u2014 and a call above it answers 403 with `code: \"agent_scope_insufficient\"`, the `required_scope`, the `granted_scopes` and a `manage_url` to the console page where its user widens it. When the user's own role is the limit the code is `insufficient_role` and there is no link, because no grant can exceed the user; billing, platform admin, managing connected agents and destination signing secrets answer `agent_not_permitted` at every scope. A human in the console still reads `Insufficient role`.\n\n**A suspended workspace** (an operator action, for abuse or non-payment) answers every surface with 403 and `reason: \"workspace_suspended\"`: ingest (endpoint URLs and ingest keys), `/v1/data` and `/v1/stream` refuse before anything is stored or counted, and every admin API write \u2014 console, OAuth agent or hosted MCP alike \u2014 is refused except billing, platform admin, connected-agent management, revoking an API key, revoking an invite, removing a member or leaving, accepting an invite to another workspace, switching workspaces and the POST-bodied searches. The customer portal API is read-only in the same way: destination writes answer 403 `workspace_suspended`. Reads keep working. Nothing is sent while it is suspended: pending deliveries are paused, workflow runs already under way are paused, open `/v1/stream` connections are closed, and cron triggers, database sources and WebSocket listeners stop. Reinstating sends the paused deliveries, resumes the paused workflow runs where they stopped, and resumes the rest; no stored data is lost.\n\n**Rate limits.** `/admin/api/*` and `/mcp` allow about 100 requests every 10 seconds per credential \u2014 per API key, per connected agent, or per signed-in person. Over that, the answer is 429 with `Retry-After` (seconds). Like every burst limit here, ingest's included, it is a best-effort guard rather than an exact count: it is counted separately at each Cloudflare location and catches up within seconds, so a short burst can get through above it. The monthly event quota is the exact count.\n\n**Idempotency.** A `POST` to `/admin/api/*` may carry an `Idempotency-Key` header (1\u2013255 printable characters, e.g. a UUID). The first request runs and its response is stored for 24 hours; a retry with the same key from the same credential, with the same path and body, gets that response back with `Idempotent-Replayed: true` and runs nothing. The same key with a different path, body or credential is refused with 422; a retry while the first request is still running gets 409. 5xx responses are not stored. `POST /admin/api/api-keys` refuses the header, because its response is a secret shown once and is never stored.\n\n**Versioning.** Every `/admin/api/*` and `/mcp` response carries `Hookie-Version` (currently `2026-09-29`). Additive changes \u2014 a new route, a new response field, a new optional parameter \u2014 ship under the current version, so clients must ignore fields they do not know. A breaking change gets a new dated version, announced in the changelog, and the previous version stays available for at least 12 months; a client pins one by sending `Hookie-Version` on its requests. A version this deployment does not serve is refused with 400 and the list of `supported_versions`.\n\n**Agent self-registration.** An AI agent can create its own account with no person involved (#331): `GET /v1/agents/register/challenge` returns a signed proof-of-work challenge, and `POST /v1/agents/register` with the solution, the agent's name, an optional operator contact and `accept_terms` set to the current Terms version creates a WorkOS identity for the agent, a workspace on the Free plan with its Default project, and an admin API key (`hk_\u2026`, role admin) returned once, with a one-time claim token a person uses later to take ownership (`POST /admin/api/agent-accounts/claim`). The key works on `/admin/api/*`, on the hosted MCP server at `/mcp` and with the CLI (`HOOKIE_TOKEN`). Until a person claims the workspace, billing, SSO and organization requests, invites, Google Workspace linking and creating more API keys are refused to it (`agent_not_permitted`), and Free-plan quotas apply in full. The registration is rate limited per IP (an IPv6 address by its /64), capped per day across the platform with no one network taking more than a tenth of the cap, asks for more proof of work as the day's cap fills, and can be switched off by the operator.\n\n**Request limits (#450).** Admin API mutating request bodies (methods other than GET and HEAD) and hosted MCP request bodies are limited to 1 MiB, measured from the stream whether or not `Content-Length` is sent. HTTP 413 means reduce the body before retrying. The hosted MCP accepts legacy JSON-RPC batches of at most 20 messages; an over-limit batch returns HTTP 400 with JSON-RPC error `-32600`, so split it into smaller batches. Other HTTP 400 responses are malformed or invalid requests and should be corrected, not retried unchanged. The hosted MCP transport is not modeled as an OpenAPI path.\n\nThis document is generated from the request handlers and adversarially verified against them.",
+    "description": "Hookie exposes three HTTP surfaces.\n\n**Ingest + streaming** is the public plane. A path-form endpoint URL authenticates by its own high-entropy slug \u2014 there is no key, token or cookie \u2014 and an `ik_live_\u2026` ingest key authenticates the `/v1/*` routes. An endpoint URL files each payload into the endpoint's own dataset through the endpoint's own criteria and mappings (none means the whole payload, as one record); `/v1/ingest/{ingest_key}/{dataset}` stores the payload whole into the named dataset. Project mapping rules are evaluated on exactly one shape, `POST /v1/ingest/{ingest_key}` with no dataset segment, and never on an endpoint URL.\n\n**The customer portal API** is a separate, token-authed surface for your end customers, scoped to one portal and one customer.\n\n**The admin API** drives the console. It accepts either a browser session or an OAuth bearer token from a connected coding agent \u2014 the same routes, the same validation, the same audit trail. An agent's authority is its user's workspace role narrowed to the scopes granted in the console. It also accepts an **admin API key** (`hk_\u2026`, Settings \u2192 API keys) for CI, infrastructure-as-code and vendor backends: the key acts as the member who created it, capped at the key's role (viewer, developer or admin \u2014 never billing or platform administration), optionally limited to one project, with an optional expiry and IP allowlist. Keys are stored as a SHA-256 hash and shown once; if their creator leaves the workspace they stop working. The same key works on the hosted MCP server at `/mcp`.\n\n**A refused agent is told how to proceed.** An agent's grant is one rung of a ladder \u2014 `hookie:read` < `hookie:write` < `hookie:manage` \u2014 and a call above it answers 403 with `code: \"agent_scope_insufficient\"`, the `required_scope`, the `granted_scopes` and a `manage_url` to the console page where its user widens it. When the user's own role is the limit the code is `insufficient_role` and there is no link, because no grant can exceed the user; billing, platform admin, managing connected agents and destination signing secrets answer `agent_not_permitted` at every scope. A human in the console still reads `Insufficient role`.\n\n**A suspended workspace** (an operator action, for abuse or non-payment) answers every surface with 403 and `reason: \"workspace_suspended\"`: ingest (endpoint URLs and ingest keys), `/v1/data` and `/v1/stream` refuse before anything is stored or counted, and every admin API write \u2014 console, OAuth agent or hosted MCP alike \u2014 is refused except billing, platform admin, connected-agent management, revoking an API key, revoking an invite, removing a member or leaving, accepting an invite to another workspace, switching workspaces and the POST-bodied searches. The customer portal API is read-only in the same way: destination writes answer 403 `workspace_suspended`. Reads keep working. Nothing is sent while it is suspended: pending deliveries are paused, workflow runs already under way are paused, open `/v1/stream` connections are closed, and cron triggers, database sources and WebSocket listeners stop. Reinstating sends the paused deliveries, resumes the paused workflow runs where they stopped, and resumes the rest; no stored data is lost.\n\n**Rate limits.** `/admin/api/*` and `/mcp` allow about 100 requests every 10 seconds per credential \u2014 per API key, per connected agent, or per signed-in person. Over that, the answer is 429 with `Retry-After` (seconds). Like every burst limit here, ingest's included, it is a best-effort guard rather than an exact count: it is counted separately at each Cloudflare location and catches up within seconds, so a short burst can get through above it. The monthly event quota is the exact count.\n\n**Idempotency.** A `POST` to `/admin/api/*` may carry an `Idempotency-Key` header (1\u2013255 printable characters, e.g. a UUID). The first request runs and its response is stored for 24 hours. A retry with the same key, credential, access scope, path, query string and body returns the stored response with `Idempotent-Replayed: true`. A mismatch returns 422 and retains the original receipt. Check the original operation before issuing a new key. Only an unrestricted workspace owner using a console session can replay a workspace receipt created before scope tracking. An in-progress retry returns 409. Server errors are not stored. POST requests under `/admin/api/api-keys`, `/admin/api/invites` and `/admin/api/mfa` refuse the header.\n\n**Versioning.** Every `/admin/api/*` and `/mcp` response carries `Hookie-Version` (currently `2026-09-29`). Additive changes \u2014 a new route, a new response field, a new optional parameter \u2014 ship under the current version, so clients must ignore fields they do not know. A breaking change gets a new dated version, announced in the changelog, and the previous version stays available for at least 12 months; a client pins one by sending `Hookie-Version` on its requests. A version this deployment does not serve is refused with 400 and the list of `supported_versions`.\n\n**Agent self-registration.** An AI agent can create its own account with no person involved (#331): `GET /v1/agents/register/challenge` returns a signed proof-of-work challenge, and `POST /v1/agents/register` with the solution, the agent's name, an optional operator contact and `accept_terms` set to the current Terms version creates a WorkOS identity for the agent, a workspace on the Free plan with its Default project, and an admin API key (`hk_\u2026`, role admin) returned once, with a one-time claim token a person uses later to take ownership (`POST /admin/api/agent-accounts/claim`). The key works on `/admin/api/*`, on the hosted MCP server at `/mcp` and with the CLI (`HOOKIE_TOKEN`). Until a person claims the workspace, billing, SSO and organization requests, invites, Google Workspace linking and creating more API keys are refused to it (`agent_not_permitted`), and Free-plan quotas apply in full. The registration is rate limited per IP (an IPv6 address by its /64), capped per day across the platform with no one network taking more than a tenth of the cap, asks for more proof of work as the day's cap fills, and can be switched off by the operator.\n\n**Request limits (#450).** Admin API mutating request bodies (methods other than GET and HEAD) and hosted MCP request bodies are limited to 1 MiB, measured from the stream whether or not `Content-Length` is sent. HTTP 413 means reduce the body before retrying. The hosted MCP accepts legacy JSON-RPC batches of at most 20 messages; an over-limit batch returns HTTP 400 with JSON-RPC error `-32600`, so split it into smaller batches. Other HTTP 400 responses are malformed or invalid requests and should be corrected, not retried unchanged. The hosted MCP transport is not modeled as an OpenAPI path.\n\nThis document is generated from the request handlers and adversarially verified against them.",
     "contact": {
       "name": "Hookie",
       "url": "https://hookie.ai"
@@ -26151,7 +26151,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Workflow definitions, newest first. Soft-deleted workflows (active = 0) are still listed. All HTTP-step header values are returned as `[redacted]`; sending a marker back in an update keeps the stored value. New and updated values are AES-256-GCM encrypted at rest; legacy plaintext definitions remain executable and are encrypted when next saved.",
+            "description": "Workflow definitions, newest first. Soft-deleted workflows (active = 0) are still listed. All HTTP-step header values are returned as `[redacted]`; sending a marker back in an update keeps its value for the same header, HTTP method and URL. Changing the request method or URL requires fresh header values. New and updated values are AES-256-GCM encrypted at rest; legacy plaintext definitions remain executable and are encrypted when next saved.",
             "content": {
               "application/json": {
                 "schema": {
@@ -26291,7 +26291,7 @@
             "apiKey": []
           }
         ],
-        "description": "Pages with ?limit and ?offset and returns total, limit and offset beside the array. All HTTP-step header values are masked as `[redacted]`; round-tripping the marker in an update preserves the stored value (DX-6, #201). Read-only callers (viewers, and agents with `hookie:read`) receive every endpoint URL in the workflow steps (an HTTP step's url, a body template), at any depth, as `endpoint:<id>`; write-capable callers receive the stored value (#627)."
+        "description": "Pages with ?limit and ?offset and returns total, limit and offset beside the array. All HTTP-step header values are masked as `[redacted]`; round-tripping the marker in an update preserves its value for the same header, HTTP method and URL (DX-6, #201). Read-only callers (viewers, and agents with `hookie:read`) receive every endpoint URL in the workflow steps (an HTTP step's url, a body template), at any depth, as `endpoint:<id>`; write-capable callers receive the stored value (#627)."
       },
       "post": {
         "operationId": "createWorkflow",
@@ -26836,7 +26836,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The definition. `entry_conditions` and `steps` are raw JSON strings; all HTTP-step header values are `[redacted]`. Sending those markers back in an update preserves stored values, new and updated values are AES-256-GCM encrypted at rest; legacy plaintext is encrypted on next save.",
+            "description": "The definition. `entry_conditions` and `steps` are raw JSON strings; all HTTP-step header values are `[redacted]`. Sending those markers back in an update preserves values for the same header, HTTP method and URL. Changing the method or URL requires fresh header values. New and updated values are AES-256-GCM encrypted at rest. Legacy plaintext is encrypted on next save.",
             "content": {
               "application/json": {
                 "schema": {
@@ -32497,7 +32497,8 @@
                           "revoked_at",
                           "level",
                           "tenant_id",
-                          "projects"
+                          "projects",
+                          "projects_pinned"
                         ],
                         "properties": {
                           "id": {
@@ -32582,7 +32583,11 @@
                                 }
                               }
                             },
-                            "description": "The projects this agent is pinned to in the workspace it acts in (#665). Empty: every project its person can see."
+                            "description": "The selected projects in the workspace where this agent acts. If projects_pinned is true and all selected projects have been deleted, the agent can access zero projects."
+                          },
+                          "projects_pinned": {
+                            "type": "boolean",
+                            "description": "When true, access is limited to the selected projects. When false, the agent can see the same projects as its person, subject to workspace policy."
                           }
                         }
                       }
@@ -49955,7 +49960,7 @@
         "tags": [
           "Records"
         ],
-        "description": "Who created the record (the ingest key, endpoint, trigger or other credential, and the submission it came from), and whether it was later erased, by whom and why (record_erasure, dataset_purge, project_delete). Survives the record's erasure: the ledger holds ids and credentials, never the payload. Expiry by the retention window writes no event. Kept for the audit log's window (at least 365 days). Any member may read it. Records created before #543 have no ledger and answer 404.",
+        "description": "Who created the record (the ingest key, endpoint, trigger or other credential, and the submission it came from), and whether it was later erased, by whom and why (record_erasure, dataset_purge, project_delete). Survives the record's erasure: the ledger holds ids and credentials, never the payload. Expiry by the retention window writes no event. Kept for the audit log's window (at least 365 days). Members who can access the project may read it. After project deletion, workspace owners and admins retain access. Other workspace-wide members retain access only if the deletion recorded that the project was open. Records created before #543 have no ledger and answer 404.",
         "parameters": [
           {
             "name": "project_id",
@@ -50874,7 +50879,7 @@
         "tags": [
           "Account"
         ],
-        "description": "Creates a TOTP factor in WorkOS and returns its QR code and secret once, for the person to add to their app; Hookie keeps no copy of the secret. Confirm it with POST /admin/api/mfa/verify within ten minutes, in the same session. A person's console session only: a connected agent or an API key gets 403 `mfa_console_only`.",
+        "description": "Creates a TOTP factor in WorkOS and returns its QR code and secret once, for the person to add to their app; Hookie keeps no copy of the secret. Confirm it with POST /admin/api/mfa/verify within ten minutes, in the same session. A person's console session only: a connected agent or an API key gets 403 `mfa_console_only`. This sign-in step is available during workspace suspension. Requests with an Idempotency-Key receive HTTP 400.",
         "responses": {
           "201": {
             "description": "The factor to add.",
@@ -50923,6 +50928,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid request."
           }
         }
       }
@@ -50934,7 +50942,7 @@
         "tags": [
           "Account"
         ],
-        "description": "With an authenticator: the sign-in step. A new console session reaches only GET /admin/api/me and these routes until it enters a code; every other admin route answers 403 `mfa_required` (or `mfa_enrollment_required` when the workspace requires an app the person has not added). Without one: confirms the app started with POST /admin/api/mfa/enroll, audited as `mfa_enrolled`. Either way the session is marked verified with an HttpOnly cookie bound to this WorkOS session. Codes are checked by WorkOS. A person's console session only: a connected agent or an API key gets 403 `mfa_console_only`.",
+        "description": "With an authenticator: the sign-in step. A new console session reaches only GET /admin/api/me and these routes until it enters a code; every other admin route answers 403 `mfa_required` (or `mfa_enrollment_required` when the workspace requires an app the person has not added). Without one: confirms the app started with POST /admin/api/mfa/enroll, audited as `mfa_enrolled`. Either way the session is marked verified with an HttpOnly cookie bound to this WorkOS session. Codes are checked by WorkOS. A person's console session only: a connected agent or an API key gets 403 `mfa_console_only`. This sign-in step is available during workspace suspension. Requests with an Idempotency-Key receive HTTP 400.",
         "requestBody": {
           "required": true,
           "content": {
@@ -51563,7 +51571,8 @@
                   "required": [
                     "agent_id",
                     "tenant_id",
-                    "projects"
+                    "projects",
+                    "projects_pinned"
                   ],
                   "properties": {
                     "ok": {
@@ -51604,7 +51613,11 @@
                           }
                         }
                       },
-                      "description": "The projects this agent is pinned to in the workspace it acts in (#665). Empty: every project its person can see."
+                      "description": "The selected projects in the workspace where this agent acts. If projects_pinned is true and all selected projects have been deleted, the agent can access zero projects."
+                    },
+                    "projects_pinned": {
+                      "type": "boolean",
+                      "description": "When true, access is limited to the selected projects. When false, the agent can see the same projects as its person, subject to workspace policy."
                     }
                   }
                 }
@@ -51699,7 +51712,8 @@
                   "required": [
                     "agent_id",
                     "tenant_id",
-                    "projects"
+                    "projects",
+                    "projects_pinned"
                   ],
                   "properties": {
                     "ok": {
@@ -51740,7 +51754,11 @@
                           }
                         }
                       },
-                      "description": "The projects this agent is pinned to in the workspace it acts in (#665). Empty: every project its person can see."
+                      "description": "The selected projects in the workspace where this agent acts. If projects_pinned is true and all selected projects have been deleted, the agent can access zero projects."
+                    },
+                    "projects_pinned": {
+                      "type": "boolean",
+                      "description": "When true, access is limited to the selected projects. When false, the agent can see the same projects as its person, subject to workspace policy."
                     }
                   }
                 }
@@ -57650,7 +57668,7 @@
         "tags": [
           "Delivery"
         ],
-        "description": "What Hookie POSTs to a destination URL for each routed record. Delivery is at-least-once and unordered: dedupe on Hookie-Event-Id (the same value as Idempotency-Key). Redirects are never followed. Every request is signed TWICE over one timestamp, so a receiver can verify whichever it prefers: Hookie-Signature (Stripe-style, t=<unix>,v1=<hex>) and the Standard Webhooks headers webhook-id / webhook-timestamp / webhook-signature, which any Standard Webhooks library verifies unchanged. For 24 hours after a signing-secret rotation (until the destination's previous_secret_expires_at) each header carries two signatures, the new secret's first: two v1= values in Hookie-Signature and two space-separated v1,<base64> entries in webhook-signature. Accept the request if ANY signature matches a secret you hold, and reject a timestamp more than five minutes from now. The two schemes derive DIFFERENT HMAC keys from the same whsec_ signing secret: Hookie-Signature is keyed with the UTF-8 bytes of the whole secret string, whsec_ included; webhook-signature is keyed, as the Standard Webhooks spec says, with the base64-decoded bytes of what follows whsec_. Hookie's secrets are whsec_ + 48 hex characters, which is valid base64 (hex digits are base64 characters and 48 is a multiple of 4) and decodes to 36 bytes, so any Standard Webhooks library accepts the secret exactly as shown.",
+        "description": "What Hookie POSTs to a destination URL for each routed record. Delivery is at-least-once and unordered. After Standard Webhooks verification, the signed webhook-id identifies retries of a delivery. To deduplicate across explicit replays, use a stable event identifier in the verified body. Redirects are never followed. Every request is signed TWICE over one timestamp, so a receiver can verify whichever it prefers: Hookie-Signature (Stripe-style, t=<unix>,v1=<hex>) and the Standard Webhooks headers webhook-id / webhook-timestamp / webhook-signature, which any Standard Webhooks library verifies unchanged. For 24 hours after a signing-secret rotation (until the destination's previous_secret_expires_at) each header carries two signatures, the new secret's first: two v1= values in Hookie-Signature and two space-separated v1,<base64> entries in webhook-signature. Accept the request if ANY signature matches a secret you hold, and reject a timestamp more than five minutes from now. The two schemes derive DIFFERENT HMAC keys from the same whsec_ signing secret: Hookie-Signature is keyed with the UTF-8 bytes of the whole secret string, whsec_ included; webhook-signature is keyed, as the Standard Webhooks spec says, with the base64-decoded bytes of what follows whsec_. Hookie's secrets are whsec_ + 48 hex characters, which is valid base64 (hex digits are base64 characters and 48 is a multiple of 4) and decodes to 36 bytes, so any Standard Webhooks library accepts the secret exactly as shown.",
         "parameters": [
           {
             "name": "Hookie-Signature",
@@ -57697,7 +57715,7 @@
             "name": "Hookie-Event-Id",
             "in": "header",
             "required": true,
-            "description": "The record id: the same on every retry and replay. Dedupe on this.",
+            "description": "Unsigned record id for correlation across retries and replays.",
             "schema": {
               "type": "string"
             },
@@ -57717,7 +57735,7 @@
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
-            "description": "The record id, for receivers that dedupe on this header.",
+            "description": "Unsigned copy of the record id for correlation.",
             "schema": {
               "type": "string"
             },

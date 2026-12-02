@@ -6,16 +6,7 @@ icon: "code"
 
 `@hookieai/node` is Hookie's server SDK. It has no dependencies and uses only `fetch` and WebCrypto, so the same code runs on Node 22+, Cloudflare Workers, Deno and Bun. It is MIT licensed.
 
-<Note>
-As of November 17, 2026, the first public `@hookieai/node` package has not been
-published to npm. The registry returns `404`; a successful application deployment
-does not publish a package for the first time. The examples below describe the
-prepared SDK, including the security fixes planned for **0.1.1**. Until that
-release is available, use the [HTTP API](/api-reference) and
-[signature verification examples](/signatures).
-</Note>
-
-After version 0.1.1 or later is published, install it with:
+Install the [Node SDK from npm](https://www.npmjs.com/package/@hookieai/node).
 
 ```bash
 npm i @hookieai/node@^0.1.1
@@ -38,10 +29,10 @@ const replayStore = createMemoryReplayStore();
 
 export default {
   async fetch(request, env) {
-    const body = await request.text();
+    const body = await request.arrayBuffer();
     try {
       const hook = await verifyWebhook(body, request.headers, env.HOOKIE_SIGNING_SECRET, { replayStore, scheme: "standard" });
-      const event = JSON.parse(body);
+      const event = JSON.parse(new TextDecoder().decode(body));
       // Deduplicate business operations on a stable id in this signed body.
       // Hookie-Event-Id is unsigned metadata, not a security boundary.
       return new Response("ok");
