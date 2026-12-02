@@ -1,12 +1,32 @@
 ---
 title: "Team members"
-description: "Invite people to a workspace with a shareable link, give each one a role, remove or transfer ownership, switch between workspaces, and what each plan allows."
+description: "Create and switch workspaces, invite people, manage roles and transfer ownership."
 icon: "users"
 ---
 
 A workspace has **exactly one owner** and any number of **admins**, **developers** and **viewers**, up to its plan's [member limit](#member-limits). Everyone signs in with their own account, and each role decides what that person can do: see [Roles](/roles-and-agents#roles).
 
-Everything on this page happens in **Settings → Members** (`#/settings/members`). Everyone in the workspace sees the member list there. Owners and admins also see **Invite people** and the pending invites.
+Open **Settings → Members** to see who belongs to the current workspace. Owners and admins also see **Invite people** and pending invites. To create or switch workspaces, open the account menu at the bottom of the side navigation.
+
+## Create a workspace
+
+You can own a separate workspace under the same sign-in. This is useful for trying a workflow with sample orders or starting a project with a different team. Each workspace has its own members, projects, credentials and billing.
+
+1. Open the account menu and choose **Create workspace**.
+2. Enter a **Workspace name**. Under **Start with**, choose **Blank workspace** for an empty **Default** project, or **Juniper Trail Supply demo** to add a **Commerce Operations** project with fictional orders, customers and support cases.
+3. Choose **Create workspace**. You become the owner. A blank workspace opens on **Home**. The demo opens on the **Overview** tab of **Commerce Operations**. You can return to your previous workspace under **Switch workspace**.
+
+You can create a workspace from an active workspace where your account has workspace-wide access, including as a viewer. Complete any required sign-in verification first. The action requires a signed-in person.
+
+To explore the sample records, follow the [Juniper Trail order tour](/quickstart#explore-a-juniper-trail-order).
+
+### Workspace creation limits
+
+Each person can own up to **three additional Free workspaces** created through self-service at once. Your original signup workspace is outside this limit. Joining a workspace as a member uses none of your ownership slots. If you take ownership of an additional self-service Free workspace, it counts toward yours. Upgrading one of these workspaces, transferring its ownership or placing it into closure frees its slot. A suspended workspace still counts while you own it unless it is pending closure.
+
+You can also create up to **three additional workspaces in any rolling 24 hours**. Each successful creation counts for that period, even if you later close, upgrade or transfer the workspace. Switching to an existing workspace or retrying a successful creation with its original request ID and inputs uses no additional slot.
+
+The API returns `409` with `workspace_creation_free_limit` when all three ownership slots are in use. It returns `429` with `workspace_creation_limit` at the rolling creation limit. The `Retry-After` header gives the wait in seconds.
 
 ## Invite someone
 
@@ -81,7 +101,7 @@ Only the new owner can give ownership back.
 
 ## Switch workspaces
 
-You can belong to more than one workspace: your own, and any you have been invited to. Once you do, the account panel at the bottom of the side navigation shows **Switch workspace**, with each workspace and your role in it. Choose one and the console reloads into it.
+When you belong to more than one workspace, the account menu shows **Switch workspace** with the name of each workspace and your role in it. Choose one to open its **Home**.
 
 Connected agents and OAuth CLI connections keep their own workspace targets when you switch the console. Change their target explicitly in **Settings → Connected agents**.
 
@@ -131,6 +151,8 @@ All of these are under `/admin/api`, and the [API reference](/api-reference) has
 | `POST members/transfer-ownership` | Make `{"user_id": …}` the owner. Owner only. |
 | `GET invites` · `POST invites` · `DELETE invites/{id}` | List pending invites, create one with `{"role": …}` (the response carries the `url` once), and revoke one. Owners and admins. `POST invites` refuses an `Idempotency-Key`, because the link is never stored for a replay. |
 | `POST invites/preview` · `POST invites/accept` | What a link's `{"token": …}` would join, and joining with it. |
-| `GET workspaces` · `POST workspaces/active` | The workspaces you belong to, and switching to one with `{"tenant_id": …}`. |
+| `GET workspaces` | List the workspaces you belong to and your role in each. |
+| `POST workspaces` | Create a workspace as the signed-in person. Send `name`, a UUID in `request_id` and, optionally, `template` (`blank` or `juniper-trail`). Reuse the same request ID and inputs when retrying. The response includes the workspace and its starting project ID. |
+| `POST workspaces/active` | Switch the console to a workspace you belong to with `{"tenant_id": …}`. |
 
 While a workspace is suspended, its owner and admins can still revoke invites and remove members, and anyone but the owner can leave: taking access away is never refused. Inviting, changing roles and transferring ownership are.

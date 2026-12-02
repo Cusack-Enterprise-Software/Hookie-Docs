@@ -7,7 +7,7 @@ icon:
   library: "fontawesome"
 ---
 
-This walks one event all the way through Hookie: into an endpoint, into a dataset as a record, and out to a destination as a signed delivery. Everything here works on the Free plan.
+This walks one event all the way through Hookie: into an endpoint, into a dataset as a record, and out to a destination as a signed delivery. Everything here works on the Free plan. To explore a populated project first, follow the [Juniper Trail order tour](#explore-a-juniper-trail-order).
 
 ## 1. Create a project
 
@@ -102,6 +102,17 @@ Now open the project's **Deliveries** tab. Each row is one **delivery**: one eve
 The eye icon (**Details**) lists every attempt and the latest response body your URL sent back. A delivery that failed for good has a **Replay** button.
 
 Every delivery is signed twice with the destination's secret: as `Hookie-Signature`, and as the [Standard Webhooks](https://www.standardwebhooks.com) headers. It also carries `Hookie-Event-Id`, which stays the same on every retry and replay of that event. [Verify the signature](/signatures) before you trust a request, and deduplicate on a stable identifier in its signed body, because delivery is at-least-once. Use the unsigned event header for log correlation. [Destinations and deliveries](/destinations-and-deliveries) covers retries, holds and replays.
+
+## Explore a Juniper Trail order
+
+Juniper Trail Supply is a fictional outdoor retailer. Its demo follows an order from payment through a weather delay to a resolved support case. The sample records belong to a separate workspace under your sign-in.
+
+1. Open the [Juniper Trail demo setup](https://app.hookie.ai/next/#/home?create-workspace=juniper-trail). Sign in if prompted. Keep the suggested name **Juniper Trail Supply — Demo** or change it, then choose **Create workspace**. The console opens **Commerce Operations → Overview**. If you already created the demo, reopen it under **Switch workspace** in the account menu. Creating another demo uses one of your [workspace creation slots](/team-members#workspace-creation-limits).
+2. In **Commerce Operations**, open **Datasets → commerce_events**. Choose the **Carrier and support evidence** view to see recent events first. Look for order `JT-1042`. Its rows show the dispatch, weather delay, delivery and case resolution. Open its `order.paid` record to see the amount of 7,944 cents ($79.44).
+3. Open the `orders` dataset to see the order and its customer and case IDs. In `customers`, customer `C-014` is Summit Lantern Club. In `cases`, case `CS-2042` records the delivery confirmation and the resolved status. In `playbooks`, open **Exception Desk handoff** to read how the support team handles an escalation.
+4. Open **Workflows → Shipment and support handoffs** to inspect what happens when a new matching event arrives. The sample timeline is preloaded. To follow your own event through Hookie, go to **Endpoints → Commerce events** and [send a test event](#3-send-a-test-event).
+
+When you finish, open the account menu and choose your original workspace under **Switch workspace**. [Creating and switching workspaces](/team-members#create-a-workspace)
 
 ## Trace an event later
 
