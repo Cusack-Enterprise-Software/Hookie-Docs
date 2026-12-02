@@ -37,7 +37,7 @@ A delivery is one record sent to one destination. To an HTTPS webhook it is, by 
 | Header | |
 | --- | --- |
 | `Hookie-Signature`; `webhook-id`, `webhook-timestamp`, `webhook-signature` | Hookie's signature and the [Standard Webhooks](https://www.standardwebhooks.com) one, both made with the destination's secret. |
-| `Hookie-Event-Id` | The record's id, the same on every retry and replay. Dedupe on it. |
+| `Hookie-Event-Id` | The record's id, the same on every retry and replay. Use this unsigned value for logs. Deduplicate business operations on a stable id in the signed body. |
 | `Hookie-Delivery-Id` | The delivery's id: the same on its retries, and new for a replay. |
 | `Hookie-Hop` | How many times the event has passed through Hookie, to stop loops. |
 

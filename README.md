@@ -43,9 +43,8 @@ merge can therefore change the public site. Confirm application and package
 availability before merging guides for new behavior, and check the rendered pages
 after publication.
 
-The first public `@hookieai/node` npm release is pending as of November 17, 2026.
-The SDK page identifies the intended version and links to HTTP and signature
-alternatives until it is available.
+The [Node SDK](https://www.npmjs.com/package/@hookieai/node) is published on npm.
+The SDK page documents installation and webhook verification.
 
 ## Company
 

@@ -88,7 +88,7 @@ const event = wh.verify(rawBody, {
 ```
 
 - **Signature format.** `webhook-signature` is `v1,<base64 HMAC-SHA256>` over `<webhook-id>.<webhook-timestamp>.<raw request body>`. During a rotation it carries one space-separated `v1,` value for each live secret.
-- **Retries.** `webhook-id` is the delivery id, so a retry repeats it. To ignore an event you've already processed, deduplicate on `Hookie-Event-Id`.
+- **Retries.** Standard Webhooks signs `webhook-id`, which identifies one delivery across retries. A manual replay gets a new delivery id. To deduplicate across replays, use a stable business identifier in the verified body.
 
 `GET /portal/api/examples` returns both schemes: `signature` for Hookie-Signature, and `standard_webhooks` for the Standard Webhooks set.
 

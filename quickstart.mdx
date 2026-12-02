@@ -101,7 +101,7 @@ Now open the project's **Deliveries** tab. Each row is one **delivery**: one eve
 
 The eye icon (**Details**) lists every attempt and the latest response body your URL sent back. A delivery that failed for good has a **Replay** button.
 
-Every delivery is signed twice with the destination's secret: as `Hookie-Signature`, and as the [Standard Webhooks](https://www.standardwebhooks.com) headers. It also carries `Hookie-Event-Id`, which stays the same on every retry and replay of that event. [Verify the signature](/signatures) before you trust a request, and dedupe on the event id, because delivery is at-least-once. [Destinations and deliveries](/destinations-and-deliveries) covers retries, holds and replays.
+Every delivery is signed twice with the destination's secret: as `Hookie-Signature`, and as the [Standard Webhooks](https://www.standardwebhooks.com) headers. It also carries `Hookie-Event-Id`, which stays the same on every retry and replay of that event. [Verify the signature](/signatures) before you trust a request, and deduplicate on a stable identifier in its signed body, because delivery is at-least-once. Use the unsigned event header for log correlation. [Destinations and deliveries](/destinations-and-deliveries) covers retries, holds and replays.
 
 ## Trace an event later
 

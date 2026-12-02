@@ -28,7 +28,7 @@ Hookie-Hop: 1
 
 - `Hookie-Signature`: `t=<unix>,v1=<hex>`, an HMAC-SHA256 (Stripe-style). For 24 hours after a rotation it carries a second `v1`: `t=<unix>,v1=<new>,v1=<previous>`.
 - `webhook-id`, `webhook-timestamp`, `webhook-signature`: the [Standard Webhooks](https://www.standardwebhooks.com) set. `webhook-id` is the delivery ID, the same on every retry of that delivery (a replay is a new delivery, with a new ID); `webhook-timestamp` is the same unix time as `t`; `webhook-signature` is `v1,<base64>`, and for 24 hours after a rotation `v1,<new> v1,<previous>`, space-separated.
-- `Hookie-Event-Id`: the event ID. **Dedupe on this**, since delivery is at-least-once and unordered.
+- `Hookie-Event-Id`: the unsigned event ID for log correlation. For idempotent processing across deliveries, use a stable business identifier in the verified body. For retries of one delivery, Standard Webhooks also authenticates `webhook-id`.
 - `Hookie-Delivery-Id`: the delivery, useful in logs. It stays the same across the retries of one delivery (every attempt is listed under it in the console's delivery drawer), and a replay is a new delivery with a new ID.
 - `Hookie-Hop`: how many times this event has passed through Hookie. If your service forwards the event into Hookie again, pass this header on: Hookie refuses an event at 8 hops, which stops a delivery loop.
 
@@ -75,11 +75,11 @@ function verifyHookie(secret, header, rawBody, toleranceSeconds = 300) {
   const pairs = String(header ?? "").split(",").map((kv) => kv.split("="));
   const t = pairs.find(([k]) => k === "t")?.[1];
   const signatures = pairs.filter(([k]) => k === "v1").map(([, v]) => v);
-  if (!t || signatures.length === 0) return false;
+  if (!/^[0-9]{1,12}$/.test(t ?? "") || signatures.length === 0) return false;
   if (Math.abs(Date.now() / 1000 - Number(t)) > toleranceSeconds) return false; // replay protection
-  const expected = Buffer.from(crypto.createHmac("sha256", secret).update(`${t}.${rawBody}`).digest("hex"));
+  const expected = Buffer.from(crypto.createHmac("sha256", secret).update(`${t}.`).update(rawBody).digest("hex"));
   return signatures.some((sig) => {
-    const given = Buffer.from(sig);
+    const given = Buffer.from(sig ?? "");
     return given.length === expected.length && crypto.timingSafeEqual(given, expected);
   });
 }
@@ -94,7 +94,7 @@ def verify_hookie(secret: str, header: str, raw_body: bytes, tolerance: int = 30
     pairs = [p.split("=", 1) for p in (header or "").split(",") if "=" in p]
     t = next((v for k, v in pairs if k == "t"), None)
     signatures = [v for k, v in pairs if k == "v1"]  # two during a secret rotation
-    if not t or not t.isdigit() or not signatures or abs(time.time() - int(t)) > tolerance:
+    if not t or not (len(t) <= 12 and t.isascii() and t.isdecimal()) or not signatures or abs(time.time() - int(t)) > tolerance:
         return False
     expected = hmac.new(secret.encode(), t.encode() + b"." + raw_body, hashlib.sha256).hexdigest()
     return any(hmac.compare_digest(expected.encode(), sig.encode()) for sig in signatures)
@@ -152,7 +152,7 @@ def verify_hookie(secret, header, raw_body, tolerance = 300)
   pairs = header.to_s.split(",").map { |p| p.split("=", 2) }
   t = pairs.find { |k, _| k == "t" }&.last
   signatures = pairs.select { |k, _| k == "v1" }.map(&:last) # two during a secret rotation
-  return false if t.nil? || signatures.empty? || (Time.now.to_i - t.to_i).abs > tolerance
+  return false if !t.to_s.match?(/\A[0-9]{1,12}\z/) || signatures.empty? || (Time.now.to_i - t.to_i).abs > tolerance
   expected = OpenSSL::HMAC.hexdigest("SHA256", secret, "#{t}.#{raw_body}")
   signatures.any? { |sig| OpenSSL.secure_compare(expected, sig.to_s) }
 end
@@ -184,10 +184,10 @@ function verifyStandardWebhook(secret, headers, rawBody, toleranceSeconds = 300)
   const id = headers["webhook-id"];
   const timestamp = headers["webhook-timestamp"];
   const signatures = headers["webhook-signature"];
-  if (!id || !timestamp || !signatures) return false;
+  if (typeof id !== "string" || !id || typeof timestamp !== "string" || !/^[0-9]{1,12}$/.test(timestamp) || typeof signatures !== "string") return false;
   if (Math.abs(Date.now() / 1000 - Number(timestamp)) > toleranceSeconds) return false;
   const key = Buffer.from(secret.slice("whsec_".length), "base64");
-  const expected = Buffer.from(crypto.createHmac("sha256", key).update(`${id}.${timestamp}.${rawBody}`).digest("base64"));
+  const expected = Buffer.from(crypto.createHmac("sha256", key).update(`${id}.${timestamp}.`).update(rawBody).digest("base64"));
   // Space-separated: two signatures during a secret rotation.
   return signatures.split(" ").some((versioned) => {
     const [version, sig] = versioned.split(",");
@@ -207,7 +207,7 @@ def verify_standard_webhook(secret: str, headers, raw_body: bytes, tolerance: in
     msg_id = headers.get("webhook-id")
     timestamp = headers.get("webhook-timestamp")
     signatures = headers.get("webhook-signature")
-    if not msg_id or not timestamp or not timestamp.isdigit() or not signatures:
+    if not msg_id or not timestamp or not (len(timestamp) <= 12 and timestamp.isascii() and timestamp.isdecimal()) or not signatures:
         return False
     if abs(time.time() - int(timestamp)) > tolerance:
         return False
@@ -270,7 +270,7 @@ require "openssl"
 # headers: a hash with lower-case names (in Rails: request.headers["webhook-id"] etc.).
 def verify_standard_webhook(secret, headers, raw_body, tolerance = 300)
   id, timestamp, signatures = headers.values_at("webhook-id", "webhook-timestamp", "webhook-signature")
-  return false if id.nil? || timestamp.nil? || signatures.nil?
+  return false if id.to_s.empty? || !timestamp.to_s.match?(/\A[0-9]{1,12}\z/) || signatures.nil?
   return false if (Time.now.to_i - timestamp.to_i).abs > tolerance
   key = Base64.strict_decode64(secret.delete_prefix("whsec_"))
   expected = Base64.strict_encode64(OpenSSL::HMAC.digest("SHA256", key, "#{id}.#{timestamp}.#{raw_body}"))
@@ -301,13 +301,13 @@ const express = require("express");
 const app = express();
 
 // Capture the RAW body — signature is over the exact bytes.
-app.post("/hook", express.raw({ type: "*/*" }), (req, res) => {
-  const raw = req.body.toString("utf8");
+app.post("/hook", express.raw({ type: "*/*", inflate: false }), (req, res) => {
+  const raw = req.body;
   const ok = verifyHookie(process.env.HOOKIE_SECRET, req.get("Hookie-Signature"), raw);
   // or: verifyStandardWebhook(process.env.HOOKIE_SECRET, req.headers, raw)
   if (!ok) return res.status(401).end();
 
-  const event = JSON.parse(raw);
+  const event = JSON.parse(raw.toString("utf8"));
   // Deduplicate on a stable event id inside the verified payload.
   // Hookie-Event-Id is unsigned metadata and can be changed by a replaying sender.
   // … handle event …
