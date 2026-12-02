@@ -1,0 +1,46 @@
+name: Socket policy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  socket:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check scan access
+        env:
+          HAS_SCAN_TOKEN: ${{ secrets.SOCKET_CLI_API_TOKEN != '' }}
+        run: |
+          if [ "$HAS_SCAN_TOKEN" != true ]; then
+            echo "::error::Socket could not scan this revision. The repository or organization must grant the workflow access to SOCKET_CLI_API_TOKEN. Fork pull requests require a trusted scan."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install Socket CLI
+        working-directory: ${{ runner.temp }}
+        run: npm install --prefix "$RUNNER_TEMP/scanner" --no-save --ignore-scripts --no-audit --no-fund socket@1.4.2
+      - name: Evaluate Socket organization policy
+        env:
+          SOCKET_CLI_API_TOKEN: ${{ secrets.SOCKET_CLI_API_TOKEN }}
+          SOCKET_ORG: ${{ vars.SOCKET_ORG || 'hookie-ai' }}
+          SCAN_REPO: ${{ github.event.repository.name }}
+          SCAN_BRANCH: ${{ github.head_ref || github.ref_name }}
+          SCAN_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          "$RUNNER_TEMP/scanner/node_modules/.bin/socket" scan create \
+            --org "$SOCKET_ORG" --repo "$SCAN_REPO" --branch "$SCAN_BRANCH" \
+            --commit-hash "$SCAN_SHA" --report .
