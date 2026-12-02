@@ -3118,6 +3118,60 @@
           "project_id",
           "template"
         ]
+      },
+      "WorkspaceBulkRowInput": {
+        "type": "object",
+        "required": [
+          "import_id",
+          "offset",
+          "rows"
+        ],
+        "properties": {
+          "import_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One UUID per import into this table. Reuse it across batches and retries, including after a lost response. UUID letters are case-insensitive."
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Zero-based absolute position of the first row in the original input. The last row position (offset + rows.length - 1) must also be a JavaScript safe integer."
+          },
+          "rows": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "Each object maps fields on the target table directly to typed values. Each normalized row is limited to 64 KiB."
+          }
+        },
+        "additionalProperties": false
+      },
+      "WorkspaceBulkRowResult": {
+        "type": "object",
+        "required": [
+          "inserted",
+          "existing"
+        ],
+        "properties": {
+          "inserted": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 500,
+            "description": "Positions first written by this call."
+          },
+          "existing": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 500,
+            "description": "Positions committed by an earlier call, including records a person later edited or deleted."
+          }
+        },
+        "description": "The two counts sum to the submitted row count. A successful batch commits atomically."
       }
     },
     "parameters": {
@@ -45129,7 +45183,7 @@
       "post": {
         "operationId": "insertWorkspaceRecord",
         "summary": "Insert a typed record",
-        "description": "Dedicated workspace database. Pro or Team required. Workspace-scoped credentials only; mutations require the write capability. All reads and writes resolve the database from the authenticated workspace.",
+        "description": "Dedicated workspace database. Pro or Team required. Workspace-scoped credentials only; mutations require the write capability. All reads and writes resolve the database from the authenticated workspace. Clients with an older tool catalog can submit a bulk request as the sole `$bulk` member of `values`. This form has the same validation, limits, retry behavior and 200 response as POST /rows/bulk.",
         "tags": [
           "Data workspace"
         ],
@@ -45158,6 +45212,22 @@
                 }
               }
             }
+          },
+          "200": {
+            "description": "Bulk request completed. Single-record insertion returns 201.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceBulkRowResult"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB or a normalized record exceeds 64 KiB."
+          },
+          "422": {
+            "description": "A field value does not match the table schema."
           }
         },
         "parameters": [
@@ -45176,9 +45246,158 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/WorkspaceRowInput"
+                "oneOf": [
+                  {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/WorkspaceRowInput"
+                      },
+                      {
+                        "properties": {
+                          "values": {
+                            "not": {
+                              "required": [
+                                "$bulk"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "values"
+                    ],
+                    "properties": {
+                      "values": {
+                        "type": "object",
+                        "required": [
+                          "$bulk"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "$bulk": {
+                            "$ref": "#/components/schemas/WorkspaceBulkRowInput"
+                          }
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ]
               }
             }
+          }
+        }
+      }
+    },
+    "/admin/api/data-workspace/tables/{table_id}/rows/bulk": {
+      "post": {
+        "operationId": "bulkInsertWorkspaceRecords",
+        "summary": "Import a batch of typed records",
+        "description": "Append up to 500 rows to one dedicated workspace table. The authenticated workspace must have an eligible Data workspace and the caller must have workspace-wide write access. The entire HTTP body is limited to 1 MiB. Each row is identified by this table, the import UUID, and its absolute position. Keep the same UUID, order and positions when continuing or retrying. Reusing a position skips it even if the stored record was edited or deleted. A new UUID starts a separate import. Validation and capacity checks apply to the whole batch.",
+        "tags": [
+          "Data workspace"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "table_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceBulkRowInput"
+              },
+              "example": {
+                "import_id": "b7273072-33fa-49ea-9e48-cf6686ce0770",
+                "offset": 0,
+                "rows": [
+                  {
+                    "order_id": "JT-1042",
+                    "total_usd": 79.44
+                  },
+                  {
+                    "order_id": "JT-1043",
+                    "total_usd": 36.24
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Batch committed, including a fully replayed batch. Advance the input offset by inserted + existing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceBulkRowResult"
+                },
+                "examples": {
+                  "firstWrite": {
+                    "value": {
+                      "inserted": 2,
+                      "existing": 0
+                    }
+                  },
+                  "replay": {
+                    "value": {
+                      "inserted": 0,
+                      "existing": 2
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed body, invalid import UUID or offset, invalid batch length, unknown field, or final position outside the safe integer range."
+          },
+          "401": {
+            "description": "Authentication required."
+          },
+          "403": {
+            "description": "The workspace, project scope, role or grant does not permit workspace table writes."
+          },
+          "404": {
+            "description": "Table does not exist in this workspace."
+          },
+          "409": {
+            "description": "The new rows would exceed available capacity, or the table changed during the write. Resolve the conflict and retry with the same import UUID and positions."
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB or a normalized record exceeds 64 KiB."
+          },
+          "422": {
+            "description": "A field value does not match the table schema."
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "description": "The dedicated database is unavailable."
           }
         }
       }

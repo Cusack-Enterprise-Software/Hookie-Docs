@@ -76,9 +76,37 @@ In the [workflow builder](/workflows), add a **Table records** step:
   `{"summary": "{{analysis.summary}}"}`. Retried steps do not create duplicates.
 
 [Connected agents](/connected-agents) can use `list_workspace_tables`,
-`query_workspace_table`, `insert_workspace_record`, and `update_workspace_record`.
+`query_workspace_table`, `insert_workspace_record`, `bulk_insert_workspace_records` and `update_workspace_record`.
 These tools require a workspace-scoped credential and honor its read/write grant.
 Updating a record requires the current version and the complete desired values.
+
+## Import rows in batches
+
+Use `bulk_insert_workspace_records` to load typed records into an existing table. The connected agent needs workspace-wide write access (`hookie:write`) in an [eligible Data workspace](#limits-and-lifecycle). Use `list_workspace_tables` to find the table ID and its field keys and types. A workspace-scoped API key with write access can use the [HTTP endpoint](/api-reference/data-workspace/import-a-batch-of-typed-records).
+
+1. Keep a stable copy of the input in a fixed order. Generate one UUID for this import into this table and save it with the table ID and the next row position. Start at position zero.
+2. Call `bulk_insert_workspace_records` with up to 500 rows. Each row is an object keyed by the table's fields. The following example assumes a text field named `order_id` and a number field named `total_usd`. Replace the example IDs with your table ID and import UUID.
+
+```json
+{
+  "table_id": "21ff4865-bd4f-46ef-9e86-f2a920484d87",
+  "import_id": "b7273072-33fa-49ea-9e48-cf6686ce0770",
+  "offset": 0,
+  "rows": [
+    {"order_id": "JT-1042", "total_usd": 79.44},
+    {"order_id": "JT-1043", "total_usd": 36.24}
+  ]
+}
+```
+
+3. After a successful response, verify that `inserted + existing` equals the number of rows sent. Save `offset + inserted + existing` as the next position. For these two new rows, the response is `{"inserted":2,"existing":0}` and the next offset is `2`.
+4. If the reply is lost, retry from the last saved position with the same table, UUID and input. A fully committed replay of the example returns `{"inserted":0,"existing":2}`. Hookie remembers positions even if someone later edits or deletes those records. A new import UUID gives every position a new identity, so reserve it for a separate import.
+
+**Request limits.** Send 1–500 rows per call. The entire HTTP body must fit in 1 MiB, including JSON-RPC framing for hosted MCP and the `$bulk` wrapper when used. Each normalized record must fit in 64 KiB. Offsets are nonnegative integers. The final position (`offset + rows.length - 1`) must be at most `9007199254740991`. For example, an import of 500,001 new records requires at least 1,001 batches and enough available record capacity across the workspace.
+
+**Handling a refused batch.** A batch commits all of its new rows together. A field with the wrong type returns HTTP `422`. For `413`, shorten an oversized record or split the batch, preserving each row's original position. For a capacity conflict (`409`), check the workspace's available records. If the table schema changed, refresh it and validate your field keys and values. Resume at the last confirmed position.
+
+**Other clients.** Over HTTP, send the same `import_id`, `offset` and `rows` to `POST /admin/api/data-workspace/tables/{table_id}/rows/bulk`. The table ID goes in the URL. If your MCP client lists only `insert_workspace_record`, call it with the same table ID and `values: {"$bulk": {"import_id": "…", "offset": 0, "rows": […]}}`. Supply `$bulk` as the only member of `values`. Both forms return the same counts.
 
 ## Read a table's records over the API
 
@@ -108,7 +136,7 @@ is why you can turn it off.
 
 ## Limits and lifecycle
 
-| Resource | Pro | Team |
+| Resource | Pro | Team and Ultimate |
 | --- | ---: | ---: |
 | Tables | 50 | 200 |
 | Active records across the workspace | 100,000 | 1,000,000 |

@@ -568,6 +568,7 @@
                   "PATCH /admin/api/data-workspace/tables/{table_id}",
                   "GET /admin/api/data-workspace/tables/{table_id}/rows",
                   "POST /admin/api/data-workspace/tables/{table_id}/rows",
+                  "POST /admin/api/data-workspace/tables/{table_id}/rows/bulk",
                   "DELETE /admin/api/data-workspace/tables/{table_id}/rows/{record_id}",
                   "PATCH /admin/api/data-workspace/tables/{table_id}/rows/{record_id}",
                   "GET /admin/api/data-workspace/tables/{table_id}/views",
