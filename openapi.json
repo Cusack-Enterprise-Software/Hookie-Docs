@@ -42236,7 +42236,7 @@
             }
           },
           "409": {
-            "description": "The request ID was used with different details, or the original result is no longer accessible. A new creation also returns 409 with code workspace_creation_free_limit if you already own three additional self-service Free workspaces. Upgrading, transferring ownership away, or closing one frees a place. A suspended workspace still counts until closure or retirement.",
+            "description": "The request ID was used with different details, or the original result is no longer accessible. A new creation also returns 409 with code workspace_creation_free_limit if you already own three additional self-service Free workspaces. Upgrading, transferring ownership away, or closing one frees a place. A suspended workspace still counts until closure or retirement. The ownership limit takes precedence if both creation limits apply.",
             "content": {
               "application/json": {
                 "schema": {

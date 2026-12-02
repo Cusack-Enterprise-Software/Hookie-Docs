@@ -26,7 +26,7 @@ Each person can own up to **three additional Free workspaces** created through s
 
 You can also create up to **three additional workspaces in any rolling 24 hours**. Each successful creation counts for that period, even if you later close, upgrade or transfer the workspace. Switching to an existing workspace or retrying a successful creation with its original request ID and inputs uses no additional slot.
 
-The API returns `409` with `workspace_creation_free_limit` when all three ownership slots are in use. It returns `429` with `workspace_creation_limit` at the rolling creation limit. The `Retry-After` header gives the wait in seconds.
+The API returns `409` with `workspace_creation_free_limit` when all three ownership slots are in use, even if you have also reached the rolling creation limit. If only the rolling limit applies, the API returns `429` with `workspace_creation_limit`. The `Retry-After` header gives the wait in seconds.
 
 ## Invite someone
 
