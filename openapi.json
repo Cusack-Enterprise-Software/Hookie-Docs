@@ -7776,6 +7776,10 @@
                       ],
                       "description": "How this console session was signed in (SEC-12, #314), from the sealed WorkOS session. null for an OAuth agent or an admin API key, which do not sign in, and when WorkOS did not record a method. It names the first factor only: whether a second factor ran is not recorded in the session."
                     },
+                    "canCreateWorkspace": {
+                      "type": "boolean",
+                      "description": "Whether this session may request an additional workspace. Ownership and rolling creation limits are evaluated when the person submits the request."
+                    },
                     "workspaceStatus": {
                       "type": "string",
                       "enum": [
