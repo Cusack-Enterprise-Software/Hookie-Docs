@@ -702,6 +702,7 @@
                   "PATCH /admin/api/members/{user_id}",
                   "POST /admin/api/members/transfer-ownership",
                   "GET /admin/api/workspaces",
+                  "POST /admin/api/workspaces",
                   "POST /admin/api/workspaces/active",
                   "GET /admin/api/workspace/google-domain",
                   "PUT /admin/api/workspace/google-domain",
