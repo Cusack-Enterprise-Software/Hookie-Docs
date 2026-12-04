@@ -8,7 +8,7 @@ The **customer portal** is an embeddable, token-authed surface your _end custome
 
 <Steps>
   <Step title="Set up the project's portal">
-    Each project has exactly **one** customer portal. In the console, open the project's **Settings → Customer portal**, switch it on, give it a name, and pick which of the project's datasets it exposes. Those datasets are the boundary of what the portal reaches: customers' destinations receive them and nothing else.
+    Each project has exactly **one** customer portal. In the console, open the project's **Settings → Publishing → Customer portal**, switch it on, give it a name, and pick which of the project's datasets it exposes. Those datasets are the boundary of what the portal reaches: customers' destinations receive them and nothing else.
 
     The boundary is checked on every event, against the portal as it is now. Stop exposing a dataset and it stops arriving at every customer destination, including ones created before the change; a delivery already queued for it is cancelled rather than sent. A portal that exposes **no** datasets delivers nothing, and customers cannot add a destination to it. A portal that is switched off delivers nothing and refuses its tokens.
 
@@ -94,7 +94,7 @@ const event = wh.verify(rawBody, {
 
 ## Branding
 
-Under **Settings → Customer portal**, set:
+Under **Settings → Publishing → Customer portal**, set:
 
 - **Logo URL**: an `https` image URL, shown in the portal's header.
 - **Primary colour**: a `#rrggbb` colour for the portal's buttons and focus ring. Button labels switch between black and white, whichever stays readable on it.
@@ -111,7 +111,7 @@ Browsers show the portal inside another site's `iframe` only when that site is o
 
 <Steps>
   <Step title="Allow your site">
-    Under **Settings → Customer portal → Sites allowed to embed the portal**, enter one origin per line, up to 10, such as `https://app.example.com`. Each must be an exact `https` origin: no path and no wildcard.
+    Under **Settings → Publishing → Customer portal → Sites allowed to embed the portal**, enter one origin per line, up to 10, such as `https://app.example.com`. Each must be an exact `https` origin: no path and no wildcard.
   </Step>
   <Step title="Add the frame">
     Copy the snippet from **Embed the portal** in the same pane. It looks like this:
@@ -152,11 +152,11 @@ Two ways to cut a customer off, both under **Access tokens**:
 
 Either way they stop receiving events. If you issue them a new token later, their destinations are still off, for them to turn back on.
 
-In **Connections**, a customer's destination carries a **Portal customer · {name}** tag, so it never reads as one of your own. `GET /admin/api/projects/{project_id}/destinations` returns `portal_id`, `customer_id` and `customer_name` for them.
+In **Deliveries → Destinations**, a customer's destination carries a **Portal customer · {name}** tag, so it never reads as one of your own. `GET /admin/api/projects/{project_id}/destinations` returns `portal_id`, `customer_id` and `customer_name` for them.
 
 ## Remove a portal
 
-Switching a portal off is reversible: its tokens stop working and it delivers nothing, but everything comes back when you switch it on. To be done with a portal for good, open **Settings → Customer portal → Remove portal** and type the portal's name to confirm. Removing it:
+Switching a portal off is reversible: its tokens stop working and it delivers nothing, but everything comes back when you switch it on. To be done with a portal for good, open **Settings → Publishing → Customer portal → Remove portal** and type the portal's name to confirm. Removing it:
 
 - revokes every access link at once;
 - cancels the deliveries still waiting to go to its customers' destinations (queued, retrying or paused), and sends those destinations nothing more;
@@ -214,4 +214,4 @@ POST   /portal/api/deliveries/{id}/replay                    # send it again
 | **Tokens** | Stored hashed (SHA-256) and looked up by that hash, never recoverable; 30-day expiry by default from the console; revocable at any time, which also ends the token's sessions. Carried in the link's fragment, never the query string. |
 | **Framing** | Only the sites you list may embed the portal; with none listed, no site can. |
 
-Deliveries made to customer destinations behave exactly like every other Hookie delivery: HMAC-signed, retried with backoff, dead-lettered, and [verifiable](/signatures). [Sign in](https://app.hookie.ai/) and open a project's **Settings → Customer portal** to try it.
+Deliveries made to customer destinations behave exactly like every other Hookie delivery: HMAC-signed, retried with backoff, dead-lettered, and [verifiable](/signatures). [Sign in](https://app.hookie.ai/) and open a project's **Settings → Publishing → Customer portal** to try it.

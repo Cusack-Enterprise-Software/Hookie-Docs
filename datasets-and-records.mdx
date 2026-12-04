@@ -12,7 +12,7 @@ A submission is the body as it arrived, stored before anything reshapes it, toge
 
 The `201` answer to a request names its submission as `submission_id`. Each submission counts once against your monthly event quota, however many records it makes. A refused request, or a duplicate Hookie recognised, does not count.
 
-A submission's routing status tells "nothing matched" apart from "never arrived". Filter by it on the **Observability** tab, under **Submissions**:
+A submission's routing status tells "nothing matched" apart from "never arrived". Filter by it on the **Activity → Search & trace** page, under **Submissions**:
 
 | Status | Meaning |
 | --- | --- |
@@ -23,7 +23,7 @@ A submission's routing status tells "nothing matched" apart from "never arrived"
 
 ### Errors tab
 
-Some events are received and kept but never reach a dataset. A project's **Errors** tab lists them, newest first. There are two kinds:
+Some events are received and kept but never reach a dataset. A project's **Activity → Errors** page lists them, newest first. There are two kinds:
 
 - **Filtered.** The endpoint's criteria rejected the payload. For example, an endpoint that accepts only `type = order.created` receives an `order.cancelled`. The sender still gets `201`, with `routed: []`, `records: 0` and `filtered: true`. The **Reason** column names the criterion the payload did not meet.
 - **Routing failed.** The event was stored, but its records could not be written. Hookie keeps retrying it in the background, and it leaves this list once it is routed.
@@ -50,9 +50,9 @@ Records also come from cron and WebSocket triggers, database sources, a workflow
 
 ## Datasets
 
-A dataset is a name that records are filed under, such as `orders`. There is no step to create one: it appears on the project's **Datasets** tab the moment the first record is routed into it, whether from an endpoint, an ingest key's path, a rule, a trigger or a workflow. A dataset name starts with a letter and uses only letters, digits and underscores, up to 63 characters. A dataset belongs to its project: an `orders` dataset in two projects is two datasets.
+A dataset is a name that records are filed under, such as `orders`. There is no step to create one: it appears on the project's **Data → Datasets** page the moment the first record is routed into it, whether from an endpoint, an ingest key's path, a rule, a trigger or a workflow. A dataset name starts with a letter and uses only letters, digits and underscores, up to 63 characters. A dataset belongs to its project: an `orders` dataset in two projects is two datasets.
 
-The **Datasets** tab lists each dataset with its number of records and when the last one arrived. Open one to page through its records, 25, 50 or 100 at a time, and save views that pick the fields to show, rename them, and set how the records sort. A view can also be [shared with your customers in the portal](/customer-portal#share-a-table-with-your-customers). The eye icon on a row (**Open record**) shows a record whole, with the **Request** it arrived in. **Export CSV** and **Export XLSX** export the whole dataset, not just the page; an XLSX file stops at a spreadsheet's 1,048,575 rows, and a CSV has no limit.
+The **Data → Datasets** page lists each dataset with its number of records and when the last one arrived. Open one to page through its records, 25, 50 or 100 at a time, and save views that pick the fields to show, rename them, and set how the records sort. A view can also be [shared with your customers in the portal](/customer-portal#share-a-table-with-your-customers). The eye icon on a row (**Open record**) shows a record whole, with the **Request** it arrived in. **Export CSV** and **Export XLSX** export the whole dataset, not just the page; an XLSX file stops at a spreadsheet's 1,048,575 rows, and a CSV has no limit.
 
 Outside the console, read records with:
 

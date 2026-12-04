@@ -33,7 +33,7 @@ hookie forms init contact --to slack --origin https://example.com
 `forms init` does four things:
 
 1. It creates the endpoint, with the template's fields as its [form fields](#check-the-fields), a [honeypot](#stop-bots) and the origins and redirect you give it. Run it again and it updates the same endpoint, found by its `--slug`.
-2. With `--to slack` or `--to webhook`, it adds the destination, filtered to the form's dataset. Slack with no `--destination-url` prints the link to **Add to Slack** on your project's **Connections** tab, which you press yourself.
+2. With `--to slack` or `--to webhook`, it adds the destination, filtered to the form's dataset. Slack with no `--destination-url` prints the link to **Add to Slack** on your project's **Deliveries → Destinations** page, which you press yourself.
 3. It writes the form into your project: plain HTML, a React component or an Astro component, chosen from your `package.json` (`--framework` to choose yourself, `--out` for the directory). It never replaces a file that exists unless you pass `--force`.
 4. It records the endpoint in `hookie-forms.json`, so `hookie forms test` knows which form you mean.
 
@@ -253,7 +253,7 @@ Each submission counts as one event, and each destination it is delivered to as 
 
 ### Set up actions after submission
 
-Open the published endpoint’s **Form** tab and expand **After submission**.
+Open the published form from the project's **Forms** page and expand **After submission**.
 Choose a workflow template and click **Create workflow**. The workflow starts
 when a new record arrives in this form’s dataset. Endpoint versions that share
 the dataset also share its workflows.
@@ -281,7 +281,7 @@ all sources in that table. Individual record exclusions still apply.
 
 | Where | How |
 | --- | --- |
-| Console | Open **Endpoints → New form**, or edit a published endpoint in its **Form** tab. See [Build and share a hosted form](/hosted-forms). |
+| Console | Open **Forms → New form**, or open a published form from the **Forms** page. See [Build and share a hosted form](/hosted-forms). |
 | CLI | `hookie forms init`, `hookie endpoints update --honeypot _gotcha` or `--form-settings '{"title":"Contact us"}'`, or an endpoint's keys in `hookie apply`. A config file never carries the Turnstile secret. |
 | MCP | `create_webhook` and `update_webhook` take `form_fields`, `form_settings`, `honeypot`, `turnstile_site_key` and `turnstile_secret` |
 | REST | The same fields on `POST` and `PATCH /admin/api/projects/{project_id}/webhooks`. See the [API reference](/api-reference). |

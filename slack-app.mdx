@@ -10,23 +10,23 @@ The app asks for one permission, `incoming-webhook`. It can post to the channel 
 
 ## Add to Slack
 
-The quickest way in. If your project's **Connections** tab shows **Add to Slack** above the destinations, Hookie's own Slack app connects a channel in one step, with no app to create and no URL to copy.
+The quickest way in. If your project's **Deliveries → Destinations** page shows **Add to Slack** above the destinations, Hookie's own Slack app connects a channel in one step, with no app to create and no URL to copy.
 
 <Steps>
   <Step title="Choose Add to Slack">
-    In the console, open your project's **Connections** tab and choose **Add to Slack**. You need a role that can add destinations.
+    In the console, open your project's **Deliveries → Destinations** page and choose **Add to Slack**. You need a role that can add destinations.
   </Step>
   <Step title="Pick the channel">
     Slack asks you to allow Hookie to post to a channel in your Slack workspace. Pick the channel and choose **Allow**.
   </Step>
   <Step title="Back in Hookie, it is ready">
-    You return to **Connections** with a new Slack destination named after the channel, such as `Slack #alerts (Acme)`. It delivers every dataset until you give it a **Dataset filter**.
+    You return to **Deliveries → Destinations** with a new Slack destination named after the channel, such as `Slack #alerts (Acme)`. It delivers every dataset until you give it a **Dataset filter**.
   </Step>
 </Steps>
 
 Hookie keeps only the channel's webhook URL, encrypted and shown masked, and discards the access token Slack also sends. To connect another channel, choose **Add to Slack** again. The new destination counts toward your plan's destination limit.
 
-If you cancel on Slack's screen, or the connection is started in one browser and finished in another, nothing is created and Connections says why. Choose **Add to Slack** again.
+If you cancel on Slack's screen, or the connection is started in one browser and finished in another, nothing is created and Deliveries → Destinations says why. Choose **Add to Slack** again.
 
 ## Install your own copy of the app
 
@@ -34,7 +34,7 @@ Use this when **Add to Slack** is not shown, or when you want the app to belong 
 
 <Steps>
   <Step title="Start a Slack destination">
-    In the console, open your project's **Connections** tab. Choose **Add destination**, then **Slack** under **Type**.
+    In the console, open your project's **Deliveries → Destinations** page. Choose **Add destination**, then **Slack** under **Type**.
   </Step>
   <Step title="Create the app from its manifest">
     Choose **Create the Hookie Slack app**. Slack opens **Create app from manifest** with the Hookie app filled in. Pick your Slack workspace, review it, and choose **Create**.
@@ -64,7 +64,7 @@ If the link does not open, go to [api.slack.com/apps](https://api.slack.com/apps
   "display_information": {
     "name": "Hookie",
     "description": "Webhook submissions from Hookie, as alert cards in your channels.",
-    "long_description": "Hookie receives your webhooks, files them into datasets and delivers them onward. This app posts each event a Hookie Slack destination sends as a card: a title from the payload, a severity badge and colour, the payload's fields, and a View in Hookie button that opens the dataset's records in the console. Install it to a channel, copy the channel's incoming-webhook URL, and paste it into a Slack destination on your project's Connections tab.",
+    "long_description": "Hookie receives your webhooks, files them into datasets and delivers them onward. This app posts each event a Hookie Slack destination sends as a card: a title from the payload, a severity badge and colour, the payload's fields, and a View in Hookie button that opens the dataset's records in the console. Install it to a channel, copy the channel's incoming-webhook URL, and paste it into a Slack destination on your project's Deliveries → Destinations page.",
     "background_color": "#0B0F19"
   },
   "features": {

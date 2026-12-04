@@ -15,10 +15,10 @@ This walks one event all the way through Hookie: into an endpoint, into a datase
 
 Open **Projects** in the side navigation and choose **Create a project**. Give it a name, such as `Orders`, leave **Start with** on **Endpoints — one endpoint, ready to receive events**, and choose **Create**.
 
-The project opens on its **Endpoints** tab. Hookie has made one endpoint for you, named after the project (`Orders endpoint`), tagged **new**, and storing what it receives in the dataset `default`.
+The project opens on its **Endpoints** page. Hookie has made one endpoint for you, named after the project (`Orders endpoint`), tagged **new**, and storing what it receives in the dataset `default`.
 
 <Tip>
-  Rather use the Default project? Open it, choose **Add endpoint** on its **Endpoints** tab, and give the endpoint a name and a dataset. Until your workspace has an endpoint, an event and a destination, **Home** shows a **Get started** checklist that links to each step below. Each step is ticked off from what the workspace really holds, not from what you clicked.
+  Rather use the Default project? Open it, choose **Add endpoint** on its **Endpoints** page, and give the endpoint a name and a dataset. Until your workspace has an endpoint, an event and a destination, **Home** shows a **Get started** checklist that links to each step below. Each step is ticked off from what the workspace really holds, not from what you clicked.
 </Tip>
 
 ## 2. Copy the endpoint URL
@@ -31,7 +31,7 @@ https://app.hookie.ai/{workspace}/{project}/{webhook}
 
 The last segment is a long random value that Hookie generates, and it is the endpoint's only credential: anyone who has the URL can send events to it. Paste it into a provider's webhook settings, a form's `action`, or your own code. If it leaks, **Rotate URL…** in the card's menu gives the endpoint a new URL and keeps the old one working for an overlap you choose.
 
-**Show curl** on the card gives you a ready-to-paste command, and so does the project's **Overview** tab, under **Send events to this project**.
+**Show curl** on the card gives you a ready-to-paste command, and so does the project's **Overview** page, under **Send events to this project**.
 
 ## 3. Send a test event
 
@@ -65,17 +65,17 @@ curl -X POST 'https://app.hookie.ai/your-workspace/orders-x7k2qa/aBcXyz…' \
 
 ## 4. See the record
 
-Choose **See the record in default** in the dialog, or **View records** on the endpoint's card. Both open the endpoint's dataset on the project's **Datasets** tab, newest record first.
+Choose **See the record in default** in the dialog, or **View records** on the endpoint's card. Both open the endpoint's dataset on the project's **Data → Datasets** page, newest record first.
 
 Open a record with its eye icon (**Open record**) to see all of it, and the **Request** it arrived in: the method, content type, source IP, query string and headers, such as `X-GitHub-Event`. Credentials such as `Authorization` and `Cookie` are stored as `[redacted]`.
 
-A record is what Hookie routed into a dataset. The body exactly as it arrived is kept as well, as a **submission**: find it on the **Observability** tab under **Submissions**. **Export CSV** and **Export XLSX** on the dataset export all of it, not just the page you see. See [Datasets and records](/datasets-and-records).
+A record is what Hookie routed into a dataset. The body exactly as it arrived is kept as well, as a **submission**: find it on the **Activity → Search & trace** page under **Submissions**. **Export CSV** and **Export XLSX** on the dataset export all of it, not just the page you see. See [Datasets and records](/datasets-and-records).
 
 ## 5. Add a destination
 
 A **destination** is an https URL of yours that Hookie sends each new record to, signed. For this step, any https URL that answers with a `2xx` status will do, such as a request inspector or a route on your own server.
 
-Open the project's **Connections** tab. Under **Destinations · outbound**, choose **Add destination** and fill in:
+Open the project's **Deliveries → Destinations** page. Under **Destinations · outbound**, choose **Add destination** and fill in:
 
 - **Name**, such as `My server`;
 - **Type**: leave **HTTPS webhook** selected. A destination can also post to [Slack or write to an S3-compatible bucket](/destinations);
@@ -88,9 +88,9 @@ The Free plan runs one destination. See [Limits and plans](/limits-and-plans).
 
 ## 6. Watch the delivery arrive
 
-Go back to the **Endpoints** tab and choose **Send test event** again. This time **Fan-out to destinations** ends with `Delivered to My server (200).` If your URL refused the request or could not be reached, the dialog says so, and whether Hookie will try again.
+Go back to the **Endpoints** page and choose **Send test event** again. This time **Fan-out to destinations** ends with `Delivered to My server (200).` If your URL refused the request or could not be reached, the dialog says so, and whether Hookie will try again.
 
-Now open the project's **Deliveries** tab. Each row is one **delivery**: one event sent to one destination.
+Now open the project's **Deliveries** page. Each row is one **delivery**: one event sent to one destination.
 
 | Column | Shows |
 | --- | --- |
@@ -116,7 +116,7 @@ When you finish, open the account menu and choose your original workspace under 
 
 ## Trace an event later
 
-The **Observability** tab searches **Events**, **Submissions**, **Deliveries**, **AI runs** and **AI calls** over the last 24 hours by default. Widen it with **Time range**, down to a custom window to the minute. Each kind has its own filters, such as a delivery's status, destination and response code, or a submission's routing status. **Trace an id** takes any record, submission, delivery, AI run or workflow run id, such as the `Hookie-Delivery-Id` your receiver logged, and shows the chain it belongs to. Switch on **Live** to watch events arrive as you send them. The filters are kept in the page address, so a search can be shared as a link.
+The **Activity → Search & trace** page searches **Events**, **Submissions**, **Deliveries**, **AI runs** and **AI calls** over the last 24 hours by default. Widen it with **Time range**, down to a custom window to the minute. Each kind has its own filters, such as a delivery's status, destination and response code, or a submission's routing status. **Trace an id** takes any record, submission, delivery, AI run or workflow run id, such as the `Hookie-Delivery-Id` your receiver logged, and shows the chain it belongs to. Switch on **Live** to watch events arrive as you send them. The filters are kept in the page address, so a search can be shared as a link.
 
 When a provider says Hookie returned an error, choose **Activity** in the endpoint's menu. It lists what the endpoint received and refused over the last 7 days, and why each request was refused: IP allowlist, rate limit, quota, disabled endpoint, content type, signature and more. Refused requests never count against your quota.
 
@@ -159,7 +159,7 @@ Both form encodings work: `application/x-www-form-urlencoded` and `multipart/for
 
 ### Send visitors to a thank-you page
 
-Because the browser navigates to the endpoint on submit, a visitor lands on Hookie's own thank-you page, with a link back to your form. To send them to your page instead, give the endpoint a redirect URL: on the **Endpoints** tab, choose **Edit…** in the endpoint's menu and set **Redirect after a form submit** to your page (it must be `https://`). A native form post is then answered `303 See Other` to that page once the submission is stored. `fetch()` calls and server senders still get the JSON, and a resubmitted form that was already stored is sent to the same page.
+Because the browser navigates to the endpoint on submit, a visitor lands on Hookie's own thank-you page, with a link back to your form. To send them to your page instead, give the endpoint a redirect URL: on the **Endpoints** page, choose **Edit…** in the endpoint's menu and set **Redirect after a form submit** to your page (it must be `https://`). A native form post is then answered `303 See Other` to that page once the submission is stored. `fetch()` calls and server senders still get the JSON, and a resubmitted form that was already stored is sent to the same page.
 
 ### Submit with fetch()
 
