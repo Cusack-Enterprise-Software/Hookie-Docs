@@ -9759,7 +9759,7 @@
             "$ref": "#/components/responses/RateLimited"
           },
           "202": {
-            "description": "Erasure under way (`done: false`): repeat the same DELETE to carry on.",
+            "description": "Erasure under way (`done: false`): repeat the same DELETE to carry on. With `busy: true` the workspace database refused this step (#742); nothing is lost, wait `retry_after` seconds (also in the `Retry-After` header) and repeat.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9775,8 +9775,24 @@
                     },
                     "done": {
                       "type": "boolean"
+                    },
+                    "busy": {
+                      "type": "boolean",
+                      "description": "The workspace database asked for a pause. Wait, then repeat."
+                    },
+                    "retry_after": {
+                      "type": "integer",
+                      "description": "Seconds to wait before repeating, when `busy` is true."
                     }
                   }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before repeating, when `busy` is true.",
+                "schema": {
+                  "type": "integer"
                 }
               }
             }
@@ -9792,7 +9808,7 @@
             }
           }
         },
-        "description": "Owner only; also the owner's own connected agent when it is granted hookie:manage (a connected agent's role is clipped to admin, so the person's membership role is read instead). Delete means gone (#542): the project's records, submissions, deliveries with their attempts, workflow runs with their step logs, AI calls and AI runs are deleted, with every copy of its records in the workspace database (table rows captured by an input or a Brain pipeline, graph nodes and edges, run lineage). Configuration (endpoints, rules, keys, sources, triggers, workflows, portals, AI agents, inputs, views, Data API keys) goes first, so nothing new arrives while the data is erased. A destination that another project's delivery still names is detached and disabled; any other is deleted. AI runs admitted this month stay as anonymous quota entries (status and time only), so the month's AI-run allowance is not handed back. One `project_deleted` audit row names the project and the counts found, never the content. A large project is erased in bounded steps: the call answers 202 with `done: false`, and repeating the same DELETE carries on until it answers 200 with `done: true`.",
+        "description": "Owner only; also the owner's own connected agent when it is granted hookie:manage (a connected agent's role is clipped to admin, so the person's membership role is read instead). Delete means gone (#542): the project's records, submissions, deliveries with their attempts, workflow runs with their step logs, AI calls and AI runs are deleted, with every copy of its records in the workspace database (table rows captured by an input or a Brain pipeline, graph nodes and edges, run lineage). Configuration (endpoints, rules, keys, sources, triggers, workflows, portals, AI agents, inputs, views, Data API keys) goes first, so nothing new arrives while the data is erased. A destination that another project's delivery still names is detached and disabled; any other is deleted. AI runs admitted this month stay as anonymous quota entries (status and time only), so the month's AI-run allowance is not handed back. One `project_deleted` audit row names the project and the counts found, never the content. A large project is erased in bounded steps: the call answers 202 with `done: false`, and repeating the same DELETE carries on until it answers 200 with `done: true`. A step the workspace database refuses also answers 202, with `busy: true` and `retry_after`: wait that long and repeat.",
         "parameters": [
           {
             "name": "project_id",
