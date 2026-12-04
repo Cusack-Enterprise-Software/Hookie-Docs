@@ -56344,7 +56344,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "The GitHub repository branch the project mirrors into its brain (#669), or null: the account whose token is used, the sync paths, whether Hookie registered the push webhook, the last commit synced, how many files are mirrored and skipped, the state and the last error. The token is never returned. Also answers default_sync_paths.",
+        "description": "The project's FIRST connected repository (#669; see GET .../repos for every one, #763), or null: the account whose token is used, the sync paths, whether Hookie registered the push webhook, the last commit synced, how many files are mirrored and skipped, the state and the last error. The token is never returned. Also answers default_sync_paths.",
         "parameters": [
           {
             "name": "project_id",
@@ -56384,7 +56384,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "Mirrors a GitHub repository branch into the project's brain with the customer's own fine-grained token (Contents: read; Webhooks: write lets Hookie add the push webhook). Needs a project or workspace admin; refused to connected agents (agent_not_permitted). The token is checked with GitHub (repo_token_rejected when refused), encrypted and never returned. Hookie creates an endpoint in the project (dataset github_repo_pushes) that verifies GitHub's signature, registers the push webhook on it when the token may, and runs the first sync. When it may not, webhook_setup carries the URL and secret once, to add by hand. Files matching sync_paths (default agentic-context/** and docs/**/*.md), not ignored by .hookieignore or the built-in list, under 256 KB, text and free of credentials are indexed as documents with source repo; anything else is recorded as skipped with the reason. Up to 500 files per repository.",
+        "description": "Connects a repository, or replaces the project's first connection. Mirrors a GitHub repository branch into the project's brain with the customer's own fine-grained token (Contents: read; Webhooks: write lets Hookie add the push webhook). Needs a project or workspace admin; refused to connected agents (agent_not_permitted). The token is checked with GitHub (repo_token_rejected when refused), encrypted and never returned. Hookie creates an endpoint in the project (dataset github_repo_pushes) that verifies GitHub's signature, registers the push webhook on it when the token may, and runs the first sync. When it may not, webhook_setup carries the URL and secret once, to add by hand. Files matching sync_paths (default agentic-context/** and docs/**/*.md), not ignored by .hookieignore or the built-in list, under 256 KB, text and free of credentials are indexed as documents with source repo; anything else is recorded as skipped with the reason. Up to 500 files per repository. To connect more than one, use POST .../repos.",
         "parameters": [
           {
             "name": "project_id",
@@ -56570,7 +56570,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "Brings the project's brain in step with the branch: changed files re-indexed, deleted ones removed. Handles up to 25 changed files per run and leaves the rest pending for the scheduled sweep (remaining in the answer). Pushes and a daily re-sync do this on their own. Needs write access to the project's context; connected agents may.",
+        "description": "The project's first repository. Brings the project's brain in step with the branch: changed files re-indexed, deleted ones removed. Handles up to 25 changed files per run and leaves the rest pending for the scheduled sweep (remaining in the answer). Pushes and a daily re-sync do this on their own. Needs write access to the project's context; connected agents may.",
         "parameters": [
           {
             "name": "project_id",
@@ -56618,6 +56618,416 @@
         "tags": [
           "Projects"
         ],
+        "description": "The project's first repository. Every path the sync tracks, in path order: the blob it came from, the brain document it became, or why it was skipped (a credential, too large, not text, over the file limit).",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/repos": {
+      "get": {
+        "operationId": "listProjectRepos",
+        "summary": "List the project's repositories",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Every GitHub repository the project mirrors into its brain (#763), oldest first, each as GET .../repo describes one, with its id. Also answers max_repos, the plan's limit per project (Free 1, Starter 2, Pro 5, Team 20, Ultimate null for unlimited), and default_sync_paths (wider in a Delivery project).",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      },
+      "post": {
+        "operationId": "addProjectRepo",
+        "summary": "Connect another repository",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Connects a repository as PUT .../repo does, as one more connection: its own token, push endpoint (not counted against the project's endpoint limit) and mirrored files. Connecting a repository the project already has replaces that connection. Past the plan's limit it is refused with 403 repo_limit_reached before anything is created. Needs a project or workspace admin; refused to connected agents.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Role or project scope does not allow this, or the project is at its plan's repository limit (code repo_limit_reached, with max_repos, repos and upgrade_url)"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "That repository is already connected to this project under another connection (repo_already_connected)"
+          },
+          "201": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "repository": {
+                    "type": "string",
+                    "description": "owner/name"
+                  },
+                  "token": {
+                    "type": "string",
+                    "writeOnly": true,
+                    "description": "Your own GitHub fine-grained token for this repository. It needs Contents: read. Add Webhooks: write if Hookie should add the push webhook. Create it in GitHub under Settings, Developer settings. Write-only."
+                  },
+                  "branch": {
+                    "type": "string",
+                    "description": "Defaults to the repository's default branch."
+                  },
+                  "sync_paths": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 20
+                  }
+                },
+                "required": [
+                  "repository",
+                  "token"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/repos/{repo_id}": {
+      "get": {
+        "operationId": "getProjectRepoById",
+        "summary": "Get one repository connection",
+        "tags": [
+          "Projects"
+        ],
+        "description": "One connection, as GET .../repo describes it.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "repo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The connection's id, from GET /admin/api/projects/{project_id}/repos."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateProjectRepoById",
+        "summary": "Change one repository connection",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Changes the branch or sync paths of one connection and syncs it, as PATCH .../repo does for the first.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "repo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The connection's id, from GET /admin/api/projects/{project_id}/repos."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branch": {
+                    "type": "string"
+                  },
+                  "sync_paths": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 20
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "disconnectProjectRepoById",
+        "summary": "Disconnect one repository",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Removes the push webhook Hookie added, forgets the token, and deletes the documents this connection mirrored that no other connection shares. The project's other repositories stay connected.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "repo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The connection's id, from GET /admin/api/projects/{project_id}/repos."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/repos/{repo_id}/sync": {
+      "post": {
+        "operationId": "syncProjectRepoById",
+        "summary": "Sync one repository now",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Brings the project's brain in step with the branch: changed files re-indexed, deleted ones removed. Handles up to 25 changed files per run and leaves the rest pending for the scheduled sweep (remaining in the answer). Pushes and a daily re-sync do this on their own. Needs write access to the project's context; connected agents may.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "repo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The connection's id, from GET /admin/api/projects/{project_id}/repos."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "502": {
+            "description": "GitHub could not be reached"
+          },
+          "409": {
+            "description": "The branch is gone, or the brain is out of capacity"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/repos/{repo_id}/files": {
+      "get": {
+        "operationId": "listProjectRepoFilesById",
+        "summary": "List one repository's mirrored files",
+        "tags": [
+          "Projects"
+        ],
         "description": "Every path the sync tracks, in path order: the blob it came from, the brain document it became, or why it was skipped (a credential, too large, not text, over the file limit).",
         "parameters": [
           {
@@ -56628,6 +57038,15 @@
               "type": "string"
             },
             "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "repo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The connection's id, from GET /admin/api/projects/{project_id}/repos."
           },
           {
             "name": "limit",

@@ -1,10 +1,23 @@
 ---
 title: "Repository sync"
-description: "Mirror a GitHub repository's agentic-context and docs into a project's brain, so every agent on the project can search them. Git stays the source of truth."
+description: "Mirror GitHub repositories' agentic-context and docs into a project's brain, so every agent on the project can search them. Git stays the source of truth."
 icon: "git-branch"
 ---
 
-A [project](/projects) can mirror files from one GitHub repository branch into its [brain](/project-context): by default the `agentic-context/` folder and the Markdown under `docs/`. Every agent on the project can then search them. Every plan can connect a repository, within the project's document allowance.
+A [project](/projects) can mirror files from GitHub repository branches into its [brain](/project-context): by default the `agentic-context/` folder and the Markdown under `docs/`. Every agent on the project can then search them. Every plan can connect repositories, within the project's document allowance.
+
+## How many repositories
+
+A project connects one branch from each of several repositories, up to its plan's limit:
+
+| Plan | Repositories per project |
+| --- | --- |
+| Free | 1 |
+| Starter | 2 |
+| Pro | 5 |
+| Team | 20 |
+
+Each connection has its own token, branch, paths and webhook, and a push syncs only its own repository. Connecting a repository the project already has replaces that connection. One past the limit is refused with `repo_limit_reached` and a link to upgrade. The webhooks Hookie adds for repositories do not count against the project's endpoint limit.
 
 **Git stays the source of truth.** Each push re-indexes the files that changed and removes the files you deleted. Hookie never writes to the repository, except the push webhook it adds for itself.
 
@@ -13,7 +26,7 @@ To mirror pages from Notion, Google Drive, Confluence or a public website instea
 ## Connect a repository
 
 1. Create a GitHub **fine-grained token** with **Contents: read** on the repository. Add **Webhooks: read and write** if you want Hookie to add the push webhook itself.
-2. Open the project and choose **Sources**, then **Repository**.
+2. Open the project and choose **Sources**, then **Repository**. The table lists the repositories already connected.
 3. Choose **Connect a repository**, and enter the repository as `owner/name`, the branch (empty for the default branch), the token, and the paths to mirror.
 4. Choose **Connect and sync**.
 
@@ -43,17 +56,21 @@ Mirrored files are documents with source `repo`. Files under `agentic-context/` 
 - **Sync now**, in the console or with the `sync_project_repo` tool. Anyone who can write to the project's context may sync, agents included.
 - **Once a day**, in case a push was missed.
 
-A sync handles up to 25 changed files at a time; larger changes finish within a few minutes. **Change** sets another branch or other paths; files that no longer match leave the brain.
+A sync handles up to 25 changed files at a time; larger changes finish within a few minutes. **Change** sets another branch or other paths for one repository; files that no longer match leave the brain.
 
 ## For agents
 
 | Tool | What it does |
 | --- | --- |
-| `get_project_repo` | The repository, branch, paths, last commit synced and file counts. With `files: true`, every mirrored path and why any were skipped. |
-| `sync_project_repo` | Sync now. |
+| `get_project_repo` | Every connected repository with its id, branch, paths, last commit synced and file counts, and the plan's `max_repos`. With `repo_id`, one repository; with `files: true`, its mirrored paths and why any were skipped. |
+| `sync_project_repo` | Sync now. Pass `repo_id` when the project has several; without it the first is synced. |
 
-The project's [context bundle](/project-context) names the repository too.
+The project's [context bundle](/project-context) lists every repository as `repos`, and the first as `repo`.
+
+## API
+
+`GET /admin/api/projects/{project_id}/repos` lists the connections, `POST` connects one, and `/repos/{repo_id}` (`GET`, `PATCH`, `DELETE`, `/sync`, `/files`) works on one. The older `/repo` routes still work and act on the first (oldest) connection.
 
 ## Disconnect
 
-**Disconnect** removes the push webhook Hookie added, forgets the token, and deletes every document the sync made. Nothing changes in the repository.
+**Disconnect** on a repository's row removes the webhook Hookie added, forgets the token, and deletes the documents that only this repository mirrored. The project's other repositories are untouched. Nothing changes in the repository.
