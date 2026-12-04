@@ -22,7 +22,7 @@ memory that replaced it.
 
 ### Mark a memory as replaced
 
-On the project's **Context** tab, open a memory and choose **Mark as replaced by…**,
+On the project's **Brain** page, open a memory and choose **Mark as replaced by…**,
 then pick the newer memory. **Restore** makes it current again.
 
 Agents and the API do the same in two ways:
@@ -42,7 +42,7 @@ Deleting a memory makes the memories it had replaced current again.
 
 ### Set an expiry date
 
-On the **Context** tab, open a memory and choose **Set expiry**. From that day the memory
+On the **Brain** page, open a memory and choose **Set expiry**. From that day the memory
 is left out of lists and what agents read; a past day expires it now. **Remove expiry**
 clears it.
 
@@ -61,7 +61,7 @@ touching the memory's text.
 
 ### See stale memories
 
-- **Console:** turn on **Show superseded and expired** on the Context tab.
+- **Console:** turn on **Show superseded and expired** on the Brain page.
 - **Agents:** `list_memories` takes `include_superseded` and `include_expired`;
   `get_project_context` and `search_project_knowledge` take `include_stale`.
 - **API:** `GET …/memories?include=superseded,expired`, and `include_stale` on
@@ -94,7 +94,7 @@ either memory's text changes. A project holds up to 100 pending proposals.
 
 ### Review and merge
 
-The project's **Context** tab lists **Possible duplicates**. **Review** shows both
+The project's **Brain** page lists **Possible duplicates**. **Review** shows both
 memories side by side:
 
 1. Choose which memory to keep.
@@ -137,6 +137,6 @@ Accepting and dismissing are recorded in the audit log by id only. See the
 
 ### Turn it off
 
-Under **Settings → Automatic memory capture → Find duplicate memories**, an owner or admin can stop Hookie looking
+Under **Sources → Capture & storage → Automatic memory capture → Find duplicate memories**, an owner or admin can stop Hookie looking
 for duplicates in a project. It is on by default. Only a person, never an agent, can
 change it (`memory_consolidation`, `on` or `off`, on the project).

@@ -29,12 +29,13 @@ Open **Projects** and choose **Create a project**. Give it a **Name** (up to 80 
 
 | Choice | What you get |
 | --- | --- |
-| **Endpoints — one endpoint, ready to receive events** | The project and one endpoint, named after the project with "endpoint" added (`Orders endpoint` for a project named `Orders`), that stores into the dataset `default`. The project opens on its **Endpoints** tab with that endpoint's URL and **Send test event** in view. |
+| **Endpoints — one endpoint, ready to receive events** | The project and one endpoint, named after the project with "endpoint" added (`Orders endpoint` for a project named `Orders`), that stores into the dataset `default`. The project opens on its **Endpoints** page with that endpoint's URL and **Send test event** in view. |
+| **Form — opens in the form builder, for a hosted form and its submissions** | The project, with nothing in it yet. It opens in the [form builder](/hosted-forms), which makes the form's endpoint when you first publish. |
 | **AI trigger — an empty project, for running a model against events** | The project, with nothing in it yet. It opens on **Overview**. |
 
-The choice only decides what the project starts with: either kind can have endpoints, AI triggers and workflows added later. It is shown as the project's **Type**, **Endpoints** or **AI trigger**, on **Home**, in the **Projects** list and in the project's **Settings**. The API and the MCP tools keep the stored values `webhook` and `ai_trigger`.
+The choice only decides what the project starts with: any type can have endpoints, AI triggers and workflows added later. It is shown as the project's **Type**, **Endpoints**, **Form** or **AI trigger**, on **Home**, in the **Projects** list and in the project's **Settings**. The API and the MCP tools keep the stored values `webhook`, `form` and `ai_trigger`.
 
-Only owners and admins can create projects. Over the API, send `POST /admin/api/projects` with `{"name": "Orders", "type": "webhook"}`, or `"type": "ai_trigger"`. A connected agent with `hookie:manage` uses `create_project`.
+Only owners and admins can create projects. Over the API, send `POST /admin/api/projects` with `{"name": "Orders", "type": "webhook"}`, `"type": "form"` or `"type": "ai_trigger"`. A connected agent with `hookie:manage` uses `create_project`.
 
 ### How many projects a plan allows
 
@@ -78,7 +79,7 @@ For contractors and other outside help, create the invite with **Only the projec
 A few views span every project. For a member with projects hidden from them:
 
 - **The audit log** answers `403` with `"code": "project_restricted"`.
-- **Tables, the workspace knowledge graph and the Workspace Brain** answer the same. Each project's own brain stays open to them on its **Context** tab (see [Project context](/project-context)).
+- **Tables, the workspace knowledge graph and the Workspace Brain** answer the same. Each project's own brain stays open to them on its **Brain** page (see [Project context](/project-context)).
 - **The live tail** must name a project they can see, with `?project_id=`.
 - Home's usage totals stay the workspace's totals, while its project lists show only their projects.
 
@@ -94,14 +95,35 @@ https://app.hookie.ai/{workspace}/{project}/{webhook}
 
 Renaming a project keeps its slug, so no sender needs a new URL. Owners and admins rename a project in its **Settings**, with the pencil icon (**Rename project**).
 
+## Project pages
+
+A project's pages are grouped in the side nav by what they do. The pillars come first, then the foundation that feeds them:
+
+| Group | Page | What it holds |
+| --- | --- | --- |
+| | **Overview** | **Needs attention** (failed workflow runs, failed deliveries, captured memories waiting for your review, runs waiting for an event, no endpoint yet), a card for each pillar, event volume, the pipeline diagram and the endpoint URL to send to. |
+| Agent context | **Brain** | **Decisions & memories**, **Issues**, **Documents**, **Shared to workspace** (what this project shares up to the Workspace Brain) and **Reads**. See [Project context](/project-context). |
+| | **Sources** | What feeds the brain: **Repository**, **Issue trackers**, **Databases**, **Knowledge** and **Capture & storage**. |
+| Forms | **Forms** | The project's [hosted forms](/hosted-forms), and **New form**. |
+| Durable execution | **Workflows** | Workflows and the AI agents they call. See [Workflows](/workflows). |
+| | **Runs** | Every workflow run in the project, newest first, filtered by state. Open a run to see its steps, or to cancel, retry or delete it. |
+| | **Triggers** | Cron and WebSocket triggers (**Schedules and sockets**) and AI triggers. |
+| | **Deliveries** | **Log** of every outbound delivery, and **Destinations**. |
+| Foundation | **Endpoints** | **Endpoints**, **Ingest keys** and **Pollers** (PostgreSQL [database sources](/database-sources)). |
+| | **Data** | **Datasets** and **Rules**. |
+| | **Activity** | **Search & trace** and **Errors**. |
+| | **Settings** | **General**, **Access**, **Publishing** and **Config as code**. |
+
+A page with several parts shows one at a time, chosen above it, and each part has its own link, such as `#/project/{project_id}/deliveries/destinations`. Links from before this layout still open the right page. The Brain's parts each have a **Use from code** panel with the MCP tools and the API call that read the same thing.
+
 ## Project settings
 
-A project's **Settings** tab holds:
+A project's **Settings** page holds:
 
-- its **Name**, **Slug** and **Type**;
-- **Configuration**: **Export JSON**, **Export YAML**, **Import configuration (JSON)** and **Clone project**. These copy the project's endpoints, rules, destinations, workflows, triggers and record views, but never its secrets, keys or endpoint URLs. See [Export, import and clone a project](/api-reference#export-import-and-clone-a-project);
-- the project's [customer portal](/customer-portal) and its [Data API](/data-api);
-- **Delete this project**.
+- **General**: its **Name**, **Slug** and **Type**, and **Delete this project**;
+- **Access**: who can see a restricted project (Team and Ultimate);
+- **Publishing**: the project's [customer portal](/customer-portal) and its [Data API](/data-api);
+- **Config as code**: **Export JSON**, **Export YAML**, **Import configuration (JSON)** and **Clone project**. These copy the project's endpoints, rules, destinations, workflows, triggers and record views, but never its secrets, keys or endpoint URLs. See [Export, import and clone a project](/api-reference#export-import-and-clone-a-project).
 
 A project can also carry its own IP allowlist, set over the API with `ip_allowlist` on `PATCH /admin/api/projects/{project_id}`. Ingest enforces it together with the endpoint's or ingest key's own list and the workspace's: a request must pass every list that is set.
 

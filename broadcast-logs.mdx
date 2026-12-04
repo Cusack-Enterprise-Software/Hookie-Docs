@@ -24,7 +24,7 @@ A project broadcasts to **one** tool: Datadog, Grafana Cloud, an OpenTelemetry C
   </Step>
 
   <Step title="Send a test event, then save">
-    **Send test event** posts one log record, and one span where the tool takes traces, with the settings you entered. The wizard shows what each endpoint answered. Save when the test is accepted. If it fails, you can still save, and the failure keeps showing on the Observability tab until the tool accepts the data.
+    **Send test event** posts one log record, and one span where the tool takes traces, with the settings you entered. The wizard shows what each endpoint answered. Save when the test is accepted. If it fails, you can still save, and the failure keeps showing on the Activity page until the tool accepts the data.
   </Step>
 </Steps>
 
@@ -56,7 +56,7 @@ Forwarding never slows ingest. Spans are queued after the event is stored, and a
 - **Retries.** A `5xx`, a `404`, `408`, `409`, `425` or `429`, or a network error is retried with backoff at 30 seconds, 2 minutes, 10 minutes, 30 minutes and 2 hours. Only the signal that failed is resent, so logs that were already accepted are not duplicated when traces fail.
 - **Dropped.** Data the tool refuses outright (for example `401` or `403`) or that fails after the last retry is dropped and counted.
 - **Redirects are not followed.** A `3xx` answer is reported as an error. Point the integration at the final URL.
-- **Status.** The Observability tab shows the last success, the last error, how many log records and spans were exported, failed requests, dropped items and the last test.
+- **Status.** The Activity page shows the last success, the last error, how many log records and spans were exported, failed requests, dropped items and the last test.
 
 **Disable** pauses forwarding at once, including anything already queued, and keeps the settings. **Remove** deletes the integration. Every create, replace, edit, disable and removal is recorded in the audit log.
 

@@ -4,7 +4,7 @@ description: "Each project's own brain: decisions, memories, documents and a kno
 icon: "brain-circuit"
 ---
 
-Every [project](/projects) has its own **brain**: the decisions, memories, documents and knowledge-graph nodes that belong to it. People read it on the project's **Context** tab. Coding agents connected over [MCP](/connected-agents) read and add to it with a handful of tools, so an agent starting work in a repository can pick up what the team already decided.
+Every [project](/projects) has its own **brain**: the decisions, memories, documents and knowledge-graph nodes that belong to it. People read it on the project's **Brain** page. Coding agents connected over [MCP](/connected-agents) read and add to it with a handful of tools, so an agent starting work in a repository can pick up what the team already decided.
 
 A project's brain follows the project's access. Someone who cannot see the project, including a member it is [restricted](/projects#restricted-projects-and-project-roles) from and an agent [pinned](/connected-agents#pin-it-to-projects) to other projects, cannot read anything in it.
 
@@ -18,7 +18,9 @@ A project's brain follows the project's access. Someone who cannot see the proje
 
 Content is shared **up**, never down. A project's own memories, documents and graph nodes stay in that project. Something shared to the workspace can be read from every project, but nothing in one project is ever shown in another project.
 
-## The Context tab
+The **Brain** page shows one part at a time: **Decisions & memories** (with anything waiting for your review and possible duplicates), **Issues**, **Documents** (with the mirrored agentic context), **Shared to workspace** and **Reads**. **Shared to workspace** lists what this project shares up: its memories saved for the whole workspace and its documents shared with the workspace. Each part has a **Use from code** panel that names the MCP tools and the API call that read the same thing.
+
+## The Brain page
 
 Open a project and choose **Context**, between **Overview** and **Settings**. It has three tables, and a fourth when you have proposals to review:
 
@@ -48,7 +50,7 @@ And a **visibility**:
 
 Only the author edits a memory. An owner or admin can remove a shared one. See [Personal AI memory](/ai-memory) for the per-member limits and what happens when someone leaves.
 
-Superseded and expired memories are left out of the Context tab, `get_project_context` and knowledge search unless you ask for them. See [Stale memories and duplicates](/stale-memories).
+Superseded and expired memories are left out of the Brain page, `get_project_context` and knowledge search unless you ask for them. See [Stale memories and duplicates](/stale-memories).
 
 ## Automatic memory capture
 
@@ -57,12 +59,12 @@ A connected agent can hand Hookie the session it just worked through with `extra
 - **Secrets are removed first.** Anything shaped like a credential is redacted before the model reads the session, and a proposal that still holds one is dropped.
 - **The session is not stored.** Hookie keeps only the proposals. The AI usage log records the session's size, not its text or the proposals.
 
-What happens next is set per project under **Settings → Automatic memory capture**, by an owner or admin:
+What happens next is set per project under **Sources → Capture & storage → Automatic memory capture**, by an owner or admin:
 
 | Setting | What happens |
 | --- | --- |
 | **Save straight away** (default) | Proposals are saved as memories without review. |
-| **Propose, and I approve each one** | Proposals wait on the Context tab under **Waiting for your review**. Only the person whose agent ran the session sees them, and agents never recall them, until that person approves one. |
+| **Propose, and I approve each one** | Proposals wait on the Brain page under **Waiting for your review**. Only the person whose agent ran the session sees them, and agents never recall them, until that person approves one. |
 | **Off** | Nothing is captured (`409 memory_extraction_off`). Agents can still save memories one at a time. |
 
 Only a person approves a proposal, never an agent, and only an owner or admin, never an agent, changes the setting.
@@ -83,7 +85,7 @@ At most 50 versions of a memory and 10 of a document are kept.
 
 ### Approving agents' decisions
 
-Under **Settings → Automatic memory capture**, an owner or admin can turn on **Decisions agents record wait for approval**. A decision an agent then records waits on the Context tab, under **Waiting for your review**, until the person whose agent recorded it approves it, and agents cannot change a decision once it is approved. Decisions people record are saved directly. It is off by default, and an agent can never change it.
+Under **Sources → Capture & storage → Automatic memory capture**, an owner or admin can turn on **Decisions agents record wait for approval**. A decision an agent then records waits on the Brain page, under **Waiting for your review**, until the person whose agent recorded it approves it, and agents cannot change a decision once it is approved. Decisions people record are saved directly. It is off by default, and an agent can never change it.
 
 ## Documents
 

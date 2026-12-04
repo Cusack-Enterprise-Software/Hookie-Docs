@@ -8,7 +8,7 @@ A **destination** is where a project sends its records: an HTTPS endpoint, verif
 
 ## Destinations
 
-Add one on a project's **Connections** tab with **Add destination**, or **From preset** for Slack, Datadog and email. A destination has:
+Add one on a project's **Deliveries → Destinations** page with **Add destination**, or **From preset** for Slack, Datadog and email. A destination has:
 
 - a **type**, fixed when you create it: options include **HTTPS webhook** (the default), **Email**, **Slack** and **S3-compatible bucket**. See [Destination types and options](/destinations);
 - for a webhook, a **URL**, which must be `https`. A Slack destination has its incoming-webhook URL and an S3 destination its bucket settings instead, with the credential stored encrypted;
@@ -77,7 +77,7 @@ After 10 dead deliveries in a row, over at least an hour, Hookie switches the de
 
 Each plan includes deliveries a month: 10,000 on Free, 50,000 on Starter, 90,000 on Pro and 600,000 on Team, with 10% of grace on the paid plans. A delivery is counted once, when it is created: its retries are free, and a replay, being a new delivery, is counted.
 
-Past the allowance, events are still received, stored and routed, but their deliveries are **held**: not sent, and not lost. Once there is room, after the 1st of the month (UTC) or an upgrade, **Send held deliveries** on the **Deliveries** tab sends them oldest first, stopping at the first event the allowance cannot cover. Held deliveries are never sent on their own; the API's `POST …/deliveries/held/release` and the `release_held_deliveries` MCP tool send them too. A held event past your plan's retention is dropped with its record.
+Past the allowance, events are still received, stored and routed, but their deliveries are **held**: not sent, and not lost. Once there is room, after the 1st of the month (UTC) or an upgrade, **Send held deliveries** on the **Deliveries** page sends them oldest first, stopping at the first event the allowance cannot cover. Held deliveries are never sent on their own; the API's `POST …/deliveries/held/release` and the `release_held_deliveries` MCP tool send them too. A held event past your plan's retention is dropped with its record.
 
 ## Replay
 

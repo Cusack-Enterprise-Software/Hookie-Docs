@@ -11,7 +11,7 @@ A **workflow** is a project-scoped, multi-step process that starts when a record
 
 ## Build it visually
 
-Open a project's **Workflows** tab and choose **New workflow**, or **Edit** on an existing one. The builder is a canvas: the workflow runs from the **Trigger** at the top, down through its steps.
+Open a project's **Workflows** page and choose **New workflow**, or **Edit** on an existing one. The builder is a canvas: the workflow runs from the **Trigger** at the top, down through its steps.
 
 | Part | What it does |
 | --- | --- |
@@ -41,7 +41,7 @@ Hookie's API runs the same checks again when you save, so a workflow saved from 
 
 Every workflow's builder has a **Run history** section. Choose a run and each step on the canvas shows what happened to it in that run: completed, running, waiting, failed or skipped. Steps inside a branch show which arm ran. Below the graph, a table lists every step with its start and finish times and any error. An `emit_event` step's details also list the `delivery_ids` it queued, so you can open each delivery.
 
-A run that is pending, running or waiting can be stopped with **Cancel run**. A run that failed, was cancelled or timed out can be started again with **Retry run**. Both are also in the **Instances** dialog on the workflow list, which has a **Show on the graph** button for each run.
+A run that is pending, running or waiting can be stopped with **Cancel run**. A run that failed, was cancelled or timed out can be started again with **Retry run**. Both are also on the project's **Runs** page and in the **Instances** dialog on the workflow list, each with a **Show on the graph** button for every run.
 
 ## Branching
 
@@ -233,7 +233,7 @@ Workflows run on [Cloudflare Workflows](https://developers.cloudflare.com/workfl
 
 ## Instances & observability
 
-Each matching entry record starts an **instance** (a run). The console lists instances per workflow with a drill-down into the live context and a per-step history, and shows any run on the workflow's graph (see [Runs on the graph](#runs-on-the-graph)), so you can see exactly where a flow is and why it stopped. A running or waiting instance can be **cancelled**, and a failed, timed-out or cancelled one **retried** from the start, from the console, the API (`POST /admin/api/projects/{project_id}/workflow-instances/{id}/cancel` and `…/retry`), the CLI (`hookie workflows cancel|retry`) or a connected agent. Over the API, `GET /admin/api/projects/{project_id}/workflows/{id}/instances` takes `state`, `since`, `until`, `limit` and `offset`, and answers with a `total`.
+Each matching entry record starts an **instance** (a run). The project's **Runs** page lists every run in the project, whichever workflow it belongs to, newest first, filtered by state (All, Running, Waiting, Failed, Completed, each with its count). The console also lists instances per workflow, each with a drill-down into the live context and a per-step history, and shows any run on the workflow's graph (see [Runs on the graph](#runs-on-the-graph)), so you can see exactly where a flow is and why it stopped. A running or waiting instance can be **cancelled**, and a failed, timed-out or cancelled one **retried** from the start, from the console, the API (`POST /admin/api/projects/{project_id}/workflow-instances/{id}/cancel` and `…/retry`), the CLI (`hookie workflows cancel|retry`) or a connected agent. Over the API, `GET /admin/api/projects/{project_id}/workflows/{id}/instances` takes `state`, `since`, `until`, `limit` and `offset`, and answers with a `total`. `GET /admin/api/projects/{project_id}/workflow-instances` lists every run in the project with the same filters plus `workflow_id`; `state` takes several states comma-separated (`failed` also matches `timed_out`), `limit` is at most 100, and each row carries `workflow_name`. Its `counts` give the runs in each state under every filter but `state`. The `list_workflow_runs` tool reads it when you leave out `workflow_id`.
 
 A run's context starts as a copy of the record that started it, so run history is kept for your plan's retention window, like the records themselves: a finished run (completed, failed, cancelled or timed out) is removed, with its step history, once both its start and its last change are older than the window. A run that is pending, running or waiting is never removed. Deleting a workflow removes its finished runs at once, whatever their age.
 
@@ -271,7 +271,7 @@ The workflow is switched off before its history is deleted, and each call is rec
 
 ## Start triggers
 
-A workflow starts when a record lands in its entry dataset. Besides events sent to an endpoint or with an ingest key, two kinds of trigger land records on their own. Both are under **Start triggers** on the Workflows tab, and owners and admins can create them.
+A workflow starts when a record lands in its entry dataset. Besides events sent to an endpoint or with an ingest key, two kinds of trigger land records on their own. Both are under **Schedules and sockets** on the project's **Triggers** page, and owners and admins can create them.
 
 ### Cron triggers
 
@@ -303,7 +303,7 @@ An event that no rule matches is not dropped: it is stored whole, as one record,
 If the event cannot be stored in `default`, it is not fanned out, and its raw submission is kept and marked **Routing failed**. The usual cause is an empty payload such as `{}`, which has no fields to store. The error reads `no rule stored the event, and storing it in "default" failed: record has no fields`:
 
 - A cron trigger shows it as its last error, and a test fire (`POST /admin/api/projects/{project_id}/cron-triggers/{id}/test`, or `hookie cron-triggers test`) answers `500` with it.
-- A WebSocket trigger shows it under its status on the trigger list, and in the `last_error` field of `GET /admin/api/projects/{project_id}/ws-triggers`. The next frame that is stored clears it. A feed that fails on every frame updates the error at most every few seconds, not once per frame. The frame's submission is also under **Routing failed** on the **Observability** tab.
+- A WebSocket trigger shows it under its status on the trigger list, and in the `last_error` field of `GET /admin/api/projects/{project_id}/ws-triggers`. The next frame that is stored clears it. A feed that fails on every frame updates the error at most every few seconds, not once per frame. The frame's submission is also under **Routing failed** on the **Activity → Search & trace** page.
 
 Give the payload at least one field, for example `{"tick": "{{now}}"}`, or set a dataset.
 
@@ -334,7 +334,7 @@ Every call is logged in the project's **Observability → AI calls**. Each entry
 
 Search matches the text of the instructions, input or output. The log is kept for your plan's retention window, and the audit log gets a daily summary of each day's AI usage.
 
-Workflows are built in the console. [Sign in](https://app.hookie.ai/) and open a project's **Workflows** tab. For end-to-end patterns, see the [use cases](https://hookie.ai/use-cases).
+Workflows are built in the console. [Sign in](https://app.hookie.ai/) and open a project's **Workflows** page. For end-to-end patterns, see the [use cases](https://hookie.ai/use-cases).
 
 ## Knowledge graph steps
 

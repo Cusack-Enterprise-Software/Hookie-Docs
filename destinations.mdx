@@ -18,11 +18,11 @@ These destinations share the retry schedule, the send rate and concurrency limit
 
 By default a webhook's body is Hookie's envelope, `{id, dataset, received_at, data}`. A webhook can also carry its own headers, a credential and a body template, so you can send straight to services such as Datadog or an email API without a relay in between.
 
-Choose the type under **Type** when you choose **Add destination** on a project's **Connections** tab. A destination's type is fixed once it exists: to change it, create a new destination of the type you want. Set the rest on the destination's tile under **Request options**, or when you create it. **From preset** fills them in for Slack, Datadog and email.
+Choose the type under **Type** when you choose **Add destination** on a project's **Deliveries → Destinations** page. A destination's type is fixed once it exists: to change it, create a new destination of the type you want. Set the rest on the destination's tile under **Request options**, or when you create it. **From preset** fills them in for Slack, Datadog and email.
 
 ## Email notifications
 
-Choose **Connections → Destinations → Add destination** and select **Email**. From a published form’s **Form** tab, **Add destination** preselects its submissions dataset. Set a dataset filter if you open the editor from Connections.
+Choose **Deliveries → Destinations → Add destination** and select **Email**. From a published form on the **Forms** page, **Add destination** preselects its submissions dataset. Set a dataset filter if you open the editor from Deliveries → Destinations.
 
 1. A workspace owner or admin enters an address under **Invite by email** and clicks **Invite recipient**.
 2. The recipient opens the invitation within 24 hours and presses **Confirm form notifications**. Opening the link alone leaves its state unchanged.
@@ -58,10 +58,10 @@ Invitation and unsubscribe links open `/v1/email-consent/confirm` and `/v1/email
 
 A Slack destination posts each event to a channel through a Slack **incoming webhook**.
 
-If the **Connections** tab shows **Add to Slack**, choose it and pick a channel on Slack's screen: Hookie creates the destination for you, with no URL to copy. See [Add to Slack](/slack-app#add-to-slack). Otherwise:
+If the **Deliveries → Destinations** page shows **Add to Slack**, choose it and pick a channel on Slack's screen: Hookie creates the destination for you, with no URL to copy. See [Add to Slack](/slack-app#add-to-slack). Otherwise:
 
 1. Install the [Hookie Slack app](/slack-app) to the channel, and copy its **Incoming Webhooks** URL. It starts `https://hooks.slack.com/services/`. Anyone who holds the URL can post to the channel, so treat it like a password. Any Slack app with an incoming webhook works too.
-2. In the console, open the project's **Connections** tab. Choose **Add destination**, then **Slack** under **Type**. Or choose **From preset**, then **Slack (Incoming Webhook)**.
+2. In the console, open the project's **Deliveries → Destinations** page. Choose **Add destination**, then **Slack** under **Type**. Or choose **From preset**, then **Slack (Incoming Webhook)**.
 3. Paste the URL into **Slack incoming-webhook URL**, and give the destination a name.
 4. Optional: set a **Dataset filter**, so only the datasets you want in the channel are sent.
 5. Choose **Create**.
@@ -143,7 +143,7 @@ The endpoint is the service's origin only, with no path: the bucket goes in **Bu
 
    Hookie only writes. It never reads, lists or deletes objects. If the bucket encrypts with a customer-managed KMS key, the user also needs `kms:GenerateDataKey` on that key.
 3. Create an access key for the user.
-4. In the console, open the project's **Connections** tab. Choose **Add destination**, then **S3-compatible bucket** under **Type**.
+4. In the console, open the project's **Deliveries → Destinations** page. Choose **Add destination**, then **S3-compatible bucket** under **Type**.
 5. Leave **Endpoint** empty. Enter the **Region**, the **Bucket**, an optional **Key prefix**, the **Access key id** and the **Secret access key**, then choose **Create**.
 
 ### Set up Cloudflare R2

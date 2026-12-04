@@ -61,7 +61,7 @@ wscat -c "wss://app.hookie.ai/v1/stream?key=ik_live_xxx&after_seq=4180"
 
 Signed-in users get the same stream over the session-authenticated `/admin/api/stream` endpoint: no ingest key required, same SSE and WebSocket behavior, same resume. It is the endpoint to point a dashboard of your own at when you already have a browser session and would rather not mint an ingest key for it.
 
-The console tails it in **Live** mode. Switch on **Live** on a project's **Observability** or **Deliveries** tab:
+The console tails it in **Live** mode. Switch on **Live** on a project's **Observability** or **Deliveries** page:
 
 - **Observability** lists events as they are stored, newest first (the last 50), and re-runs your search as they land. Click an event's ID to trace its whole chain.
 - **Deliveries** re-reads the delivery list and destination health when an event arrives and every 10 seconds, because delivery outcomes and retries are not on the stream.
