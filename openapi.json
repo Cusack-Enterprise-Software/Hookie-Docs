@@ -58596,6 +58596,7 @@
                   "required": [
                     "ok",
                     "decision",
+                    "delivered",
                     "approval"
                   ],
                   "properties": {
@@ -58604,6 +58605,10 @@
                       "enum": [
                         true
                       ]
+                    },
+                    "delivered": {
+                      "type": "boolean",
+                      "description": "Whether the run took the decision at once. false only on a 202: the decision stands, and the run reads it when its wait ends at the latest."
                     },
                     "decision": {
                       "type": "string",
@@ -58623,6 +58628,16 @@
                       ]
                     }
                   }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "The decision is recorded and stands, but the run could not be told at once (three tries). It reads the decision when its wait ends at the latest. Same body as 200, with `delivered: false`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
                 }
               }
             }
@@ -58669,16 +58684,6 @@
           },
           "409": {
             "description": "`This approval is no longer waiting (it is <status>)`: already decided, timed out, or closed by a cancel or retry.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "`The run did not take the decision; try again`. The approval is pending again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -58787,6 +58792,7 @@
                   "required": [
                     "ok",
                     "decision",
+                    "delivered",
                     "approval"
                   ],
                   "properties": {
@@ -58795,6 +58801,10 @@
                       "enum": [
                         true
                       ]
+                    },
+                    "delivered": {
+                      "type": "boolean",
+                      "description": "Whether the run took the decision at once. false only on a 202: the decision stands, and the run reads it when its wait ends at the latest."
                     },
                     "decision": {
                       "type": "string",
@@ -58814,6 +58824,16 @@
                       ]
                     }
                   }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "The decision is recorded and stands, but the run could not be told at once (three tries). It reads the decision when its wait ends at the latest. Same body as 200, with `delivered: false`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
                 }
               }
             }
@@ -58860,16 +58880,6 @@
           },
           "409": {
             "description": "`This approval is no longer waiting (it is <status>)`: already decided, timed out, or closed by a cancel or retry.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "`The run did not take the decision; try again`. The approval is pending again.",
             "content": {
               "application/json": {
                 "schema": {
