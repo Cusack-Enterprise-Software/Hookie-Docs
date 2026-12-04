@@ -1,0 +1,63 @@
+---
+title: "Deploy and incident sources"
+description: "Show each Cloudflare Pages or Vercel deploy on the pull request it shipped, and link each Sentry or GlitchTip error to the change it followed."
+icon: "rocket"
+---
+
+A [Delivery project](/projects) keeps a record of every pull request in its [connected repositories](/repository-sync): whether it is reviewed, passing CI, merged and deployed. GitHub's own deployment statuses arrive with the repository's webhook. **Deploy and incident sources** add the places you deploy and track errors:
+
+| Source | What it sends | How Hookie checks it |
+| --- | --- | --- |
+| **Cloudflare Pages** | Pages "Project updates" notifications: deployment started, failed, succeeded | The secret you set, in the `cf-webhook-auth` header |
+| **Vercel** | Deployment webhooks: created, succeeded, error, canceled, promoted | HMAC-SHA1 of the body in `x-vercel-signature` |
+| **Sentry** | Issue webhooks and issue-alert webhooks | HMAC-SHA256 of the body in `sentry-hook-signature` |
+| **GlitchTip** | Alert webhooks | Nothing: GlitchTip does not sign them, so the endpoint's long random URL is the key. Keep it private. |
+
+Each source is an [endpoint](/endpoints-and-keys) that checks the provider's proof with **your own secret** before anything is stored. A request without it, or with a wrong one, is refused with `401` and not counted. Hookie never uses an account of its own with these providers.
+
+## How events are linked
+
+- **A deploy** shows on the pull request whose head or merge commit it shipped, exactly like a GitHub deployment. The deploy's environment is named after its provider, such as `vercel:production` or `cloudflare:production`. A newer event for the same commit and environment replaces an older one, so a late "started" cannot undo a "succeeded".
+- **An incident** is linked to a commit. When the error names a release that is a commit sha (a short sha is completed from the commits Hookie has seen), that commit is used. Otherwise Hookie uses the repository's most recent successful deploy before the error was first seen. An error that came before any deploy stays unlinked, and still shows in the project's incident list.
+
+A pull request lists the incidents on its commits and counts the open ones. Agents see them with `get_work_item` and `list_incidents` over [MCP](/connected-agents). When Sentry resolves an issue, Hookie marks it resolved.
+
+Vercel only names a commit for deployments made from a Git repository. A deployment from the Vercel CLI, or a Cloudflare notification without a commit, has nothing to link to and is left out of the ledger. It is still stored on the endpoint like any other event.
+
+## Add a source
+
+Workspace owners and admins, and the project's project admins, add sources. Connected agents and API keys cannot, because a source holds the provider's secret.
+
+Add a source over the API. The project must have a connected repository; when it has several, say which one with `repo_id`.
+
+```bash
+curl -X POST https://app.hookie.ai/admin/api/projects/$PROJECT_ID/delivery-sources \
+  -H "Authorization: Bearer $HOOKIE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "provider": "vercel", "secret": "<the secret Vercel showed you>" }'
+```
+
+The answer carries the source's `url` and `has_secret`. You can leave `secret` out when the provider only shows it after you enter the URL: the source then refuses every request until you set it with `POST /admin/api/projects/{project_id}/delivery-sources/{source_id}/secret`. Paste the URL into the provider:
+
+<AccordionGroup>
+  <Accordion title="Cloudflare Pages">
+    In the Cloudflare dashboard, go to **Notifications → Destinations** and create a webhook with the source's URL and a **Secret** of your choice. Use the same secret when you add the source. Then create a notification of type **Pages → Project updates** for your project and environments, sending to that webhook.
+  </Accordion>
+  <Accordion title="Vercel">
+    Vercel shows its secret only after you enter the URL, so add the source first **without** a secret. Then, in your Vercel team's **Settings → Webhooks**, create a webhook with the source's URL and the **Deployment** events, for the projects you want. Vercel shows the secret once: set it on the source with `POST …/delivery-sources/{source_id}/secret` and `{ "secret": "…" }`. Until then the source refuses every request.
+  </Accordion>
+  <Accordion title="Sentry">
+    Add the source first without a secret. In Sentry, create an **internal integration** under **Settings → Developer Settings**. Set its **Webhook URL** to the source's URL, turn on the **issue** webhooks, and allow it as an alert rule action if you want issue alerts. Save it, then set the integration's **Client Secret** on the source with `POST …/delivery-sources/{source_id}/secret`.
+  </Accordion>
+  <Accordion title="GlitchTip">
+    Add the source with no secret. In GlitchTip, open the project's **Alerts**, add a **Webhook** recipient with the source's URL, and choose when it fires.
+  </Accordion>
+</AccordionGroup>
+
+List a project's sources with `GET /admin/api/projects/{project_id}/delivery-sources`, and remove one with `DELETE …/delivery-sources/{source_id}`. Removing a source deletes its endpoint and the incidents it recorded; deploys already recorded stay on their pull requests. Disconnecting the repository removes its sources too.
+
+## Read incidents
+
+`GET /admin/api/projects/{project_id}/incidents` lists incidents, most recently seen first, with `status` (`open`, `resolved` or `all`), `repo_id` and paging. Each one carries its title, link, level, environment, release, the commit `sha` it is linked to, and `linked_by` (`release` or `deploy`). Incident titles are your error tracker's text: agents treat them as data, not instructions.
+
+Incidents and provider deploys are kept as long as the plan keeps [work items](/limits-and-plans).
