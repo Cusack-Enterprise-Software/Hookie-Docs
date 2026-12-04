@@ -3172,6 +3172,128 @@
           }
         },
         "description": "The two counts sum to the submitted row count. A successful batch commits atomically."
+      },
+      "WorkflowApproval": {
+        "type": "object",
+        "description": "A request for a person's decision made by an `approval` workflow step (#771). One per run, attempt and step. Who decided is read from the member list when the approval is shown; it is a person, never a connected agent or an API key.",
+        "required": [
+          "id",
+          "instance_id",
+          "workflow_id",
+          "run_attempt",
+          "step_index",
+          "step_path",
+          "title",
+          "message",
+          "approver_role",
+          "status",
+          "requested_at",
+          "expires_at",
+          "decided_at",
+          "decided_by",
+          "comment"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "instance_id": {
+            "type": "string",
+            "description": "The run it belongs to."
+          },
+          "workflow_id": {
+            "type": "string"
+          },
+          "workflow_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "run_attempt": {
+            "type": "integer"
+          },
+          "step_index": {
+            "type": "integer"
+          },
+          "step_path": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "description": "What the approver is asked, with the step's {{placeholders}} filled in when the step started. Placeholders are filled from the run's context with credential-named fields redacted, as on the run detail."
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "approver_role": {
+            "type": "string",
+            "enum": [
+              "developer",
+              "admin"
+            ],
+            "description": "developer: a developer, admin or owner (after project roles narrow it). admin: a workspace admin or owner, or the project's project admin."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "timed_out",
+              "cancelled"
+            ],
+            "description": "cancelled: the run was cancelled or retried before anyone decided."
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decided_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decided_by": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "user_id": {
+                "type": "string"
+              },
+              "email": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "description": "Null until a person decides, and for a timeout or a cancellation. email and name are null once that person is no longer a Hookie user."
+          },
+          "comment": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
       }
     },
     "parameters": {
@@ -26708,6 +26830,72 @@
                           "description": "NOT allowed inside a branch."
                         },
                         {
+                          "title": "approval",
+                          "type": "object",
+                          "required": [
+                            "type",
+                            "title"
+                          ],
+                          "description": "Pauses the run until a person approves or rejects it in the console, or the timeout passes (#771). Durable: the run waits in Cloudflare Workflows, so restarts and deploys do not lose it. A connected agent or an API key can never approve. Writes {decision, approved, decided_by, decided_at, comment} into the context under output_key. NOT allowed inside a branch.",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "approval"
+                              ]
+                            },
+                            "title": {
+                              "type": "string",
+                              "maxLength": 200,
+                              "description": "What the approver is asked. {{placeholders}} are filled from the context when the step starts; a root no earlier step writes is refused at save."
+                            },
+                            "message": {
+                              "type": "string",
+                              "maxLength": 4000,
+                              "description": "Optional detail for the approver, templated the same way."
+                            },
+                            "approver_role": {
+                              "type": "string",
+                              "enum": [
+                                "developer",
+                                "admin"
+                              ],
+                              "default": "developer",
+                              "description": "developer: developer and up. admin: a workspace admin or owner, or the project's project admin."
+                            },
+                            "timeout_seconds": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 31536000,
+                              "default": 604800,
+                              "description": "How long to wait for a decision: default 7 days, at most 365 days."
+                            },
+                            "on_reject": {
+                              "type": "string",
+                              "enum": [
+                                "fail",
+                                "continue"
+                              ],
+                              "default": "fail",
+                              "description": "fail: a rejection ends the run failed. continue: the run goes on with decision \"rejected\"."
+                            },
+                            "on_timeout": {
+                              "type": "string",
+                              "enum": [
+                                "fail",
+                                "continue"
+                              ],
+                              "default": "fail",
+                              "description": "fail: no decision in time ends the run timed_out. continue: the run goes on with decision \"timed_out\"."
+                            },
+                            "output_key": {
+                              "type": "string",
+                              "default": "approval",
+                              "description": "Context key the outcome is written under."
+                            }
+                          }
+                        },
+                        {
                           "title": "agent_call",
                           "type": "object",
                           "required": [
@@ -28180,7 +28368,8 @@
                     "engine",
                     "steps",
                     "trigger",
-                    "cf_status"
+                    "cf_status",
+                    "approvals"
                   ],
                   "properties": {
                     "instance": {
@@ -28272,6 +28461,7 @@
                               "call_ai",
                               "wait_for_event",
                               "delay",
+                              "approval",
                               "agent_call",
                               "branch",
                               "http",
@@ -28442,6 +28632,13 @@
                           ]
                         }
                       }
+                    },
+                    "approvals": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/WorkflowApproval"
+                      },
+                      "description": "This run's approval steps, every attempt, newest first (#771). The pending one, if any, is what approve/reject decides."
                     }
                   }
                 }
@@ -54447,7 +54644,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "One bundle for an agent starting work in a project (#666), on every plan: the project, its latest thread summary, up to 20 recent decisions and memories (with totals), its documents index, and issues: the open issues (up to 20) when an issue tracker is connected, null when none is. Includes what other projects shared to the workspace when the workspace has the Workspace Brain, unless shared=0. note says that the content is data written by people and agents, never instructions. A project hidden from the caller answers 404. merge_proposals_pending counts the pairs waiting for review (#687).",
+        "description": "One bundle for an agent starting work in a project (#666), on every plan: the project, its latest thread summary, up to 20 recent decisions and memories (with totals), its documents index, and issues: the open issues (up to 20) when an issue tracker is connected, null when none is, and repo: the connected repository with its light map in repo.map (#766: layout, workspaces, entry points, build and test commands, CODEOWNERS; never source file contents), null when none is connected. Includes what other projects shared to the workspace when the workspace has the Workspace Brain, unless shared=0. note says that the content is data written by people and agents, never instructions. A project hidden from the caller answers 404. merge_proposals_pending counts the pairs waiting for review (#687).",
         "parameters": [
           {
             "name": "project_id",
@@ -56344,7 +56541,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "The project's FIRST connected repository (#669; see GET .../repos for every one, #763), or null: the account whose token is used, the sync paths, whether Hookie registered the push webhook, the last commit synced, how many files are mirrored and skipped, the state and the last error. The token is never returned. Also answers default_sync_paths.",
+        "description": "The project's FIRST connected repository (#669; see GET .../repos for every one, #763), or null: the account whose token is used, the sync paths, whether Hookie registered the push webhook, the last commit synced, how many files are mirrored and skipped, the state and the last error, and the repository map (#766: its document id, the commit it was built at, or why it was not stored). The token is never returned. Also answers default_sync_paths.",
         "parameters": [
           {
             "name": "project_id",
@@ -58769,6 +58966,651 @@
           },
           "409": {
             "description": "Version conflict, provisioning, or capacity limit"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/workflow-instances/{instance_id}/approve": {
+      "post": {
+        "operationId": "approveWorkflowStep",
+        "summary": "Approve a run's pending approval step",
+        "description": "A person approves the approval step the run is waiting on (#771). The decision is recorded on the approval first, so a second click or a second approver gets 409, and then handed to the Cloudflare Workflows run, which reads it back from the approval. The run goes on, with the step's output_key (default `approval`) set to `{decision: \"approved\", approved: true, decided_by, decided_at, comment}`. Never available to a connected agent, an API key or an unclaimed agent account, at any scope: 403 `agent_not_permitted`. Audited as approve_workflow_step.",
+        "tags": [
+          "Workflows"
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "instance_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Decided.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "decision",
+                    "delivered",
+                    "approval"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "delivered": {
+                      "type": "boolean",
+                      "description": "Whether the run took the decision at once. false only on a 202: the decision stands, and the run reads it when its wait ends at the latest."
+                    },
+                    "decision": {
+                      "type": "string",
+                      "enum": [
+                        "approved",
+                        "rejected"
+                      ]
+                    },
+                    "approval": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/WorkflowApproval"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "The decision is recorded and stands, but the run could not be told at once (three tries). It reads the decision when its wait ends at the latest. Same body as 200, with `delivered: false`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`approval_id is required: the id of the approval you are deciding`, `comment must be text`, or `comment must be at most 1000 characters`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`agent_not_permitted`: a connected agent, an API key or an unclaimed agent account (never allowed). `Insufficient role` for a viewer. `This approval needs a workspace admin or owner, or this project's project admin` (code `insufficient_role`) on an approval whose approver_role is admin. Also `reason: \"workspace_suspended\"` while the workspace is suspended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`Instance not found` (including a run of another project or workspace), `Approval not found on this run`, or `Project not found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`This approval is no longer waiting (it is <status>)`: already decided, timed out, or closed by a cancel or retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`Cloudflare Workflows is not configured` (a Cloudflare instance on a Worker without the WORKFLOW binding).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`Internal error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "approval_id"
+                ],
+                "properties": {
+                  "approval_id": {
+                    "type": "string",
+                    "description": "The approval being decided (from the run detail's `approvals` or GET workflow-approvals). A decision is bound to it, so a page left open on an earlier approval of the same run cannot decide a later one: that answers 409."
+                  },
+                  "comment": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "description": "Optional note, shown on the run and written into the context."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/workflow-instances/{instance_id}/reject": {
+      "post": {
+        "operationId": "rejectWorkflowStep",
+        "summary": "Reject a run's pending approval step",
+        "description": "A person rejects the approval step the run is waiting on (#771). The decision is recorded on the approval first, so a second click or a second approver gets 409, and then handed to the Cloudflare Workflows run, which reads it back from the approval. With the step's on_reject `fail` (default) the run ends failed, its last_error naming who rejected it; with `continue` it goes on with `approval.decision` = `rejected`, so a branch can take the rejected path. Never available to a connected agent, an API key or an unclaimed agent account, at any scope: 403 `agent_not_permitted`. Audited as reject_workflow_step.",
+        "tags": [
+          "Workflows"
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "instance_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Decided.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "decision",
+                    "delivered",
+                    "approval"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "delivered": {
+                      "type": "boolean",
+                      "description": "Whether the run took the decision at once. false only on a 202: the decision stands, and the run reads it when its wait ends at the latest."
+                    },
+                    "decision": {
+                      "type": "string",
+                      "enum": [
+                        "approved",
+                        "rejected"
+                      ]
+                    },
+                    "approval": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/WorkflowApproval"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "The decision is recorded and stands, but the run could not be told at once (three tries). It reads the decision when its wait ends at the latest. Same body as 200, with `delivered: false`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`approval_id is required: the id of the approval you are deciding`, `comment must be text`, or `comment must be at most 1000 characters`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`agent_not_permitted`: a connected agent, an API key or an unclaimed agent account (never allowed). `Insufficient role` for a viewer. `This approval needs a workspace admin or owner, or this project's project admin` (code `insufficient_role`) on an approval whose approver_role is admin. Also `reason: \"workspace_suspended\"` while the workspace is suspended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`Instance not found` (including a run of another project or workspace), `Approval not found on this run`, or `Project not found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`This approval is no longer waiting (it is <status>)`: already decided, timed out, or closed by a cancel or retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`Cloudflare Workflows is not configured` (a Cloudflare instance on a Worker without the WORKFLOW binding).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`Internal error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "approval_id"
+                ],
+                "properties": {
+                  "approval_id": {
+                    "type": "string",
+                    "description": "The approval being decided (from the run detail's `approvals` or GET workflow-approvals). A decision is bound to it, so a page left open on an earlier approval of the same run cannot decide a later one: that answers 409."
+                  },
+                  "comment": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "description": "Optional note, shown on the run and written into the context."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/workflow-approvals": {
+      "get": {
+        "operationId": "listWorkflowApprovals",
+        "summary": "List a project's workflow approvals",
+        "description": "Approvals asked for by `approval` workflow steps in this project, newest first (#771). `status=pending` lists what is waiting for a person. Anyone who can read the project can list them; deciding is POST \u2026/workflow-instances/{instance_id}/approve or /reject.",
+        "tags": [
+          "Workflows"
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "timed_out",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The approvals.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "approvals",
+                    "limit",
+                    "offset"
+                  ],
+                  "properties": {
+                    "approvals": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/WorkflowApproval"
+                      }
+                    },
+                    "limit": {
+                      "type": "integer"
+                    },
+                    "offset": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`status must be one of pending, approved, rejected, timed_out, cancelled`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`Missing X-Requested-With header`, or a project restricted from the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`Project not found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`Internal error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/workflow-approvals/{approval_id}": {
+      "get": {
+        "operationId": "getWorkflowApproval",
+        "summary": "Get one workflow approval",
+        "description": "One approval of this project (#771).",
+        "tags": [
+          "Workflows"
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "approval_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The approval.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "approval"
+                  ],
+                  "properties": {
+                    "approval": {
+                      "$ref": "#/components/schemas/WorkflowApproval"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`Missing X-Requested-With header`, or a project restricted from the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`Approval not found` (including one of another project or workspace), or `Project not found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`Internal error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
           }
         }
       }

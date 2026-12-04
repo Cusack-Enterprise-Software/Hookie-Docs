@@ -1,6 +1,6 @@
 ---
 title: "Repository sync"
-description: "Mirror GitHub repositories' agentic-context and docs into a project's brain, so every agent on the project can search them. Git stays the source of truth."
+description: "Mirror GitHub repositories' agentic-context and docs into a project's brain, so every agent on the project can search them. Hookie is primary for agentic-context; git is the fallback."
 icon: "git-branch"
 ---
 
@@ -19,7 +19,7 @@ A project connects one branch from each of several repositories, up to its plan'
 
 Each connection has its own token, branch, paths and webhook, and a push syncs only its own repository. Connecting a repository the project already has replaces that connection. One past the limit is refused with `repo_limit_reached` and a link to upgrade. The webhooks Hookie adds for repositories do not count against the project's endpoint limit.
 
-**Git stays the source of truth.** Each push re-indexes the files that changed and removes the files you deleted. Hookie never writes to the repository, except the push webhook it adds for itself.
+**Each push re-indexes the files that changed** and removes the files you deleted. Hookie never writes to the repository, except the push webhook it adds for itself. For `agentic-context/`, Hookie is primary and git is the fallback: see [below](#hookie-is-primary-for-agentic-context).
 
 To mirror pages from Notion, Google Drive, Confluence or a public website instead, use [knowledge connectors](/knowledge-connectors).
 
@@ -58,6 +58,22 @@ Mirrored files are documents with source `repo`. Files under `agentic-context/` 
 
 A sync handles up to 25 changed files at a time; larger changes finish within a few minutes. **Change** sets another branch or other paths for one repository; files that no longer match leave the brain.
 
+## Repository map
+
+Alongside the mirrored files, Hookie keeps a short **map of the whole repository**, so an agent knows how it is laid out and how to build and test it before reading any file. It lists:
+
+- the languages used, and the top-level folders with the packages inside them and which belong to a workspace,
+- workspaces (npm or pnpm, Cargo, Go),
+- entry points, such as `src/index.ts`, `cmd/*/main.go`, `wrangler.jsonc` or a package's `main` and `bin`,
+- build and test commands: `package.json` scripts (with your package manager), Makefile targets, justfile recipes and `pyproject.toml` scripts,
+- owners from `CODEOWNERS`.
+
+Hookie builds it from the repository's file tree and those build files only. **It never reads your source files**, and it leaves out whatever `.hookieignore` and the built-in list leave out, as well as dependency and build folders such as `node_modules/` and `dist/`. The map covers the whole branch, not only the paths to mirror.
+
+The map is one document per repository, named `Repository map: owner/name`, with kind `generated` and source `repo`. It counts as one document in the project's allowance. It is rebuilt when a push changes the folder layout, a build file or an entry point; a push that only changes source files leaves it as it is. When it changes, its earlier text is kept as a version. If a build file holds something that looks like a key, token or password, the map is not stored, and the repository's status says why.
+
+Agents get the map's text in the project's [context bundle](/project-context) as `repo.map`.
+
 ## For agents
 
 | Tool | What it does |
@@ -70,6 +86,30 @@ The project's [context bundle](/project-context) lists every repository as `repo
 ## API
 
 `GET /admin/api/projects/{project_id}/repos` lists the connections, `POST` connects one, and `/repos/{repo_id}` (`GET`, `PATCH`, `DELETE`, `/sync`, `/files`) works on one. The older `/repo` routes still work and act on the first (oldest) connection.
+
+## Hookie is primary for agentic-context
+
+Hookie keeps its own copy of every Markdown file in the project's `agentic-context/` folder, and that copy comes first; git is the fallback. Both stay current:
+
+- **Hookie writes.** A decision an agent or person records in Hookie is written into `DECISIONS.md` under its topic (a memory key `decision:<topic>:<slug>` names the topic), on a line ending in a `<!-- hookie:decision … -->` marker so it can be updated in place; a replaced decision is struck through. A thread summary saved with memory key `thread:NN-short-slug` becomes `threads/NN-short-slug/summary.md` with a row in `README.md`. Private memories and proposals waiting for review are never written.
+- **Agents commit.** GitHub stays read-only. An agent reads the files Hookie has not seen in git yet (`get_agentic_context` with `uncommitted` and `content`) and commits them with its work. A file marked `removed` (a thread summary unshared or deleted in Hookie) is deleted instead; Hookie keeps it marked until git no longer holds it, so no sync brings the old text back. The [Claude Code plugin](/claude-code-plugin)'s `/hookie:sync` does this, and so does any agent following the [managed block](/other-agent-tools).
+- **Git edits come back.** When a push changes a file in `agentic-context/`, the sync compares it with the text Hookie and git last agreed on. If Hookie had not changed the file since, the git edit becomes Hookie's. If Hookie changed it too, **Hookie wins**: its text stays, and the git edit is flagged for a person. An agent reports its own working tree the same way with `import_agentic_context`.
+
+When a repository is connected, its existing `agentic-context/` files seed Hookie's copy on the next sync. Without a repository, the first `/hookie:sync` seeds it.
+
+### Review a conflict
+
+On the project's **Brain** page, **Documents** lists **Hookie's agentic-context files** with each file's state: **Committed**, **Waiting to be committed**, **Waiting to be deleted from git**, or **Git edit to review**. **Review** shows the git edit against Hookie's text. **Keep Hookie's text** sets the git edit aside; **Take the git edit** makes it Hookie's. Only a person can decide: agents see conflicts but cannot resolve them.
+
+### Agentic-context tools
+
+| Tool | What it does |
+| --- | --- |
+| `get_agentic_context` | Hookie's copy: each file's path, hash, whether git holds it yet, and any conflict. With `uncommitted` and `content`, the files to write and commit. With `path`, one file and a conflicting git edit's text. |
+| `write_agentic_context_file` | Write one file in Hookie. `expected_sha256` refuses the write if someone changed it since you read it. |
+| `import_agentic_context` | Report files as your working tree holds them: each answers `in_step`, `hookie_newer`, `imported`, `conflict` or `skipped`. |
+
+Hookie keeps up to 500 files of up to 256 KB each, stores text with LF line endings, and refuses anything that looks like a credential.
 
 ## Disconnect
 
