@@ -239,9 +239,9 @@ An `approval` step puts a person between a run and what it does next: shipping a
 | `on_timeout` | `fail` (the default) ends the run as timed out. `continue` carries on. |
 | `output_key` | Where the outcome goes in the context. Default `approval`. |
 
-`title` and `message` are [templated](#templating) when the step starts, so the approver reads this run's values.
+`title` and `message` are [templated](#templating) when the step starts, so the approver reads this run's values. Credential-named fields (a `password`, an `api_key`) show as `[redacted]` there, as they do on the run detail.
 
-**Deciding.** Runs waiting on a person are listed under **Waiting for approval** at the top of the Workflows page. **Review** opens the run, where the approval shows what it asks, who can decide and until when; add a comment if you like, then **Approve** or **Reject**. Over the API it is `POST /admin/api/projects/{project_id}/workflow-instances/{id}/approve` or `…/reject` with an optional `{"comment": "…"}`, and `GET /admin/api/projects/{project_id}/workflow-approvals?status=pending` lists what is waiting. The first decision wins; a second answers `409`.
+**Deciding.** Runs waiting on a person are listed under **Waiting for approval** at the top of the Workflows page. **Review** opens the run, where the approval shows what it asks, who can decide and until when; add a comment if you like, then **Approve** or **Reject**. Over the API it is `POST /admin/api/projects/{project_id}/workflow-instances/{id}/approve` or `…/reject` with `{"approval_id": "…", "comment": "…"}` (`comment` optional). `approval_id` names the approval you read, so a page left open on an earlier approval of the same run cannot decide a later one. `GET /admin/api/projects/{project_id}/workflow-approvals?status=pending` lists what is waiting. The first decision wins; a second answers `409`.
 
 **Never an agent.** Approving and rejecting are refused to a connected agent, an API key and an unclaimed agent account at every access level, with `403 agent_not_permitted`. An agent can build a workflow with an approval step, and read the approval, but a person decides it.
 

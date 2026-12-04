@@ -3221,7 +3221,7 @@
           },
           "title": {
             "type": "string",
-            "description": "What the approver is asked, with the step's {{placeholders}} filled in when the step started."
+            "description": "What the approver is asked, with the step's {{placeholders}} filled in when the step started. Placeholders are filled from the run's context with credential-named fields redacted, as on the run detail."
           },
           "message": {
             "type": [
@@ -58628,7 +58628,7 @@
             }
           },
           "400": {
-            "description": "`comment must be text`, or `comment must be at most 1000 characters`.",
+            "description": "`approval_id is required: the id of the approval you are deciding`, `comment must be text`, or `comment must be at most 1000 characters`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -58658,7 +58658,7 @@
             }
           },
           "404": {
-            "description": "`Instance not found` (including an instance of another project or workspace), or `Project not found`.",
+            "description": "`Instance not found` (including a run of another project or workspace), `Approval not found on this run`, or `Project not found`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -58668,7 +58668,7 @@
             }
           },
           "409": {
-            "description": "`This run is not waiting for an approval`, or `This approval has already been decided`.",
+            "description": "`This approval is no longer waiting (it is <status>)`: already decided, timed out, or closed by a cancel or retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -58712,12 +58712,19 @@
           }
         },
         "requestBody": {
-          "required": false,
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "approval_id"
+                ],
                 "properties": {
+                  "approval_id": {
+                    "type": "string",
+                    "description": "The approval being decided (from the run detail's `approvals` or GET workflow-approvals). A decision is bound to it, so a page left open on an earlier approval of the same run cannot decide a later one: that answers 409."
+                  },
                   "comment": {
                     "type": "string",
                     "maxLength": 1000,
@@ -58812,7 +58819,7 @@
             }
           },
           "400": {
-            "description": "`comment must be text`, or `comment must be at most 1000 characters`.",
+            "description": "`approval_id is required: the id of the approval you are deciding`, `comment must be text`, or `comment must be at most 1000 characters`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -58842,7 +58849,7 @@
             }
           },
           "404": {
-            "description": "`Instance not found` (including an instance of another project or workspace), or `Project not found`.",
+            "description": "`Instance not found` (including a run of another project or workspace), `Approval not found on this run`, or `Project not found`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -58852,7 +58859,7 @@
             }
           },
           "409": {
-            "description": "`This run is not waiting for an approval`, or `This approval has already been decided`.",
+            "description": "`This approval is no longer waiting (it is <status>)`: already decided, timed out, or closed by a cancel or retry.",
             "content": {
               "application/json": {
                 "schema": {
@@ -58896,12 +58903,19 @@
           }
         },
         "requestBody": {
-          "required": false,
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "approval_id"
+                ],
                 "properties": {
+                  "approval_id": {
+                    "type": "string",
+                    "description": "The approval being decided (from the run detail's `approvals` or GET workflow-approvals). A decision is bound to it, so a page left open on an earlier approval of the same run cannot decide a later one: that answers 409."
+                  },
                   "comment": {
                     "type": "string",
                     "maxLength": 1000,
