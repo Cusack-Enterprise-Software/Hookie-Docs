@@ -25,7 +25,7 @@ If the token cannot add webhooks, Hookie shows the webhook's URL and secret once
 
 A file is mirrored when it:
 
-- matches one of the **paths to mirror**, globs relative to the repository root where `**` crosses folders (default `agentic-context/**` and `docs/**/*.md`),
+- matches one of the **paths to mirror**, globs relative to the repository root where `**` crosses folders (default `agentic-context/**` and `docs/**/*.md`; in a [Delivery project](/projects#create-a-project) also `CLAUDE.md`, `AGENTS.md`, `docs/adr/**` and `**/README.md`),
 - is not left out by a `.hookieignore` file at the repository root, which works like `.gitignore`,
 - is not a `.env` file or a key file, which are always left out,
 - is a text or Markdown file under 256 KB, or a PDF, Word (.docx) or HTML file under 5 MB (converted to Markdown),
