@@ -417,7 +417,11 @@
                   "GET /admin/api/projects/{project_id}/workflow-instances/{instance_id}",
                   "DELETE /admin/api/projects/{project_id}/workflow-instances/{instance_id}",
                   "POST /admin/api/projects/{project_id}/workflow-instances/{instance_id}/cancel",
-                  "POST /admin/api/projects/{project_id}/workflow-instances/{instance_id}/retry"
+                  "POST /admin/api/projects/{project_id}/workflow-instances/{instance_id}/retry",
+                  "POST /admin/api/projects/{project_id}/workflow-instances/{instance_id}/approve",
+                  "POST /admin/api/projects/{project_id}/workflow-instances/{instance_id}/reject",
+                  "GET /admin/api/projects/{project_id}/workflow-approvals",
+                  "GET /admin/api/projects/{project_id}/workflow-approvals/{approval_id}"
                 ]
               },
               {
