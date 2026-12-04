@@ -32,7 +32,7 @@ The builder checks the workflow as you edit and marks each problem on the step t
 - an entry dataset on the trigger, and at least one step connected to it;
 - steps that nothing connects to the trigger (they would never run);
 - the step limit (32, counting steps inside branches) and branch nesting (3 levels);
-- a `delay` or `wait_for_event` inside a branch;
+- a `delay`, `wait_for_event` or `approval` inside a branch;
 - each step's own fields, such as a missing or non-https URL, a reserved header, instructions over 8,000 characters, a delay over 365 days, or a branch condition path that is not in the context (see below).
 
 Hookie's API runs the same checks again when you save, so a workflow saved from the API, the CLI or an agent is held to the same rules.
@@ -56,13 +56,13 @@ This is the one thing worth getting right before you write a branch, because the
 | `entry_conditions` | the raw record | the bare field — `"topic"` (an `entry.` prefix is refused) |
 | a `branch` step's `conditions` | the instance context | `"entry.topic"` |
 
-The context is a scratchpad seeded from the entry record, and the record sits under `entry` there. Alongside it are the keys earlier steps wrote: `call_ai` puts its reply under its `output_key` (default `ai_result`), `agent_call` under `agent_result`, `http` under `http_result`, `transform` under `transformed`, `set` under each key it sets, and `wait_for_event` under `waited_event`. So `"entry.tier"` reads the incoming lead, and `"score"` reads what the AI step just produced — as in the example below.
+The context is a scratchpad seeded from the entry record, and the record sits under `entry` there. Alongside it are the keys earlier steps wrote: `call_ai` puts its reply under its `output_key` (default `ai_result`), `agent_call` under `agent_result`, `http` under `http_result`, `transform` under `transformed`, `set` under each key it sets, `wait_for_event` under `waited_event`, and `approval` under its `output_key` (default `approval`). So `"entry.tier"` reads the incoming lead, and `"score"` reads what the AI step just produced — as in the example below.
 
 <Warning>
   Writing a branch condition as `"topic"` when you mean `"entry.topic"` used to be silent: the path resolved to nothing, the comparison failed, and the branch took `else` on every event for the life of the workflow. Hookie now **refuses a branch whose condition path cannot resolve**, and the error names the keys that do exist. A path pointing at a key an earlier step has not written yet is refused for the same reason.
 </Warning>
 
-Branch sub-steps run _synchronously_: every step type except `delay` and `wait_for_event`, which cannot sit inside a branch; put them after the branch instead. This keeps a branch's execution atomic and its outcome immediately visible on the graph.
+Branch sub-steps run _synchronously_: every step type except `delay`, `wait_for_event` and `approval`, which cannot sit inside a branch; put them after the branch instead. This keeps a branch's execution atomic and its outcome immediately visible on the graph.
 
 ### Branching on an AI answer
 
@@ -191,6 +191,7 @@ Build workflows on the canvas under **Project → Workflows**, or send the defin
 | `branch` | Conditional if/then/else. Evaluate conditions against the instance context and run the matching then or else sub-sequence, including branching on an earlier call_ai or agent_call result. Branches can nest up to 3 levels deep. |
 | `wait_for_event` | Suspend until a record matching the conditions arrives in a dataset. The conditions read the arriving record, and a value can come from this run, as in `"{{entry.order_id}}"` (see [Waiting for this run's record](#waiting-for-this-runs-record)). An optional `timeout_seconds` sets how long to wait. By default a timeout moves the instance to `timed_out`. With `"on_timeout": "continue"`, the run carries on with `waited_event` set to `null`. |
 | `delay` | Suspend for N seconds before the next step, accurate to the second. |
+| `approval` | Suspend until a person approves or rejects the run in the console, or the timeout passes. A connected agent or an API key can never approve. See [Waiting for a person's approval](#waiting-for-a-persons-approval). |
 
 ## Waiting for this run's record
 
@@ -215,6 +216,50 @@ The placeholder has to be something the run has at that point: the entry record 
 
 `"on_timeout": "continue"` turns a timeout into an answer. The run carries on with `waited_event` set to `null`, so a `branch` on `{ "path": "waited_event", "op": "exists" }` takes `then` when the record came and `else` when it did not — "nobody approved in 24 hours, so escalate". Without `on_timeout`, or with `"fail"`, a timeout ends the run as `timed_out`, as before.
 
+## Waiting for a person's approval
+
+An `approval` step puts a person between a run and what it does next: shipping a release, refunding a large order, letting an agent's change through. The run pauses until someone on your team approves or rejects it, or until the step's timeout passes.
+
+```json
+{ "type": "approval",
+  "title": "Ship {{entry.sha}} to production?",
+  "message": "{{entry.summary}}",
+  "approver_role": "admin",
+  "timeout_seconds": 86400,
+  "on_reject": "continue" }
+```
+
+| Field | What it does |
+| --- | --- |
+| `title` | What the approver is asked, up to 200 characters. Required. |
+| `message` | More detail, up to 4,000 characters. Optional. |
+| `approver_role` | `developer` (the default): a developer, admin or owner can decide. `admin`: only a workspace admin or owner, or the project's project admin. A viewer never can. |
+| `timeout_seconds` | How long to wait. Seven days when you leave it out, at most 365 days. |
+| `on_reject` | `fail` (the default) ends the run as failed, naming who rejected it. `continue` carries on. |
+| `on_timeout` | `fail` (the default) ends the run as timed out. `continue` carries on. |
+| `output_key` | Where the outcome goes in the context. Default `approval`. |
+
+`title` and `message` are [templated](#templating) when the step starts, so the approver reads this run's values.
+
+**Deciding.** Runs waiting on a person are listed under **Waiting for approval** at the top of the Workflows page. **Review** opens the run, where the approval shows what it asks, who can decide and until when; add a comment if you like, then **Approve** or **Reject**. Over the API it is `POST /admin/api/projects/{project_id}/workflow-instances/{id}/approve` or `…/reject` with an optional `{"comment": "…"}`, and `GET /admin/api/projects/{project_id}/workflow-approvals?status=pending` lists what is waiting. The first decision wins; a second answers `409`.
+
+**Never an agent.** Approving and rejecting are refused to a connected agent, an API key and an unclaimed agent account at every access level, with `403 agent_not_permitted`. An agent can build a workflow with an approval step, and read the approval, but a person decides it.
+
+**What the run gets.** The outcome lands in the context:
+
+```json
+{ "approval": {
+    "decision": "approved",
+    "approved": true,
+    "decided_by": { "user_id": "user_01…", "email": "ada@example.com" },
+    "decided_at": "2026-12-04T18:02:11.000Z",
+    "comment": "Smoke tests are green." } }
+```
+
+`decision` is `approved`, `rejected` or `timed_out`, so a following `branch` on `{"path": "approval.decision", "equals": "approved"}` takes the approved path, and an `emit_event` can carry `{{approval.decided_by.email}}` into a Slack message or an audit record. With `on_reject` or `on_timeout` left at `fail`, the run stops there instead and the branch never sees a rejection or a timeout.
+
+Cancelling or retrying a run closes its pending approval: a retried run asks again. Each decision is in the audit log as `approve_workflow_step` or `reject_workflow_step`.
+
 ## AI agents
 
 An **AI agent** is a reusable, named LLM persona: a model, a system prompt, a bounded token cap, and an optional _memory dataset_ that every output is also written to for recall. Define agents next to your workflows in the console, then reference one from any workflow with an `agent_call` step, including inside a branch. Update the agent once; every workflow that uses it picks up the change.
@@ -229,7 +274,7 @@ In an `emit_event` payload, a field whose whole value is a placeholder that reso
 
 ## Durable execution
 
-Workflows run on [Cloudflare Workflows](https://developers.cloudflare.com/workflows/). Each step is durable: a step that fails on a transient error is retried, a run survives restarts, and `delay` and `wait_for_event` suspend the run without holding anything open. A step that already completed is never run twice, so a retried run does not emit the same event again. An AI step is the exception: re-running it calls the model again, and counts against your AI allowance again.
+Workflows run on [Cloudflare Workflows](https://developers.cloudflare.com/workflows/). Each step is durable: a step that fails on a transient error is retried, a run survives restarts, and `delay`, `wait_for_event` and `approval` suspend the run without holding anything open. A run waiting for an approval keeps waiting through restarts and deploys. A step that already completed is never run twice, so a retried run does not emit the same event again. An AI step is the exception: re-running it calls the model again, and counts against your AI allowance again.
 
 ## Instances & observability
 
