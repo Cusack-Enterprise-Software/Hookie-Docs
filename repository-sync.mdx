@@ -32,7 +32,7 @@ To mirror pages from Notion, Google Drive, Confluence or a public website instea
 
 Hookie checks the token with GitHub, stores it encrypted and never shows it again, then runs the first sync. Workspace owners and admins and the project's project admins connect repositories; connected agents cannot.
 
-If the token cannot add webhooks, Hookie shows the webhook's URL and secret once. A repository admin adds it under the repository's **Settings → Webhooks**, with content type `application/json` and the **push** event. Without it, Hookie still syncs once a day and whenever you choose **Sync now**.
+If the token cannot add webhooks, Hookie shows the webhook's URL and secret once. A repository admin adds it under the repository's **Settings → Webhooks**, with content type `application/json` and the events Hookie lists (push, and the pull request, review, CI and deployment events that feed [work items](/work-items)). Without it, Hookie still syncs once a day and whenever you choose **Sync now**.
 
 ## Which files are mirrored
 
