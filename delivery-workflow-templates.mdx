@@ -36,11 +36,13 @@ Starts when Sentry or GlitchTip reports a new incident. Add the matching [incide
 | --- | --- |
 | Start | Sentry: a new issue (`created`) or an issue alert firing (`triggered`). A resolve or an assignment does not start it. GlitchTip: every alert. |
 | `emit_event` | An alert record goes to **Alert dataset** (default `incident_alerts`). Give it a Slack or email [destination](/destinations) to notify people straight away. |
-| `agent_call` | The agent builds `context_pack`: what is failing and since when, the release or commit it names, the pull request or deploy that most likely caused it, and whether a rollback looks safer than a fix. The incident is also linked to its pull request in the [ledger](/work-items), where `get_work_item` shows it. |
+| `agent_call` | With **delivery context** on, Hookie first reads the [ledger](/work-items) for the incident: the commit it is linked to, that commit's deploys and the pull requests that shipped it, stored as `delivery` (`incidents`, `deploys`, `work_items`). The agent gets all of it and builds `context_pack`: what is failing and since when, the release or commit it names, the pull request or deploy that most likely caused it, and whether a rollback looks safer than a fix. |
 | `approval` | "Incident after a deploy: call the rollback hook?", with the context pack. Admins and owners decide by default. |
-| `branch` → `http` | Only if approved: `POST` to **Rollback hook URL** with the incident, the context pack and who approved. |
+| `branch` → `http` | Only if approved: `POST` to **Rollback hook URL** with the incident, its deploys and pull requests, the context pack and who approved. |
 
 **Your rollback hook** is your own HTTPS endpoint, such as a deploy pipeline's trigger. If you give a **Rollback hook token**, it is sent as `Authorization: Bearer …` and stored encrypted with the workflow, like any HTTP step header. It is never shown again. The hook's response is kept under `rollback` on the run.
+
+Any workflow can turn this on: in the builder, an **Agent call** step has a **Give the agent the incident's deploy and pull requests** checkbox, which is `"delivery_context": true` in the step's JSON. Later steps can read `delivery`, for example a branch on `delivery.incidents.0.linked_by`.
 
 ## Over the API and MCP
 
