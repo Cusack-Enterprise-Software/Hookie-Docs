@@ -52,6 +52,19 @@ Only the author edits a memory. An owner or admin can remove a shared one. See [
 
 Superseded and expired memories are left out of the Brain page, `get_project_context` and knowledge search unless you ask for them. See [Stale memories and duplicates](/stale-memories).
 
+### Tags coding agents read
+
+Any memory or decision can carry tags. Four of them mean something to coding agents:
+
+| Tag | Use it for | In a task's context |
+| --- | --- | --- |
+| `convention` | A rule of how this project is built: naming, branches, where tests live. | Always included. |
+| `gotcha` | A pitfall that cost someone time. | First among the memories that match the task. |
+| `runbook` | Steps to operate or fix the system. | First among the memories that match the task. |
+| `adr` | An architecture decision. | First among the memories that match the task. |
+
+List the memories with one tag with `list_memories` and `tag`, or `GET memories?tag=convention`. Automatic capture uses these tags when they fit.
+
 ## Automatic memory capture
 
 A connected agent can hand Hookie the session it just worked through with `extract_memories`, and Hookie proposes up to 5 memories and decisions worth keeping: decisions and their reasons, facts about your systems, conventions and preferences. It reads the last 20,000 characters of a transcript of up to 300,000, and skips what the project already knows.
@@ -68,6 +81,14 @@ What happens next is set per project under **Sources → Capture & storage → A
 | **Off** | Nothing is captured (`409 memory_extraction_off`). Agents can still save memories one at a time. |
 
 Only a person approves a proposal, never an agent, and only an owner or admin, never an agent, changes the setting.
+
+### Capture when a pull request merges
+
+In a project with a [connected repository](/repository-sync), Hookie also captures from each pull request that merges there: it reads the pull request's description, its reviews and its review comments, and proposes memories from them the same way, following the same setting. **Off** reads nothing.
+
+- The memories belong to the person who connected the repository, as if they had run the capture, and are shared with the project. With **Propose, and I approve each one**, they wait for that person's review. If that person has left the workspace or can no longer write in the project, nothing is captured.
+- Each pull request is captured once, however often GitHub delivers its merge.
+- Hookie reads the reviews with the repository's own token and writes nothing to GitHub.
 
 Captures count against a daily allowance per workspace, which resets at midnight UTC: Free 10, Starter 40, Pro 100, Team 300, Ultimate 1,000 (`429 memory_extraction_limit_reached`). The model's tokens also count against your monthly AI allowance.
 
@@ -118,6 +139,7 @@ These MCP tools work on one project. Each takes a `project_id`:
 | Tool | What it does |
 | --- | --- |
 | `get_project_context` | The project, its latest thread summary, recent decisions and memories, and its documents, in one call. Start here. `merge_proposals_pending` counts possible duplicates, `storage_rules` carries the project's [storage rules](/storage-rules) when it has some, and `work_in_flight` the pull requests still [in flight](/work-items#in-flight). With a [connected repository](/repository-sync#repository-map), `repo.map` holds a short map of it: layout, entry points, build and test commands and owners. |
+| `get_task_context` | The context of one task: pass its `issue` (`#765`, `owner/repo#765`, or a Linear id such as `ENG-123`) or its `branch`. See [Task context](#task-context). |
 | `search_project_knowledge` | Searches the project's memories, documents and graph at once. A part that cannot run, such as the graph below Pro, is named in `unavailable`. |
 | `record_decision` | Files a decision, shared with the project by default. |
 | `extract_memories` | Hands over the session's transcript for [automatic memory capture](#automatic-memory-capture). Call it at the end of a session or before compacting. |
@@ -127,6 +149,21 @@ These MCP tools work on one project. Each takes a `project_id`:
 | `list_project_documents`, `upload_project_document`, `delete_project_document` | Manage the project's documents. |
 | `list_work_items`, `get_work_item` | The pull requests in the project's connected repositories, with review, CI and deploy state. See [work items](/work-items). |
 | `get_project_storage_rules` | Reads what the project lets agents store: who its [storage rules](/storage-rules) apply to, and every rule with unset ones at the system limit. A write that breaks a rule is refused with `422 storage_rule_violation`. |
+
+### Task context
+
+`get_task_context` gives an agent everything about the one piece of work it is on, in one call:
+
+1. the issue, as your [issue tracker](/issue-trackers) mirrors it, and what is linked to it: decisions and memories you can read, documents, pull requests and links;
+2. the latest failed check on any of the task's pull requests;
+3. the pull requests on the issue or branch so far, from [work items](/work-items);
+4. the project's conventions, memories tagged `convention`: **always included**;
+5. memories and document passages that match the task, those tagged `gotcha`, `runbook` or `adr` first;
+6. the [repository map](/repository-sync#repository-map) of the repositories involved.
+
+A branch finds its pull requests and the issue its name (`issue-765-…`, `eng-123-…`) or their descriptions (`Refs #765`) reference. With several repositories connected, a GitHub `#765` belongs to one of them: the one you name (`owner/repo#765`), else the one the branch's pull request is in, else the one whose issue was updated last. `task.repository` says which. `budget` is the most tokens to return, from 500 to 50,000 (default 8,000), counting a token as four characters. The parts fill in the order above until the budget is spent, except the conventions, which are always there. `budget.used` says what the whole answer costs and `budget.omitted` how many items of each part were left out, so an agent can ask again with a larger budget. When the project mirrors no such issue and no pull request is on it yet, the answer is `404 task_not_found`: start from `get_project_context` instead.
+
+The [Claude Code plugin](/claude-code-plugin) asks for the task's context when a session starts on a working branch.
 
 The CLI has the same tools as `hookie context get|search`, `hookie decisions record` and `hookie documents list|upload|delete`.
 
@@ -140,7 +177,7 @@ Hookie refuses, with `400`, to save a memory, decision, document or project grap
 
 All routes are under `/admin/api/projects/{project_id}`:
 
-- `memories`, `memories/{id}` and `memories/threads`: the project's memories and decisions. `memories?status=pending` lists your own proposals.
+- `memories`, `memories/{id}` and `memories/threads`: the project's memories and decisions. `memories?status=pending` lists your own proposals, and `memories?tag=convention` the memories with one tag.
 - `memories/extract` (POST): automatic memory capture. `memories/{id}/approve` (POST): approve a proposal, optionally with a new `visibility`.
 - `memories/{id}/versions` (GET) and `memories/{id}/restore` (POST `{version, revision}`): a memory's history.
 - `memories/merge-proposals` (GET), `memories/merge-proposals/{id}/accept` and `memories/merge-proposals/{id}/dismiss` (POST): [possible duplicates](/stale-memories#possible-duplicates).
@@ -148,6 +185,7 @@ All routes are under `/admin/api/projects/{project_id}`:
 - `brain/documents`, `brain/documents/{id}` and `brain/documents/{id}/content`; `brain/search`.
 - `brain/graph/nodes`, `brain/graph/nodes/{id}`, `brain/graph/edges` and `brain/graph/context`.
 - `brain/context` (GET) and `brain/knowledge` (POST, a read).
+- `brain/task-context` (GET `?issue=` or `?branch=`, and `budget`): [one task's context](#task-context).
 
 See the [API reference](/api-reference) for every field.
 
