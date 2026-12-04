@@ -57288,6 +57288,150 @@
         }
       }
     },
+    "/admin/api/projects/{project_id}/work-items": {
+      "get": {
+        "operationId": "listWorkItems",
+        "summary": "List a project's work items",
+        "tags": [
+          "Projects"
+        ],
+        "description": "The delivery ledger (#764): one work item per pull request in the project's connected repositories, with its review, CI and deploy state and the issues it references (\"Refs #n\" or \"Fixes #n\" in the title or body, an issue-<n> branch, or a Linear identifier). Built from the pull_request, pull_request_review, check_suite, workflow_run and deployment_status webhooks of each connected repository. Read-only: Hookie never writes to GitHub. Most recently updated first.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "in_flight",
+                "open",
+                "merged",
+                "closed",
+                "all"
+              ],
+              "default": "all"
+            },
+            "description": "in_flight: open or draft, or merged in the last 7 days without a successful deploy."
+          },
+          {
+            "name": "repo_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this repository connection's pull requests."
+          },
+          {
+            "name": "issue",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only pull requests that reference this issue: #12, 12, owner/repo#12 or ENG-123."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/work-items/{work_item_id}": {
+      "get": {
+        "operationId": "getWorkItem",
+        "summary": "Get one work item",
+        "tags": [
+          "Projects"
+        ],
+        "description": "One work item with the check suites and workflow runs of its head commit and the deployment statuses of its head and merge commits, newest first.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "work_item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The work item's id, from GET /admin/api/projects/{project_id}/work-items."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
     "/admin/api/projects/{project_id}/memories/extract": {
       "post": {
         "operationId": "extractProjectMemories",
