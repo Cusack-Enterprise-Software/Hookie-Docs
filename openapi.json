@@ -60024,6 +60024,209 @@
         }
       }
     },
+    "/admin/api/projects/{project_id}/workflow-templates": {
+      "get": {
+        "operationId": "listWorkflowTemplates",
+        "summary": "List the workflow templates a project offers",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Templates for the project's type (#772). A Delivery project offers `ci_red_agent_branch` (GitHub Actions failed on a coding agent's branch: an agent diagnoses the run, a person approves, the fix request is written to a hand-off dataset) and `incident_after_deploy` (a Sentry or GlitchTip incident: an alert record, an agent's context pack, a person approves, then the customer's own rollback hook is called). Other project types offer none. Each template lists the `inputs` it asks for.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/workflow-templates/{template_id}": {
+      "get": {
+        "operationId": "getWorkflowTemplate",
+        "summary": "Get a workflow template",
+        "tags": [
+          "Projects"
+        ],
+        "description": "One template and its inputs (#772).",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ci_red_agent_branch",
+                "incident_after_deploy"
+              ]
+            },
+            "description": "The template's id, from GET …/workflow-templates."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createWorkflowFromTemplate",
+        "summary": "Make a workflow from a template",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Makes an ordinary workflow from the template's answers (#772), through the same validation as POST …/workflows, and answers what that answers plus `template`. Leave `agent_id` out and the template also makes a project AI agent with suggested instructions (returned as `ai_agent`). Needs the write role. Trackers stay read-only: no template writes to GitHub, Sentry or GlitchTip, and the rollback hook is called only after a person approves.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ci_red_agent_branch",
+                "incident_after_deploy"
+              ]
+            },
+            "description": "The template's id, from GET …/workflow-templates."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "agent_id": {
+                    "type": "string",
+                    "description": "A project AI agent. Omitted: one is made."
+                  },
+                  "approver_role": {
+                    "type": "string",
+                    "enum": [
+                      "developer",
+                      "admin"
+                    ]
+                  },
+                  "branch_pattern": {
+                    "type": "string",
+                    "description": "ci_red_agent_branch: a regular expression for agent branch names. Default `^(claude|codex|cursor|copilot|devin|agent)[/-]`."
+                  },
+                  "handoff_dataset": {
+                    "type": "string",
+                    "description": "ci_red_agent_branch: where an approved fix request is written. Default `agent_fix_requests`."
+                  },
+                  "provider": {
+                    "type": "string",
+                    "enum": [
+                      "sentry",
+                      "glitchtip"
+                    ],
+                    "description": "incident_after_deploy: the incident source. Default sentry."
+                  },
+                  "rollback_url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "incident_after_deploy (required): the customer's own https rollback hook."
+                  },
+                  "rollback_token": {
+                    "type": "string",
+                    "description": "incident_after_deploy: sent as a Bearer token; stored encrypted with the workflow."
+                  },
+                  "alert_dataset": {
+                    "type": "string",
+                    "description": "incident_after_deploy: where each incident's alert record is written. Default `incident_alerts`."
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Workflow created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
     "/admin/api/projects/{project_id}/workflow-approvals": {
       "get": {
         "operationId": "listWorkflowApprovals",

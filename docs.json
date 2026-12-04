@@ -100,6 +100,7 @@
               "repository-sync",
               "work-items",
               "delivery-events",
+              "delivery-workflow-templates",
               "knowledge-connectors",
               "issue-trackers",
               "project-databases",
@@ -543,7 +544,10 @@
                   "GET /admin/api/projects/{project_id}/connectors/{provider}/pages",
                   "GET /admin/api/projects/{project_id}/memories/merge-proposals",
                   "POST /admin/api/projects/{project_id}/memories/merge-proposals/{proposal_id}/accept",
-                  "POST /admin/api/projects/{project_id}/memories/merge-proposals/{proposal_id}/dismiss"
+                  "POST /admin/api/projects/{project_id}/memories/merge-proposals/{proposal_id}/dismiss",
+                  "GET /admin/api/projects/{project_id}/workflow-templates",
+                  "GET /admin/api/projects/{project_id}/workflow-templates/{template_id}",
+                  "POST /admin/api/projects/{project_id}/workflow-templates/{template_id}"
                 ]
               },
               {
