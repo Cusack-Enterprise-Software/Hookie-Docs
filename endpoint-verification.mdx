@@ -33,6 +33,7 @@ Where the check sits: a provider's URL-verification handshake (Slack, Meta, Micr
 | `slack` | `X-Slack-Signature: v0=<hex>` and `X-Slack-Request-Timestamp` | HMAC-SHA256 of `v0:<ts>:<body>`. |
 | `standard_webhooks` | `webhook-id`, `webhook-timestamp`, `webhook-signature` (or Svix's `svix-id`, `svix-timestamp`, `svix-signature`) | HMAC-SHA256 of `<id>.<ts>.<body>`, keyed by the base64-decoded secret after `whsec_`. Any `v1,` entry may match. |
 | `hmac` | The header you choose (default `X-Signature`) | HMAC of the body, with the options below. |
+| `shared_secret` | The header you choose (default `cf-webhook-auth`) | Nothing: the header must hold the secret itself, as Cloudflare's notification webhooks send it. The body is not covered, so prefer a signing scheme when the sender offers one. |
 
 **Timestamps.** `stripe`, `slack` and `standard_webhooks` sign a timestamp, and a request more than **5 minutes** from now is refused as `stale_timestamp`. Set `tolerance_seconds` (a whole number from 30 to 86400) to change the window. It applies to those three schemes only; the others sign no timestamp, and sending it with them is refused with `400`.
 
@@ -45,7 +46,7 @@ Where the check sits: a provider's URL-verification handshake (Slack, Meta, Micr
 | `encoding` | `hex` or `base64` | `hex` |
 | `prefix` | text before the digest, such as `sha256=` (up to 32 characters) | none |
 
-These settings apply to `hmac` only. The other schemes have fixed headers, so sending one of them with another scheme is refused with `400`, as is any setting Hookie does not know. What is stored is always what is used.
+These settings apply to `hmac` only, except `header`, which `shared_secret` takes too. The other schemes have fixed headers, so sending one of them with another scheme is refused with `400`, as is any setting Hookie does not know. What is stored is always what is used.
 
 <Warning>
 Don't turn verification on for an endpoint that a browser form posts to. A browser signs nothing, so every submission would get `401`. The same goes for an endpoint with live traffic from a sender that does not sign yet: from the moment you save, its requests are refused.
