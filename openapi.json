@@ -8118,7 +8118,8 @@
                             "enum": [
                               "webhook",
                               "ai_trigger",
-                              "form"
+                              "form",
+                              "delivery"
                             ]
                           },
                           "webhooks": {
@@ -8992,7 +8993,8 @@
                             "enum": [
                               "webhook",
                               "ai_trigger",
-                              "form"
+                              "form",
+                              "delivery"
                             ]
                           },
                           "ip_allowlist": {
@@ -9173,7 +9175,8 @@
                           "enum": [
                             "webhook",
                             "ai_trigger",
-                            "form"
+                            "form",
+                            "delivery"
                           ]
                         },
                         "ip_allowlist": {
@@ -9227,7 +9230,7 @@
             }
           },
           "400": {
-            "description": "name is required (1-80 chars), or type must be webhook, ai_trigger or form.",
+            "description": "name is required (1-80 chars), or type must be webhook, ai_trigger, form or delivery.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9293,7 +9296,8 @@
                     "enum": [
                       "webhook",
                       "ai_trigger",
-                      "form"
+                      "form",
+                      "delivery"
                     ],
                     "description": "A webhook project is seeded with one enabled webhook so it has a URL immediately."
                   }
@@ -9365,7 +9369,8 @@
                           "enum": [
                             "webhook",
                             "ai_trigger",
-                            "form"
+                            "form",
+                            "delivery"
                           ]
                         },
                         "ip_allowlist": {
