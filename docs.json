@@ -412,6 +412,7 @@
                   "DELETE /admin/api/projects/{project_id}/workflows/{workflow_id}",
                   "PATCH /admin/api/projects/{project_id}/workflows/{workflow_id}",
                   "GET /admin/api/projects/{project_id}/workflows/{workflow_id}/instances",
+                  "GET /admin/api/projects/{project_id}/workflow-instances",
                   "GET /admin/api/projects/{project_id}/workflow-instances/{instance_id}",
                   "DELETE /admin/api/projects/{project_id}/workflow-instances/{instance_id}",
                   "POST /admin/api/projects/{project_id}/workflow-instances/{instance_id}/cancel",
