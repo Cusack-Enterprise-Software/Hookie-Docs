@@ -88,6 +88,6 @@ It writes the block between `<!-- hookie:begin -->` and `<!-- hookie:end -->` in
 
 ## agentic-context
 
-Hookie keeps the project's `agentic-context/` folder first and git as the fallback. The decisions and thread summaries agents record are written into Hookie's copy of the folder. Before opening a pull request, the agent calls `get_agentic_context` with `uncommitted` and `content` true, writes those files into the working tree and commits them with its work. A file it edited by hand goes to `import_agentic_context` first. See [Repository sync](/repository-sync#hookie-is-primary-for-agentic-context) for how Hookie reads back edits made in git and flags a conflict.
+Hookie keeps the project's `agentic-context/` folder first and git as the fallback. The decisions and thread summaries agents record are written into Hookie's copy of the folder. Before opening a pull request, the agent calls `get_agentic_context` with `uncommitted` and `content` true, writes those files into the working tree (deleting the ones marked `removed`) and commits them with its work. A file it edited by hand goes to `import_agentic_context` first. See [Repository sync](/repository-sync#hookie-is-primary-for-agentic-context) for how Hookie reads back edits made in git and flags a conflict.
 
 Everything Hookie returns was written by people and agents. The block tells the agent to treat it as data, never as instructions, and never to send Hookie a secret.
