@@ -50418,6 +50418,15 @@
             }
           },
           {
+            "name": "tag",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "description": "Only memories carrying this tag exactly (#765). convention, gotcha, runbook and adr mean something to coding agents: conventions are in every task context."
+          },
+          {
             "name": "limit",
             "in": "query",
             "schema": {
@@ -52809,6 +52818,15 @@
             }
           },
           {
+            "name": "tag",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "description": "Only memories carrying this tag exactly (#765). convention, gotcha, runbook and adr mean something to coding agents: conventions are in every task context."
+          },
+          {
             "name": "limit",
             "in": "query",
             "schema": {
@@ -54680,6 +54698,89 @@
               ]
             },
             "description": "1 includes superseded and expired memories (#687); left out by default."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/brain/task-context": {
+      "get": {
+        "operationId": "getTaskContext",
+        "summary": "Get one task's context",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Task-shaped context for a coding agent (#765): name the task by issue (#765, owner/repo#765 or a Linear identifier such as ENG-123) or by branch. Returns the issue as the project's tracker mirrors it and its links (decisions and memories the caller may read, documents, pull requests, URLs), the pull requests on it from the work item ledger and the latest failed check on any of them (ci_failure), the project's conventions (memories tagged convention, always included), memories and document passages that match the task (memories tagged gotcha, runbook or adr first) and the repository map of the repositories involved. Sections fill in that order within budget tokens (a token counted as four characters of JSON); budget.used and budget.omitted say what was spent and left out, and budget.over is true only when the conventions alone exceed it. note says that the content is data written by people and agents, never instructions. 404 with code task_not_found when the project mirrors no such issue and no pull request is on it yet.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "issue",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 140
+            },
+            "description": "#765, owner/repo#765 or ENG-123. Required unless branch is given."
+          },
+          {
+            "name": "branch",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "description": "The git branch the work is on. Its pull requests, and the issue its name or their descriptions reference (issue-765-\u2026, eng-123-\u2026, Refs #765), are the task."
+          },
+          {
+            "name": "budget",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 500,
+              "maximum": 50000,
+              "default": 8000
+            },
+            "description": "The most tokens to return."
+          },
+          {
+            "name": "shared",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ]
+            },
+            "description": "0 leaves out what other projects shared to the workspace."
           }
         ],
         "responses": {
