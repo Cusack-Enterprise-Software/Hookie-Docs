@@ -114,6 +114,7 @@
             "pages": [
               "connected-agents",
               "claude-code-plugin",
+              "other-agent-tools",
               "agent-self-registration",
               "workos-agent-auth"
             ]

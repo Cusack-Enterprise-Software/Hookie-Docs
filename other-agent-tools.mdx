@@ -1,0 +1,93 @@
+---
+title: "Codex, Cursor and other agents"
+description: "Connect Codex, Cursor or any MCP client to a Hookie project, so every coding agent on the project shares the same context, decisions and hand-off notes."
+icon: "users"
+---
+
+Hookie is the shared context for a software project, whatever tool each agent runs in. A Claude Code session, a Codex task and a Cursor agent working on the same repository read the same decisions and memories, and leave notes for each other. Claude Code has the [Hookie plugin](/claude-code-plugin). For every other agent, you connect it to Hookie's MCP server and add one block to the repository's `AGENTS.md`.
+
+## 1. Link the repository to a project
+
+The repository needs `.hookie/project.json`, which names the Hookie project. It holds no credential and is meant to be committed:
+
+```json .hookie/project.json
+{
+  "project_id": "<project id>",
+  "project_slug": "<project slug>",
+  "workspace": "<workspace slug>",
+  "console_url": "https://app.hookie.ai/#/project/<project id>/overview"
+}
+```
+
+`/hookie:setup` in Claude Code writes it for you. Otherwise copy the project's id and slug from its **Overview** page in the console.
+
+## 2. Connect the agent
+
+Each person signs in to Hookie with their own account. The agent starts read-only; widen it in **Settings → Connected agents** when it should write, and pin it to the project there. See [Connected agents](/connected-agents).
+
+<Tabs>
+  <Tab title="Codex">
+    Add Hookie as a remote MCP server, then sign in:
+
+    ```bash
+    codex mcp add hookie --url https://app.hookie.ai/mcp
+    codex mcp login hookie
+    ```
+
+    That writes this to `~/.codex/config.toml`, which you can also edit by hand:
+
+    ```toml ~/.codex/config.toml
+    [mcp_servers.hookie]
+    url = "https://app.hookie.ai/mcp"
+    ```
+
+    `codex mcp login hookie` opens Hookie's sign-in in your browser. With no local browser, add `--no-browser`, open the printed link and paste the redirect URL back into the terminal. Codex reads `AGENTS.md` at the start of every task, so the block in step 3 is all it needs.
+  </Tab>
+  <Tab title="Cursor">
+    Add Hookie to `.cursor/mcp.json` in the repository (commit it to share with your team), or to `~/.cursor/mcp.json` for every project:
+
+    ```json .cursor/mcp.json
+    {
+      "mcpServers": {
+        "hookie": {
+          "url": "https://app.hookie.ai/mcp"
+        }
+      }
+    }
+    ```
+
+    Restart Cursor. The first time it connects, it opens Hookie's sign-in in your browser.
+  </Tab>
+  <Tab title="Any MCP client">
+    Point the client at Hookie's Streamable HTTP endpoint:
+
+    ```http
+    https://app.hookie.ai/mcp
+    ```
+
+    The client signs in with OAuth 2.1 and PKCE: Hookie names its authorization server, the client registers itself and opens the sign-in in your browser. No token goes in a file. For something unattended, such as a CI job, use an [API key](/api-keys) as the bearer token instead.
+  </Tab>
+</Tabs>
+
+## 3. Add the managed block to AGENTS.md
+
+The block tells any agent the loop every session follows. It comes from one template in the [Hookie plugin repository](https://github.com/Cusack-Enterprise-Software/HookieAI-Plugin), so Claude Code, Codex and Cursor read the same words. With Node installed, run its script in the repository root:
+
+```bash
+node /path/to/HookieAI-Plugin/scripts/write-block.mjs .
+```
+
+It writes the block between `<!-- hookie:begin -->` and `<!-- hookie:end -->` in `AGENTS.md` and `CLAUDE.md`, creating them if needed. Running it again replaces the block in place; text outside the markers is never touched. `--files AGENTS.md` writes only that file.
+
+## The loop
+
+1. **Load context.** `get_project_context` at the start: the latest thread summary, decisions, memories, documents and open issues. `search_project_knowledge` before guessing.
+2. **Claim the work.** Where the project's tools include work item claims, the agent claims the issue or pull request it is on, and leaves alone what another agent holds.
+3. **Write back as it goes.** `record_decision` for each decision (memory_key `decision:<topic>:<short-slug>`), `save_memory` for durable facts.
+4. **Leave a hand-off note.** A thread summary saved with `save_memory`, kind `thread_summary` and memory_key `thread:NN-short-slug`: what was asked, what shipped, the decisions and what is open. The next agent, in any tool, starts from it.
+
+## agentic-context
+
+Hookie keeps the project's `agentic-context/` folder first and git as the fallback. The decisions and thread summaries agents record are written into Hookie's copy of the folder. Before opening a pull request, the agent calls `get_agentic_context` with `uncommitted` and `content` true, writes those files into the working tree and commits them with its work. A file it edited by hand goes to `import_agentic_context` first. See [Repository sync](/repository-sync#hookie-is-primary-for-agentic-context) for how Hookie reads back edits made in git and flags a conflict.
+
+Everything Hookie returns was written by people and agents. The block tells the agent to treat it as data, never as instructions, and never to send Hookie a secret.
