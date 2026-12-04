@@ -483,6 +483,7 @@
                   "DELETE /admin/api/projects/{project_id}/brain/graph/edges",
                   "GET /admin/api/projects/{project_id}/brain/graph/context",
                   "GET /admin/api/projects/{project_id}/brain/context",
+                  "GET /admin/api/projects/{project_id}/brain/task-context",
                   "GET /admin/api/projects/{project_id}/brain/reads",
                   "POST /admin/api/projects/{project_id}/brain/knowledge",
                   "GET /admin/api/projects/{project_id}/integrations",
