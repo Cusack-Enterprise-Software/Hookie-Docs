@@ -8117,7 +8117,8 @@
                             "type": "string",
                             "enum": [
                               "webhook",
-                              "ai_trigger"
+                              "ai_trigger",
+                              "form"
                             ]
                           },
                           "webhooks": {
@@ -8990,7 +8991,8 @@
                             "type": "string",
                             "enum": [
                               "webhook",
-                              "ai_trigger"
+                              "ai_trigger",
+                              "form"
                             ]
                           },
                           "ip_allowlist": {
@@ -9170,7 +9172,8 @@
                           "type": "string",
                           "enum": [
                             "webhook",
-                            "ai_trigger"
+                            "ai_trigger",
+                            "form"
                           ]
                         },
                         "ip_allowlist": {
@@ -9224,7 +9227,7 @@
             }
           },
           "400": {
-            "description": "name is required (1-80 chars), or type must be webhook or ai_trigger.",
+            "description": "name is required (1-80 chars), or type must be webhook, ai_trigger or form.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9289,7 +9292,8 @@
                     "type": "string",
                     "enum": [
                       "webhook",
-                      "ai_trigger"
+                      "ai_trigger",
+                      "form"
                     ],
                     "description": "A webhook project is seeded with one enabled webhook so it has a URL immediately."
                   }
@@ -9360,7 +9364,8 @@
                           "type": "string",
                           "enum": [
                             "webhook",
-                            "ai_trigger"
+                            "ai_trigger",
+                            "form"
                           ]
                         },
                         "ip_allowlist": {
@@ -27898,6 +27903,256 @@
             "apiKey": []
           }
         ]
+      }
+    },
+    "/admin/api/projects/{project_id}/workflow-instances": {
+      "get": {
+        "operationId": "listProjectWorkflowRuns",
+        "summary": "List every workflow run in a project",
+        "tags": [
+          "Workflows"
+        ],
+        "responses": {
+          "200": {
+            "description": "Runs, newest first. `total` counts every run matching the filters. `context` is not included \u2014 use getWorkflowInstance.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "runs",
+                    "total",
+                    "counts"
+                  ],
+                  "properties": {
+                    "runs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "workflow_id": {
+                            "type": "string"
+                          },
+                          "workflow_name": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Null when the workflow has been deleted."
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "running",
+                              "waiting",
+                              "completed",
+                              "failed",
+                              "timed_out",
+                              "cancelled"
+                            ]
+                          },
+                          "current_step_index": {
+                            "type": "integer"
+                          },
+                          "correlation_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "last_error": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "created_at": {
+                            "type": "string"
+                          },
+                          "updated_at": {
+                            "type": "string"
+                          },
+                          "engine": {
+                            "type": "string",
+                            "enum": [
+                              "legacy",
+                              "cf"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "description": "Runs matching the filters, across all pages."
+                    },
+                    "limit": {
+                      "type": "integer"
+                    },
+                    "offset": {
+                      "type": "integer"
+                    },
+                    "counts": {
+                      "type": "object",
+                      "description": "Runs per state under every filter but `state`.",
+                      "additionalProperties": {
+                        "type": "integer"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "`Method not allowed` \u2014 this sub-path is GET-only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`Internal error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not permitted \u2014 the caller's email domain is not allowed, the role lacks this capability, or an agent bearer token carries no Hookie scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A bad `since`, `until` or `state`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "404": {
+            "description": "`Project not found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workflow_id",
+            "in": "query",
+            "required": false,
+            "description": "Only this workflow's runs.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "description": "One state, or several comma-separated. `failed` also matches `timed_out`. An unknown state \u2192 400.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "description": "Only instances created at or after this instant (ISO 8601). Unparseable \u2192 400.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "description": "Only instances created at or before this instant (ISO 8601). Unparseable \u2192 400.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1\u2013100 (default 50).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Rows to skip, newest first.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "description": "Every run in the project, whichever workflow it belongs to, newest first (#748). Each row carries its workflow's name, and `counts` gives the number of runs in each state under the same workflow and time filters (ignoring `state`), so a client can label state filters in one request."
       }
     },
     "/admin/api/projects/{project_id}/workflow-instances/{instance_id}": {
