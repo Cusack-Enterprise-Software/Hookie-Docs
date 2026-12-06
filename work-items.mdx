@@ -8,6 +8,10 @@ A [project](/projects) keeps a **work item** for every pull request in the repos
 
 **Hookie only listens.** Work items come from the events GitHub sends to the webhook Hookie already adds to each connected repository. Hookie never calls GitHub to build them and never writes to your repository.
 
+## The Work page
+
+A [Delivery project](/delivery-projects) has a **Work** page under **Agent context**: every work item with its issues, review, CI, deploy and open incidents, filtered to **In flight**, **Open**, **Merged**, **Closed** or **All**. Open one for its timeline of checks, deployments, incidents and the merge, the issues it references, and the decisions linked to it. A project of another type has the same data; open `#/project/<project id>/work` to see it.
+
 ## What GitHub sends
 
 The webhook Hookie adds to a connected repository listens to these events:

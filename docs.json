@@ -94,6 +94,7 @@
             "group": "Project context and brain",
             "icon": "brain",
             "pages": [
+              "delivery-projects",
               "project-context",
               "brain-reads",
               "brain-ingestion",
