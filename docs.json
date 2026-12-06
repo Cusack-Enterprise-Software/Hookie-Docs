@@ -548,7 +548,12 @@
                   "POST /admin/api/projects/{project_id}/memories/merge-proposals/{proposal_id}/dismiss",
                   "GET /admin/api/projects/{project_id}/workflow-templates",
                   "GET /admin/api/projects/{project_id}/workflow-templates/{template_id}",
-                  "POST /admin/api/projects/{project_id}/workflow-templates/{template_id}"
+                  "POST /admin/api/projects/{project_id}/workflow-templates/{template_id}",
+                  "GET /admin/api/projects/{project_id}/agentic-context",
+                  "GET /admin/api/projects/{project_id}/agentic-context/file",
+                  "PUT /admin/api/projects/{project_id}/agentic-context/file",
+                  "POST /admin/api/projects/{project_id}/agentic-context/import",
+                  "POST /admin/api/projects/{project_id}/agentic-context/resolve"
                 ]
               },
               {
