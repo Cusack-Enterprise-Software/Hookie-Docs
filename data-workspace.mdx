@@ -117,7 +117,7 @@ the view sorts it. It takes:
 | Parameter | Meaning |
 | --- | --- |
 | `view` | A saved view's id: its filters, and its sort if it has one. |
-| `search` | Text to find in a record's values. |
+| `search` | Words to find in a record's values. Each word must start a word in the record (`acme sup` finds "Acme Supply"), case and accents ignored. |
 | `limit` | Records per page, 1 to 100 (50 by default). |
 | `offset` | Records to skip, up to 1,000,000. |
 | `after` | The `next` value of the previous page. The page continues from that page's last record instead of skipping `offset` records, so a deep page is as fast as the first. |
@@ -130,6 +130,13 @@ with a sorted view, or together with `offset`, is refused with `400`, and so is
 a cursor that cannot be read. Sorted views page by `offset`, with `total`
 telling you when to stop. The exact count reads every matching record, which
 is why you can turn it off.
+
+Search reads a keyword index of every record and graph node, so it answers
+quickly on a large workspace whether or not anything matches. The Grid tab's
+search works the same way on node names. A workspace created before December
+2026 builds its index in the background after the upgrade; until it finishes,
+search matches any part of the text, as it used to, and can be slow on a large
+workspace.
 
 `query_workspace_table` takes the same choices as `view_id`, `search`, `limit`,
 `offset`, `after` and `total`.
