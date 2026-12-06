@@ -60479,6 +60479,452 @@
           }
         }
       }
+    },
+    "/admin/api/projects/{project_id}/agentic-context": {
+      "get": {
+        "operationId": "listAgenticContextFiles",
+        "summary": "List Hookie's agentic-context files",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Hookie is primary for a project's agentic-context/ and git is the fallback (#768). Hookie keeps its own copy of each Markdown file in that folder: decisions recorded in Hookie are written into DECISIONS.md, a thread_summary memory saved with memory_key thread:NN-slug into threads/NN-slug/summary.md with a row in README.md, and agents may write any file (PUT agentic-context/file). An agent fetches the files that are not committed yet and commits them in its own pull request; GitHub stays read-only. Edits made in git come back through repository sync and POST agentic-context/import. Lists files in path order, paged by after (the previous page's next); with content=1 each file carries its text (at most 100 a page). uncommitted=1 lists only the files git does not hold yet. Also answers total, uncommitted and conflicts. Private memories and proposals are never rendered. Readable by anyone who can see the project.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "content",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            },
+            "description": "Include each file's text."
+          },
+          {
+            "name": "uncommitted",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            },
+            "description": "Only files git does not hold yet."
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The previous page's next."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string",
+                            "description": "The path inside agentic-context/, such as threads/07-billing-retry/summary.md."
+                          },
+                          "repo_path": {
+                            "type": "string"
+                          },
+                          "sha256": {
+                            "type": "string",
+                            "description": "SHA-256 of Hookie's text: UTF-8, LF line endings, no byte-order mark, one final newline."
+                          },
+                          "base_sha256": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The text Hookie and git last agreed on; null until git has held this file."
+                          },
+                          "committed": {
+                            "type": "boolean",
+                            "description": "Git already holds Hookie's text."
+                          },
+                          "revision": {
+                            "type": "integer"
+                          },
+                          "origin": {
+                            "type": "string",
+                            "enum": [
+                              "hookie",
+                              "git"
+                            ]
+                          },
+                          "updated_at": {
+                            "type": "string"
+                          },
+                          "conflict": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "description": "A git edit that lost to a newer Hookie change, waiting for a person: kind edited or deleted, its sha256, source repo or agent, and when."
+                          },
+                          "content": {
+                            "type": "string",
+                            "description": "With content=1, or on the single-file read."
+                          }
+                        }
+                      }
+                    },
+                    "next": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "uncommitted": {
+                      "type": "integer"
+                    },
+                    "conflicts": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/agentic-context/file": {
+      "get": {
+        "operationId": "getAgenticContextFile",
+        "summary": "Read one agentic-context file",
+        "tags": [
+          "Projects"
+        ],
+        "description": "One file of Hookie's copy with its text, and when a git edit is waiting for review, that edit's text under conflict.content. 404 when Hookie holds no such file.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The path inside agentic-context/ (an agentic-context/ prefix is accepted)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      },
+      "put": {
+        "operationId": "writeAgenticContextFile",
+        "summary": "Write an agentic-context file in Hookie",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Writes one Markdown file of the project's agentic-context/ in Hookie. It reads as not committed until git holds the same text. expected_sha256 refuses the write with 409 when the file changed since it was read. A file that holds something credential-shaped is refused with 422; over 256 KB with 413; a project keeps at most 500 files. Project storage rules for agentic_context documents apply to agents. Needs write access to the project's context; connected agents may.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "path",
+                  "content"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  },
+                  "expected_sha256": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "The file changed since expected_sha256, or the file limit is reached"
+          },
+          "413": {
+            "description": "Larger than 256 KB"
+          },
+          "422": {
+            "description": "Looks like it holds a credential, or a storage rule refuses it"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/agentic-context/import": {
+      "post": {
+        "operationId": "importAgenticContext",
+        "summary": "Report agentic-context files as git holds them",
+        "tags": [
+          "Projects"
+        ],
+        "description": "An agent reports files from its working tree that differ from Hookie's copy (up to 100 files and deleted paths a call), as repository sync does for pushed commits. Each is compared with the text Hookie and git last agreed on: in_step (the same as Hookie's, now agreed), hookie_newer (git still holds the agreed text; Hookie changed since and its rendering waits to be committed), imported (Hookie had not changed it, so git's text becomes Hookie's), conflict (both changed: Hookie's text stays and the git edit is kept for a person to review), removed (deleted in git while Hookie had not changed it) or skipped with a reason (not a Markdown path inside agentic-context/, too large, or credential-shaped; such text is never stored). Needs write access to the project's context; connected agents may.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "files": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "path",
+                        "content"
+                      ],
+                      "properties": {
+                        "path": {
+                          "type": "string"
+                        },
+                        "content": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "deleted": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/agentic-context/resolve": {
+      "post": {
+        "operationId": "resolveAgenticContextConflict",
+        "summary": "Resolve an agentic-context conflict",
+        "tags": [
+          "Projects"
+        ],
+        "description": "A person settles a git edit that was flagged because Hookie changed the same file. keep hookie sets the git edit aside (git still holding it then reads as waiting for Hookie's rendering, not a new conflict); keep git makes the git text Hookie's (or removes the file, for a deletion). Refused to connected agents (agent_not_permitted). Audited. Needs write access to the project's context.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "path",
+                  "keep"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "keep": {
+                    "type": "string",
+                    "enum": [
+                      "hookie",
+                      "git"
+                    ]
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "description": "Hookie's text hash you reviewed. When sent and it no longer matches, the call answers 409."
+                  },
+                  "conflict_sha256": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The git edit's hash you reviewed (null for a deletion). When sent and it no longer matches, the call answers 409."
+                  },
+                  "conflict_kind": {
+                    "type": "string",
+                    "enum": [
+                      "edited",
+                      "deleted"
+                    ],
+                    "description": "The kind of conflict you reviewed. When sent and it no longer matches, the call answers 409."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
     }
   },
   "webhooks": {
