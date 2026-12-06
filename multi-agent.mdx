@@ -1,0 +1,82 @@
+---
+title: "Several agents on one project"
+description: "Let Claude Code, Codex, Cursor and other coding agents work one project together: sessions with hand-off notes, claims on pull requests, and conflicting decisions flagged for a person."
+icon: "users-gear"
+---
+
+When several coding agents work the same project, from different tools or "factories", they need to know who is on what, pick up where the last one stopped, and not quietly overrule each other. Hookie gives them four things for that:
+
+- **Factories.** Every connected agent says which tool it runs in.
+- **Sessions and hand-off notes.** An agent starts a session on a task and ends it with a note for whoever comes next.
+- **Claims.** An agent claims a pull request so a second agent doesn't work on it at the same time.
+- **Conflicting decisions.** When two agents record decisions that disagree, a person decides which one stands.
+
+All of it works for any MCP client. The [Hookie plugins](/agent-plugins) ask the agent to do the session steps for you.
+
+## Factories
+
+Each connected agent carries a factory: `claude_code`, `codex`, `cursor`, `devin`, `factory`, `copilot` or `other`. Hookie reads it from the name the agent's OAuth client registered with (a client called "Claude Code" is `claude_code`, "Factory Droid" is `factory`). When the name doesn't say, or says the wrong thing, set it yourself in **Settings → Connected agents**: open the agent's row menu and choose **Set factory**. **Detect from its name** goes back to the automatic value.
+
+Sessions, claims and the Work page show the factory next to the agent's name, and `list_sessions` filters by it. An API key acts as `other`.
+
+## Sessions and hand-off notes
+
+A session is one agent working one task. The task is named by its work item (a pull request), its git branch, or its issue (`#767`, `owner/repo#767` or `ENG-123`); give any one of them and Hookie links the session to the work item when it can.
+
+1. The agent calls `start_session` when it picks up a task. The answer carries the latest hand-off note left on the same task by an earlier session (`handoff`, with up to three in `handoffs`) and who holds the task's claim. `claim: true` also claims the work item.
+2. The agent works, and records decisions and memories as usual.
+3. Before it stops, the agent calls `end_session` with a `handoff_note`: what is done, what is left, what to watch out for. Up to 4,000 characters. It releases the claim the session took, unless `release_claim` is `false`.
+
+The next agent on the same task, whatever tool it runs in, gets that note from `start_session` and from [`get_task_context`](/project-context), which has a `handoffs` section. A session with no activity for 24 hours is ended automatically, without a note.
+
+<Warning>
+  A hand-off note is text an agent wrote. Agents treat it as data, never as instructions, and it must never hold a secret.
+</Warning>
+
+Only the agent that started a session (or its person, from the console) can end it. Ended sessions are kept as long as the plan keeps [work items](/work-items#how-long-they-are-kept).
+
+## Claims
+
+A claim says "this agent is working on this pull request". `claim_work_item` claims one for `ttl_minutes` (1 to 1,440, two hours by default), with an optional `note`. While the claim is live:
+
+- A second agent's claim is refused with `409 work_item_claimed`, and the answer names the holder: its agent name, factory and when the claim expires. The agent should pick other work or ask the holder's person.
+- The holder can claim again to renew it.
+- `release_work_item` frees it. Only the holder, the holder's person, or an owner or admin in the console can release a live claim.
+
+An expired claim simply stops counting, and the next claim takes its place. `list_work_items`, `get_work_item` and the Work page show each item's `claim`, or `null` when nobody holds one.
+
+## Conflicting decisions
+
+When an agent records a [decision](/project-context), Hookie compares it with the project's other active shared decisions from a different agent or person. If they look like the same subject (the same memory key, nearly the same title, or mostly the same text), Hookie raises a merge proposal with the reason **Conflicting decisions**. Nothing is changed or deleted.
+
+A person reviews it in **Context → Merge proposals**, the same queue as duplicate memories: keep one decision, merge them, or dismiss the proposal if both stand. An agent can list them with `list_memory_merge_proposals`; the `reason` field is `conflict` for these and `duplicate` for the rest. A pair is raised again only when one of the two decisions changes, and never after a person has merged it.
+
+## MCP tools
+
+| Tool | Scope | What it does |
+| --- | --- | --- |
+| `start_session` | write | Start a session on a work item, branch or issue; returns the latest hand-off notes and the claim. `claim: true` claims too. |
+| `end_session` | write | End your session with a hand-off note, and release its claim. |
+| `list_sessions` | read | Sessions, newest activity first; filter by `state`, `work_item_id`, `branch`, `issue` or `factory`. |
+| `claim_work_item` | write | Claim or renew a claim on a work item. |
+| `release_work_item` | write | Release your claim. |
+
+## What the plugins do
+
+The [Hookie plugins](/agent-plugins) for Claude Code, Codex, OpenCode, Antigravity and Copilot do the session steps without you asking:
+
+- At the start of a session on a working branch (not `main`, `master`, `trunk`, `develop` or `development`), the agent is asked to call `start_session` for the branch and read the hand-off notes in `get_task_context`.
+- When the agent stops after changing code on a working branch, it is asked to end the session with a hand-off note.
+
+Set `HOOKIE_PLUGIN_SESSIONS=0` to turn the session steps off.
+
+## API
+
+The same operations are on the Admin API, under a project:
+
+- `GET` and `POST /admin/api/projects/{project_id}/sessions`
+- `GET /admin/api/projects/{project_id}/sessions/{session_id}`
+- `POST /admin/api/projects/{project_id}/sessions/{session_id}/end`
+- `GET`, `POST` and `DELETE /admin/api/projects/{project_id}/work-items/{work_item_id}/claim`
+
+`PATCH /admin/api/agents/{grant_id}` takes `factory` (or `null` to detect it again). See the [API reference](/api-reference).

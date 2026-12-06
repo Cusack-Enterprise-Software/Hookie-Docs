@@ -33288,6 +33288,22 @@
                         "null"
                       ],
                       "description": "The workspace this connection is bound to. Console workspace switching does not change it; removed membership fails closed."
+                    },
+                    "factory": {
+                      "type": "string",
+                      "enum": [
+                        "claude_code",
+                        "codex",
+                        "cursor",
+                        "devin",
+                        "factory",
+                        "copilot",
+                        "other"
+                      ],
+                      "description": "The agent's factory (#767): set by its person, else detected from its name."
+                    },
+                    "factory_detected": {
+                      "type": "boolean"
                     }
                   }
                 }
@@ -33390,6 +33406,23 @@
                   "tenant_id": {
                     "type": "string",
                     "description": "An active workspace the caller belongs to; closing workspaces cannot be selected."
+                  },
+                  "factory": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "claude_code",
+                      "codex",
+                      "cursor",
+                      "devin",
+                      "factory",
+                      "copilot",
+                      "other",
+                      null
+                    ],
+                    "description": "Which factory the agent belongs to (#767); null goes back to detecting it from the agent's name. Sent alone, only the factory changes."
                   }
                 },
                 "example": {
@@ -33404,7 +33437,7 @@
             "session": []
           }
         ],
-        "description": "Set the grant to one rung of the ladder read < write < manage. Send `level` (what the console sends), or `scopes` \u2014 a list is read by its HIGHEST scope and stored as the ladder up to it, so `[\"hookie:manage\"]` stores all three. An empty `scopes` list leaves the agent connected with no access; to cut it off, revoke it. Send tenant_id to explicitly select an active workspace you belong to. A target-only change preserves scopes. Existing connections retain their historical target; new connections bind to the active workspace on first use. Only the human can change a target."
+        "description": "Set the grant to one rung of the ladder read < write < manage. Send `level` (what the console sends), or `scopes` \u2014 a list is read by its HIGHEST scope and stored as the ladder up to it, so `[\"hookie:manage\"]` stores all three. An empty `scopes` list leaves the agent connected with no access; to cut it off, revoke it. Send tenant_id to explicitly select an active workspace you belong to. A target-only change preserves scopes. Existing connections retain their historical target; new connections bind to the active workspace on first use. Only the human can change a target. Send `factory` to set which factory the agent belongs to (#767)."
       },
       "delete": {
         "operationId": "revokeConnectedAgent",
@@ -57649,7 +57682,7 @@
                   "secret": {
                     "type": "string",
                     "maxLength": 512,
-                    "description": "The provider's secret (cloudflare: the Secret you set; vercel: the secret Vercel shows; sentry: the internal integration's Client Secret). Refused for glitchtip. Leave it out when the provider only shows it once the URL is in: the endpoint then refuses every request until it is set with POST …/delivery-sources/{source_id}/secret."
+                    "description": "The provider's secret (cloudflare: the Secret you set; vercel: the secret Vercel shows; sentry: the internal integration's Client Secret). Refused for glitchtip. Leave it out when the provider only shows it once the URL is in: the endpoint then refuses every request until it is set with POST \u2026/delivery-sources/{source_id}/secret."
                   },
                   "repo_id": {
                     "type": "string",
@@ -60095,7 +60128,7 @@
                 "incident_after_deploy"
               ]
             },
-            "description": "The template's id, from GET …/workflow-templates."
+            "description": "The template's id, from GET \u2026/workflow-templates."
           }
         ],
         "responses": {
@@ -60126,7 +60159,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "Makes an ordinary workflow from the template's answers (#772), through the same validation as POST …/workflows, and answers what that answers plus `template`. Leave `agent_id` out and the template also makes a project AI agent with suggested instructions (returned as `ai_agent`). Needs the write role. Trackers stay read-only: no template writes to GitHub, Sentry or GlitchTip, and the rollback hook is called only after a person approves.",
+        "description": "Makes an ordinary workflow from the template's answers (#772), through the same validation as POST \u2026/workflows, and answers what that answers plus `template`. Leave `agent_id` out and the template also makes a project AI agent with suggested instructions (returned as `ai_agent`). Needs the write role. Trackers stay read-only: no template writes to GitHub, Sentry or GlitchTip, and the rollback hook is called only after a person approves.",
         "parameters": [
           {
             "name": "project_id",
@@ -60148,7 +60181,7 @@
                 "incident_after_deploy"
               ]
             },
-            "description": "The template's id, from GET …/workflow-templates."
+            "description": "The template's id, from GET \u2026/workflow-templates."
           }
         ],
         "requestBody": {
@@ -60903,6 +60936,494 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/sessions": {
+      "get": {
+        "operationId": "listAgentSessions",
+        "summary": "List agents' working sessions",
+        "tags": [
+          "Projects"
+        ],
+        "description": "A project's working sessions (#767), newest activity first: which agent and factory worked on which work item, branch or issue, whether it is active or ended, and its hand-off note. A session idle for 24 hours is ended automatically. Ended sessions are kept for the plan's work item retention.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "ended",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "work_item_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "branch",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "issue",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "factory",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "claude_code",
+                "codex",
+                "cursor",
+                "devin",
+                "factory",
+                "copilot",
+                "other"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      },
+      "post": {
+        "operationId": "startAgentSession",
+        "summary": "Start a working session",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Start a working session on one task (#767): a work item, a git branch (its latest pull request becomes the work item) or an issue (#767, owner/repo#767 or ENG-123, stored as the ledger names it). Returns the session, the latest hand-off note left on the same task (`handoff`, up to 3 in `handoffs`) and the work item's claim. `claim: true` also claims the work item for `ttl_minutes` (default 120); if someone else holds it the session is not started and 409 work_item_claimed is returned. Needs a role that may write project context.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "work_item_id": {
+                    "type": "string"
+                  },
+                  "branch": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "issue": {
+                    "type": "string",
+                    "maxLength": 140
+                  },
+                  "claim": {
+                    "type": "boolean"
+                  },
+                  "ttl_minutes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1440
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "`work_item_claimed`: another agent or person holds a live claim on the work item; `claim` names its agent_name, factory and expires_at."
+          },
+          "201": {
+            "description": "Session started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/sessions/{session_id}": {
+      "get": {
+        "operationId": "getAgentSession",
+        "summary": "Get one working session",
+        "tags": [
+          "Projects"
+        ],
+        "description": "One working session (#767) with its hand-off note.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The session's id, from POST or GET /admin/api/projects/{project_id}/sessions."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/sessions/{session_id}/end": {
+      "post": {
+        "operationId": "endAgentSession",
+        "summary": "End a working session with a hand-off note",
+        "tags": [
+          "Projects"
+        ],
+        "description": "End a working session (#767) with a hand-off note (at most 4,000 characters) for whoever picks the task up next: start_session and get_task_context on the same task return it. Releases the claim the session took unless `release_claim` is false. Only the agent that started it, or its person in the console.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The session's id, from POST or GET /admin/api/projects/{project_id}/sessions."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "handoff_note": {
+                    "type": "string",
+                    "maxLength": 4000
+                  },
+                  "release_claim": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/work-items/{work_item_id}/claim": {
+      "get": {
+        "operationId": "getWorkItemClaim",
+        "summary": "Get a work item's claim",
+        "tags": [
+          "Projects"
+        ],
+        "description": "The live claim on a work item (#767), or null.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "work_item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The work item's id, from GET /admin/api/projects/{project_id}/work-items."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      },
+      "post": {
+        "operationId": "claimWorkItem",
+        "summary": "Claim a work item",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Claim a work item (#767) so no other agent works on it at the same time, for `ttl_minutes` (1 to 1440, default 120). Claiming again renews the caller's own claim (same person and agent). A live claim by anyone else is refused with 409 work_item_claimed and the claim. An expired claim counts as none.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "work_item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The work item's id, from GET /admin/api/projects/{project_id}/work-items."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ttl_minutes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1440
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "session_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "`work_item_claimed`: another agent or person holds a live claim on the work item; `claim` names its agent_name, factory and expires_at."
+          }
+        }
+      },
+      "delete": {
+        "operationId": "releaseWorkItemClaim",
+        "summary": "Release a work item's claim",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Release the claim on a work item (#767). Only its holder, the holder's person, or an owner or admin in the console can release a live claim (403 not_claim_holder otherwise). Returns `released`.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "work_item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The work item's id, from GET /admin/api/projects/{project_id}/work-items."
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful operation",
