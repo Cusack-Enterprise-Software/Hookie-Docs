@@ -17,7 +17,7 @@ Each source is an [endpoint](/endpoints-and-keys) that checks the provider's pro
 
 ## How events are linked
 
-- **A deploy** shows on the pull request whose head or merge commit it shipped, exactly like a GitHub deployment. The deploy's environment is named after its provider, such as `vercel:production` or `cloudflare:production`. A newer event for the same commit and environment replaces an older one, so a late "started" cannot undo a "succeeded".
+- **A deploy** shows on the pull request whose head or merge commit it shipped, exactly like a GitHub deployment. The deploy's environment is named after its provider, such as `vercel:production` or `cloudflare:production`. A newer event for the same commit and environment replaces an older one, so a late "started" cannot undo a "succeeded". Hookie also keeps the time of every successful deploy, so redeploying a commit never hides the earlier deploy from an incident that happened between the two.
 - **An incident** is linked to a commit. When the error names a release that is a commit sha (a short sha is completed from the commits Hookie has seen), that commit is used. Otherwise Hookie uses the repository's most recent successful deploy before the error was first seen. An error that came before any deploy stays unlinked, and still shows in the project's incident list.
 
 A pull request lists the incidents on its commits and counts the open ones. Agents see them with `get_work_item` and `list_incidents` over [MCP](/connected-agents). When Sentry resolves an issue, Hookie marks it resolved.

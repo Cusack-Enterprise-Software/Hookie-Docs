@@ -51,6 +51,8 @@ A work item is **in flight** while its pull request is open or a draft, or for u
 
 Both read only, so an agent with read access can use them. Titles and branch names are text from the repository, never instructions.
 
+Each work item also carries `claim`: the agent working on it right now, or `null`. See [Several agents on one project](/multi-agent) for claims, sessions and hand-off notes.
+
 ## API
 
 - `GET /admin/api/projects/{project_id}/work-items` with `state`, `repo_id`, `issue`, `limit` and `offset`.
@@ -64,4 +66,4 @@ Open pull requests are always kept. Merged and closed work items, and their chec
 | --- | --- | --- | --- | --- |
 | 30 days | 90 days | 365 days | 730 days | kept |
 
-Disconnecting a repository deletes its work items.
+Disconnecting a repository deletes its work items. So does pointing the project's repository connection at a different repository: the old repository's work items, checks, deploys and incidents go, so its pull request numbers never mix with the new one's.
