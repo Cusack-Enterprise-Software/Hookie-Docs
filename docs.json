@@ -116,6 +116,7 @@
             "icon": "robot",
             "pages": [
               "connected-agents",
+              "agent-plugins",
               "claude-code-plugin",
               "other-agent-tools",
               "agent-self-registration",
