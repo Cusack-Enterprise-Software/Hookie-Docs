@@ -120,6 +120,7 @@
               "agent-plugins",
               "claude-code-plugin",
               "other-agent-tools",
+              "multi-agent",
               "agent-self-registration",
               "workos-agent-auth"
             ]
@@ -554,7 +555,14 @@
                   "GET /admin/api/projects/{project_id}/agentic-context/file",
                   "PUT /admin/api/projects/{project_id}/agentic-context/file",
                   "POST /admin/api/projects/{project_id}/agentic-context/import",
-                  "POST /admin/api/projects/{project_id}/agentic-context/resolve"
+                  "POST /admin/api/projects/{project_id}/agentic-context/resolve",
+                  "GET /admin/api/projects/{project_id}/sessions",
+                  "POST /admin/api/projects/{project_id}/sessions",
+                  "GET /admin/api/projects/{project_id}/sessions/{session_id}",
+                  "POST /admin/api/projects/{project_id}/sessions/{session_id}/end",
+                  "GET /admin/api/projects/{project_id}/work-items/{work_item_id}/claim",
+                  "POST /admin/api/projects/{project_id}/work-items/{work_item_id}/claim",
+                  "DELETE /admin/api/projects/{project_id}/work-items/{work_item_id}/claim"
                 ]
               },
               {
