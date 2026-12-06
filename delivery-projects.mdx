@@ -1,0 +1,90 @@
+---
+title: "Delivery projects, end to end"
+description: "Set up a Delivery project for the coding agents working on your software: connect repositories, an issue tracker and agents, then follow the work on the Work page."
+icon: "code-pull-request"
+---
+
+A **Delivery project** is the shared context for software that coding agents and people build together. Every agent, in Claude Code, Codex, Cursor or any other MCP client, reads the same decisions, conventions and work in flight, and the team sees every pull request with its review, CI, deploys and incidents in one place. Delivery projects are on every plan.
+
+This guide goes from a new project to an agent session that starts knowing the work. Each step links to the page that covers it in full.
+
+<Note>
+Hookie only reads from GitHub and your issue tracker. It never writes to your repository or tracker, except the webhooks it adds to hear about changes, and every integration uses your own token or key.
+</Note>
+
+## 1. Create the project
+
+Open **Projects**, choose **Create a project**, and under **Start with** pick **Delivery**. Owners and admins create projects.
+
+A Delivery project starts with settings suited to coding agents, all of which you can change later under **Sources › Capture & storage**:
+
+- [Memory capture](/ai-memory) is set to **review**: what agents propose to remember waits for a person.
+- Decisions agents record wait for a person to approve them.
+- Light [storage rules](/storage-rules) for agents: each memory carries at least one tag, and each document says where it came from.
+
+The project opens on **Overview** with a checklist of the next three steps. Each step ticks itself once it is really connected, and the list goes away when all three are. See [Projects](/projects).
+
+## 2. Connect your repositories
+
+On **Sources › Repository**, choose **Connect a repository** and give it a GitHub fine-grained token with **Contents: read**, plus **Webhooks: read and write** if Hookie should add its webhook itself. A project connects up to 1 repository on Free, 2 on Starter, 5 on Pro and 20 on Team.
+
+A Delivery project mirrors `agentic-context/`, `docs/**/*.md`, `CLAUDE.md`, `AGENTS.md`, `docs/adr/` and every `README.md` into its brain, keeps a short [repository map](/repository-sync#repository-map) of the layout and build commands (never your source files), and keeps the project's `agentic-context/` in step with git: Hookie's copy comes first, and a clash goes to a person. See [Repository sync](/repository-sync).
+
+The same webhook reports pull requests, reviews, CI and deployments, which become [work items](/work-items).
+
+## 3. Connect your issue tracker
+
+On **Sources › Issue trackers**, connect **Linear** with a personal API key or **GitHub Issues** with a fine-grained token that has **Issues: read**. Hookie mirrors the issues, and a pull request that says `Refs #12`, `Fixes ENG-123` or sits on a branch like `issue-12-…` is linked to its issue. See [Issue trackers](/issue-trackers).
+
+## 4. Connect your coding agents
+
+Each person connects their own agent with their own Hookie account. A new agent starts read-only: widen it to write in **Settings → Connected agents** and pin it to the project there.
+
+- **Claude Code**: install the [Hookie plugin](/claude-code-plugin) and run `/hookie:setup`. It links the repository to the project and asks for the task's context when a session starts on a working branch.
+- **Codex, OpenCode, Antigravity, GitHub Copilot**: use their [Hookie plugin](/agent-plugins).
+- **Cursor and any other MCP client**: point it at `https://app.hookie.ai/mcp` and add Hookie's managed block to `AGENTS.md`. See [Codex, Cursor and other agents](/other-agent-tools).
+
+Once connected, the checklist on **Overview** is done.
+
+## 5. Add deploy and incident sources
+
+GitHub deployments arrive with the repository's webhook. To also see **Cloudflare Pages** or **Vercel** deploys, and to link **Sentry** or **GlitchTip** errors to the change they followed, add a source for each with your own secret. See [Deploy and incident sources](/delivery-events).
+
+## 6. Follow the work on the Work page
+
+A Delivery project has a **Work** page under **Agent context** in the project's navigation. It lists every pull request on the connected repositories, newest change first:
+
+| Column | What it shows |
+| --- | --- |
+| **Pull request** | The title, which opens the work item, with `owner/repo#n` and its author. |
+| **Issues** | The issues it references. |
+| **State** | Draft, open, merged or closed. |
+| **Review** | Review pending, approved, changes requested or commented. |
+| **CI** | Running, passed or failed, across its check suites and workflow runs. |
+| **Deploy** | The latest deployment of its commit and the environment. |
+| **Incidents** | How many incidents linked to its commits are still open. |
+| **Updated** | When anything about it last changed. |
+
+The filter above the table shows **In flight** by default: pull requests that are open or a draft, or merged in the last week and not yet deployed. That is the same list agents receive as `work_in_flight`. **Open**, **Merged**, **Closed** and **All** show the rest.
+
+Open a work item for its page:
+
+- **Timeline**: the pull request opening, every check and deployment on its head and merge commits, linked incidents and the merge or close, newest first. Each links to where it happened.
+- **Issues**: the issues it references, with their title and state when the project mirrors them.
+- **Linked decisions**: decisions and memories linked to its issues, and the memories captured from its description and reviews when it merged. Only what you can read is shown.
+
+Agents read the same data with `list_work_items` and `get_work_item`. See [Work items](/work-items).
+
+## 7. Let agents work from the task
+
+An agent that knows its issue or branch calls `get_task_context` and gets, in one call, the issue and what is linked to it, its pull requests, the latest failed check, the project's conventions and the memories and documents that match, within a token budget. Tag memories `convention`, `gotcha`, `runbook` or `adr` so the right ones come first. See [Task context](/project-context#task-context).
+
+As agents work they record decisions with `record_decision` and leave a hand-off note as a thread summary, so the next agent in any tool starts from it. When a pull request merges, its description and review comments are read and proposed as memories, following the project's capture setting.
+
+## 8. Keep a person in the loop
+
+Workflows can pause for a person's approval, and two templates are made for Delivery projects: **CI red on an agent branch** sends a diagnosis back to the coding agent once someone approves, and **Incident after a deploy** builds a context pack and calls your rollback hook only after approval. A connected agent or API key can never approve. See [Delivery workflow templates](/delivery-workflow-templates).
+
+## How long work is kept
+
+Open pull requests are always kept. Merged and closed work items are deleted once they have not changed for 30 days on Free, 90 on Starter, 365 on Pro and 730 on Team. See [Work items](/work-items#how-long-they-are-kept).
