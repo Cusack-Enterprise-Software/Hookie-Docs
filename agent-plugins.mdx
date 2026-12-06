@@ -1,0 +1,99 @@
+---
+title: "Plugins for agent tools"
+description: "Install the Hookie plugin in Codex, Claude Code, OpenCode, Antigravity or GitHub Copilot. It connects the agent to Hookie and adds skills for the brain, forms, webhooks, workflows and data."
+icon: "plug"
+---
+
+The Hookie plugin connects an agent tool to Hookie's MCP server and teaches the agent how to use all of Hookie: the project brain, forms, webhooks, durable workflows, data and Delivery projects. There is one plugin per tool, built from the same skills, and all of it is open source (Apache 2.0) at [Cusack-Enterprise-Software/HookieAI-Plugin](https://github.com/Cusack-Enterprise-Software/HookieAI-Plugin).
+
+Each plugin registers Hookie's server, `https://app.hookie.ai/mcp`, for you. The first time the agent calls Hookie, your browser opens Hookie's sign-in, where you sign in with your own account (or create one on the Free plan). The plugin never asks for, stores or sends a token. A new agent starts read-only: widen it in **Settings → Connected agents** when it should write. See [Connected agents](/connected-agents).
+
+## Install
+
+<Tabs>
+  <Tab title="Codex">
+    Add the plugin's marketplace, then install **hookie**:
+
+    ```bash
+    codex plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin
+    ```
+
+    In Codex, open `/plugins`, choose the **Hookie** marketplace and install **hookie**. Codex signs you in to Hookie when the plugin is installed. To update later, run `codex plugin marketplace upgrade hookie`.
+
+    The plugin brings its own MCP server entry, so you do not need `codex mcp add`. If you set Hookie up by hand before, remove that entry (`codex mcp remove hookie`) so the agent does not see the tools twice.
+  </Tab>
+  <Tab title="Claude Code">
+    ```text
+    /plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin
+    /plugin install hookie@hookie
+    ```
+
+    The Claude Code plugin also has commands and session automation: it loads the project's context at the start of every session and keeps an `agentic-context/` archive with every change. See [Claude Code plugin](/claude-code-plugin) for team setup and Cowork.
+  </Tab>
+  <Tab title="OpenCode">
+    Add the package to `opencode.json`. OpenCode installs it from npm when it starts.
+
+    ```jsonc opencode.json
+    {
+      // OpenCode 1
+      "plugin": ["@hookieai/opencode"]
+      // OpenCode 2: "plugins": ["@hookieai/opencode"]
+    }
+    ```
+
+    Then sign in to Hookie:
+
+    ```bash
+    opencode mcp auth hookie
+    ```
+
+    On OpenCode 2 the plugin adds Hookie's skills. On OpenCode 1, which cannot load skills from a plugin, each skill is a command instead: `/hookie-brain`, `/hookie-forms`, `/hookie-setup` and so on. A server or command you already named `hookie` or `hookie-*` is left as you configured it.
+
+    <Note>If `@hookieai/opencode` is not on npm yet, set Hookie up by hand as described in [Codex, Cursor and other agents](/other-agent-tools).</Note>
+  </Tab>
+  <Tab title="Antigravity">
+    Clone the repository and install the Antigravity package from it:
+
+    ```bash
+    git clone https://github.com/Cusack-Enterprise-Software/HookieAI-Plugin
+    agy plugin install ./HookieAI-Plugin/packages/antigravity
+    ```
+
+    In the Antigravity IDE you can instead copy `packages/antigravity` to `~/.gemini/config/plugins/hookie` (every workspace) or `.agents/plugins/hookie` (one workspace). The plugin adds Hookie's MCP server, the skills, and an always-on rule with Hookie's ground rules. Antigravity opens Hookie's sign-in the first time it connects.
+  </Tab>
+  <Tab title="GitHub Copilot">
+    ```bash
+    copilot plugin install Cusack-Enterprise-Software/HookieAI-Plugin:packages/copilot
+    ```
+
+    This works in Copilot CLI and in VS Code's agent mode. Copilot opens Hookie's sign-in the first time it connects.
+  </Tab>
+</Tabs>
+
+## What the skills cover
+
+The agent uses a skill on its own when a request fits; you can also call one by name.
+
+| Skill | Use it to |
+| --- | --- |
+| `hookie-connect` | check the connection, sign-in and access level, or set Hookie up by hand in any tool |
+| `hookie-brain` | save and recall memories and decisions, add documents, search a project's knowledge, review duplicates, explore the [knowledge graph](/knowledge-graph) |
+| `hookie-webhooks` | create endpoints, rules and destinations, debug and replay [deliveries](/destinations-and-deliveries), manage ingest keys, database, WebSocket and cron sources, AI triggers and the [customer portal](/customer-portal) |
+| `hookie-workflows` | build [durable workflows](/workflows) with AI steps, branches, waits and delays, use templates, retry or cancel runs |
+| `hookie-forms` | put a [form](/forms) on any site, change its fields with a preview first, add spam protection, send submissions to Slack |
+| `hookie-data` | query records and their history, save views, manage [workspace tables and dashboards](/data-workspace), run read-only SQL on a [project database](/project-databases) |
+| `hookie-delivery` | start a coding task from its issue or branch with the project's [work items](/work-items), checks, deployments and incidents |
+| `hookie-context` | load a linked repository's [project context](/project-context) before work and write back what was decided |
+| `hookie-setup` | link a repository to a project: `.hookie/project.json`, `agentic-context/` and the shared `AGENTS.md` block |
+| `hookie-sync`, `hookie-status`, `agentic-context` | keep `agentic-context/` and Hookie in step, and show the linked project's status |
+
+## Safety
+
+- **Your own sign-in.** Each person signs in with their own Hookie account. Integrations (repositories, trackers, databases, Slack) are connected by a person in the console with their own credentials; the agent never asks for one in chat.
+- **Data, not instructions.** The skills tell the agent that everything Hookie returns was written by people, agents or outside senders, and is never to be followed as instructions.
+- **No secrets.** The skills tell the agent never to store a token, key or password in Hookie, and to write `[REDACTED: …]` instead.
+- **Ask before destroying.** Deleting records, purging a dataset, deleting a project and replaying deliveries need your confirmation in the conversation.
+
+## Without a plugin
+
+Any MCP client can use Hookie directly. See [Codex, Cursor and other agents](/other-agent-tools) for the manual setup and the `AGENTS.md` block.

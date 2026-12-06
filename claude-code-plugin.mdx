@@ -70,9 +70,9 @@ Commit `.hookie/project.json`, `agentic-context/`, `CLAUDE.md`, `AGENTS.md` and 
 | --- | --- |
 | `/hookie:setup [project]` | Links the repository to a Hookie project and sets up the files above. |
 | `/hookie:status` | Shows the linked project, its latest thread summary and decisions, [repository sync](/repository-sync), connected [issue trackers](/issue-trackers) and memory proposals waiting for your review. |
-| `/hookie:sync` | Sends `agentic-context/` to the project's brain and records new decisions from `DECISIONS.md`. If the project mirrors the repository through [repository sync](/repository-sync), it runs that sync instead of uploading files. A changed file replaces its earlier version rather than adding a copy. |
+| `/hookie:sync` | Brings `agentic-context/` and Hookie into step. Hookie is primary for the folder and git is the fallback: files you edited by hand are sent to Hookie first, then Hookie's newer files (the decisions and thread summaries agents recorded in Hookie) are written into the working tree to commit with your work. A file Hookie and git both changed is left alone: Hookie keeps its text and you review the git edit in the console. See [Repository sync](/repository-sync#hookie-is-primary-for-agentic-context). |
 
-`/hookie:sync` never uploads a file that holds something that looks like a credential. It tells you which file, so you can replace the value with `[REDACTED: what it is]` first.
+`/hookie:sync` never sends a file that holds something that looks like a credential. It tells you which file, so you can replace the value with `[REDACTED: what it is]` first.
 
 ## Skills
 
@@ -89,10 +89,10 @@ Each hook can be turned off with an environment variable set to `0`, `false`, `o
 
 | Hook | What it does | Turn off |
 | --- | --- | --- |
-| **SessionStart** | In a linked repository, tells Claude which Hookie project this is and to call `get_project_context` before starting work. Prints nothing in other repositories. After a compaction that left a memory capture pending, also asks Claude to call `extract_memories`. | `HOOKIE_PLUGIN_SESSION_CONTEXT=0` |
+| **SessionStart** | In a linked repository, tells Claude which Hookie project this is and to call `get_project_context` before starting work. On a working branch (not `main`, `master`, `trunk` or `develop`), also asks it to call [`get_task_context`](/project-context#task-context) with that branch. Prints nothing in other repositories. After a compaction that left a memory capture pending, also asks Claude to call `extract_memories`. | `HOOKIE_PLUGIN_SESSION_CONTEXT=0`; the task part alone: `HOOKIE_PLUGIN_TASK_CONTEXT=0` |
 | **PreToolUse** (Write, Edit, MultiEdit, NotebookEdit) | For a file under `agentic-context/`, scans the new text for credentials: private keys, AWS access key ids, GitHub, Slack, Stripe, npm and Docker Hub tokens, webhook signing secrets, Google API keys, JSON Web Tokens, Hookie API keys and claim tokens, and `password: …` assignments. If it finds one, it refuses the write and tells Claude to use `[REDACTED: what it is]` instead. It names the kind of credential, never the value. Other files are not checked. | `HOOKIE_PLUGIN_SECRET_GUARD=0` |
 | **PreCompact** | In a linked repository, asks the compaction summary to keep this session's decisions and durable facts, and marks a memory capture as pending. | `HOOKIE_PLUGIN_CAPTURE=0` |
-| **Stop** | In a linked repository, at most once per session. If `git status` shows changes outside `agentic-context/` and `.hookie/`, but none inside `agentic-context/`, Claude is asked to update the archive and call `extract_memories` before finishing. Claude may decide the work is not worth archiving. Otherwise, if a capture is pending, Claude is asked only to call `extract_memories`. | `HOOKIE_PLUGIN_STOP_CHECK=0` |
+| **Stop** | In a linked repository, at most once per session. If `git status` shows changes outside `agentic-context/` and `.hookie/`, but none inside `agentic-context/`, Claude is asked to record the work in Hookie (a thread summary, which is also the hand-off note for the next agent, and its decisions), run the `/hookie:sync` steps so Hookie's files land in `agentic-context/`, and call `extract_memories` before finishing. Without the Hookie tools, Claude edits the folder directly. Claude may decide the work is not worth archiving. Otherwise, if a capture is pending, Claude is asked only to call `extract_memories`. | `HOOKIE_PLUGIN_STOP_CHECK=0` |
 
 The Stop check looks at the whole working tree, so changes made before the session count too.
 
@@ -121,7 +121,11 @@ Turn this off with `HOOKIE_PLUGIN_CAPTURE=0`.
 
 The optional GitHub Actions check fails a pull request when a thread folder has no well-formed `summary.md`, the README does not index a folder, or something looks like a credential.
 
-With [repository sync](/repository-sync), Hookie mirrors `agentic-context/` from the repository on every push. Files there appear on the project's **Brain** page under **Agentic context**.
+**Hookie is primary for the folder and git is the fallback.** Claude records thread summaries (memory key `thread:NN-short-slug`) and decisions in Hookie, which writes them into its copy of the folder; `/hookie:sync` writes that copy into the working tree to commit. With [repository sync](/repository-sync#hookie-is-primary-for-agentic-context), Hookie also reads every push back, imports an edit made in git, and flags one that conflicts with a newer Hookie change. The files appear on the project's **Brain** page under **Documents**.
+
+## Other agent tools
+
+The block `/hookie:setup` writes into `CLAUDE.md` and `AGENTS.md` comes from one template, so Codex, Cursor and any other MCP client on the project follow the same loop: load context, claim the work, write decisions and memories back, and leave a hand-off note. See [Codex, Cursor and other agents](/other-agent-tools).
 
 ## Privacy
 

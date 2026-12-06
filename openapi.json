@@ -274,9 +274,10 @@
               "shopify",
               "slack",
               "standard_webhooks",
-              "hmac"
+              "hmac",
+              "shared_secret"
             ],
-            "description": "none (default): no check. stripe: Stripe-Signature t=,v1= over `<t>.<body>`. github: X-Hub-Signature-256 sha256=<hex>. shopify: X-Shopify-Hmac-Sha256, base64. slack: X-Slack-Signature v0=<hex> over `v0:<X-Slack-Request-Timestamp>:<body>`. standard_webhooks: webhook-id / webhook-timestamp / webhook-signature (svix-* accepted too), secret whsec_<base64>. hmac: generic HMAC of the body in a configurable header."
+            "description": "none (default): no check. stripe: Stripe-Signature t=,v1= over `<t>.<body>`. github: X-Hub-Signature-256 sha256=<hex>. shopify: X-Shopify-Hmac-Sha256, base64. slack: X-Slack-Signature v0=<hex> over `v0:<X-Slack-Request-Timestamp>:<body>`. standard_webhooks: webhook-id / webhook-timestamp / webhook-signature (svix-* accepted too), secret whsec_<base64>. hmac: generic HMAC of the body in a configurable header. shared_secret (#770): the secret itself in a header (`header`, default cf-webhook-auth), as Cloudflare's notification webhooks send it; the body is not signed."
           },
           "secret": {
             "type": "string",
@@ -347,7 +348,8 @@
               "shopify",
               "slack",
               "standard_webhooks",
-              "hmac"
+              "hmac",
+              "shared_secret"
             ]
           },
           "header": {
@@ -3172,6 +3174,128 @@
           }
         },
         "description": "The two counts sum to the submitted row count. A successful batch commits atomically."
+      },
+      "WorkflowApproval": {
+        "type": "object",
+        "description": "A request for a person's decision made by an `approval` workflow step (#771). One per run, attempt and step. Who decided is read from the member list when the approval is shown; it is a person, never a connected agent or an API key.",
+        "required": [
+          "id",
+          "instance_id",
+          "workflow_id",
+          "run_attempt",
+          "step_index",
+          "step_path",
+          "title",
+          "message",
+          "approver_role",
+          "status",
+          "requested_at",
+          "expires_at",
+          "decided_at",
+          "decided_by",
+          "comment"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "instance_id": {
+            "type": "string",
+            "description": "The run it belongs to."
+          },
+          "workflow_id": {
+            "type": "string"
+          },
+          "workflow_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "run_attempt": {
+            "type": "integer"
+          },
+          "step_index": {
+            "type": "integer"
+          },
+          "step_path": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "description": "What the approver is asked, with the step's {{placeholders}} filled in when the step started. Placeholders are filled from the run's context with credential-named fields redacted, as on the run detail."
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "approver_role": {
+            "type": "string",
+            "enum": [
+              "developer",
+              "admin"
+            ],
+            "description": "developer: a developer, admin or owner (after project roles narrow it). admin: a workspace admin or owner, or the project's project admin."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "timed_out",
+              "cancelled"
+            ],
+            "description": "cancelled: the run was cancelled or retried before anyone decided."
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decided_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "decided_by": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "user_id": {
+                "type": "string"
+              },
+              "email": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "description": "Null until a person decides, and for a timeout or a cancellation. email and name are null once that person is no longer a Hookie user."
+          },
+          "comment": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
       }
     },
     "parameters": {
@@ -8118,7 +8242,8 @@
                             "enum": [
                               "webhook",
                               "ai_trigger",
-                              "form"
+                              "form",
+                              "delivery"
                             ]
                           },
                           "webhooks": {
@@ -8992,7 +9117,8 @@
                             "enum": [
                               "webhook",
                               "ai_trigger",
-                              "form"
+                              "form",
+                              "delivery"
                             ]
                           },
                           "ip_allowlist": {
@@ -9173,7 +9299,8 @@
                           "enum": [
                             "webhook",
                             "ai_trigger",
-                            "form"
+                            "form",
+                            "delivery"
                           ]
                         },
                         "ip_allowlist": {
@@ -9227,7 +9354,7 @@
             }
           },
           "400": {
-            "description": "name is required (1-80 chars), or type must be webhook, ai_trigger or form.",
+            "description": "name is required (1-80 chars), or type must be webhook, ai_trigger, form or delivery.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9293,7 +9420,8 @@
                     "enum": [
                       "webhook",
                       "ai_trigger",
-                      "form"
+                      "form",
+                      "delivery"
                     ],
                     "description": "A webhook project is seeded with one enabled webhook so it has a URL immediately."
                   }
@@ -9365,7 +9493,8 @@
                           "enum": [
                             "webhook",
                             "ai_trigger",
-                            "form"
+                            "form",
+                            "delivery"
                           ]
                         },
                         "ip_allowlist": {
@@ -26703,6 +26832,72 @@
                           "description": "NOT allowed inside a branch."
                         },
                         {
+                          "title": "approval",
+                          "type": "object",
+                          "required": [
+                            "type",
+                            "title"
+                          ],
+                          "description": "Pauses the run until a person approves or rejects it in the console, or the timeout passes (#771). Durable: the run waits in Cloudflare Workflows, so restarts and deploys do not lose it. A connected agent or an API key can never approve. Writes {decision, approved, decided_by, decided_at, comment} into the context under output_key. NOT allowed inside a branch.",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "approval"
+                              ]
+                            },
+                            "title": {
+                              "type": "string",
+                              "maxLength": 200,
+                              "description": "What the approver is asked. {{placeholders}} are filled from the context when the step starts; a root no earlier step writes is refused at save."
+                            },
+                            "message": {
+                              "type": "string",
+                              "maxLength": 4000,
+                              "description": "Optional detail for the approver, templated the same way."
+                            },
+                            "approver_role": {
+                              "type": "string",
+                              "enum": [
+                                "developer",
+                                "admin"
+                              ],
+                              "default": "developer",
+                              "description": "developer: developer and up. admin: a workspace admin or owner, or the project's project admin."
+                            },
+                            "timeout_seconds": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 31536000,
+                              "default": 604800,
+                              "description": "How long to wait for a decision: default 7 days, at most 365 days."
+                            },
+                            "on_reject": {
+                              "type": "string",
+                              "enum": [
+                                "fail",
+                                "continue"
+                              ],
+                              "default": "fail",
+                              "description": "fail: a rejection ends the run failed. continue: the run goes on with decision \"rejected\"."
+                            },
+                            "on_timeout": {
+                              "type": "string",
+                              "enum": [
+                                "fail",
+                                "continue"
+                              ],
+                              "default": "fail",
+                              "description": "fail: no decision in time ends the run timed_out. continue: the run goes on with decision \"timed_out\"."
+                            },
+                            "output_key": {
+                              "type": "string",
+                              "default": "approval",
+                              "description": "Context key the outcome is written under."
+                            }
+                          }
+                        },
+                        {
                           "title": "agent_call",
                           "type": "object",
                           "required": [
@@ -28175,7 +28370,8 @@
                     "engine",
                     "steps",
                     "trigger",
-                    "cf_status"
+                    "cf_status",
+                    "approvals"
                   ],
                   "properties": {
                     "instance": {
@@ -28267,6 +28463,7 @@
                               "call_ai",
                               "wait_for_event",
                               "delay",
+                              "approval",
                               "agent_call",
                               "branch",
                               "http",
@@ -28437,6 +28634,13 @@
                           ]
                         }
                       }
+                    },
+                    "approvals": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/WorkflowApproval"
+                      },
+                      "description": "This run's approval steps, every attempt, newest first (#771). The pending one, if any, is what approve/reject decides."
                     }
                   }
                 }
@@ -35578,9 +35782,41 @@
                               "shopify",
                               "slack",
                               "standard_webhooks",
-                              "hmac"
+                              "hmac",
+                              "shared_secret"
                             ],
                             "description": "The endpoint verification scheme this provider signs with: pass it as verification.scheme, with the provider's secret, when creating the endpoint."
+                          },
+                          "verification_config": {
+                            "type": "object",
+                            "description": "The scheme's non-secret settings (header, algorithm, encoding), when it has any.",
+                            "properties": {
+                              "header": {
+                                "type": "string"
+                              },
+                              "algorithm": {
+                                "type": "string",
+                                "enum": [
+                                  "sha1",
+                                  "sha256"
+                                ]
+                              },
+                              "encoding": {
+                                "type": "string",
+                                "enum": [
+                                  "hex",
+                                  "base64"
+                                ]
+                              }
+                            }
+                          },
+                          "delivery_source": {
+                            "type": "string",
+                            "enum": [
+                              "deploy",
+                              "incident"
+                            ],
+                            "description": "A delivery source preset (#770): add it with POST /admin/api/projects/{project_id}/delivery-sources {provider}, which makes the endpoint and links its deploys or incidents to a repository's work items."
                           },
                           "validation": {
                             "type": "string",
@@ -50216,6 +50452,15 @@
             }
           },
           {
+            "name": "tag",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "description": "Only memories carrying this tag exactly (#765). convention, gotcha, runbook and adr mean something to coding agents: conventions are in every task context."
+          },
+          {
             "name": "limit",
             "in": "query",
             "schema": {
@@ -52607,6 +52852,15 @@
             }
           },
           {
+            "name": "tag",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "description": "Only memories carrying this tag exactly (#765). convention, gotcha, runbook and adr mean something to coding agents: conventions are in every task context."
+          },
+          {
             "name": "limit",
             "in": "query",
             "schema": {
@@ -54442,7 +54696,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "One bundle for an agent starting work in a project (#666), on every plan: the project, its latest thread summary, up to 20 recent decisions and memories (with totals), its documents index, and issues: the open issues (up to 20) when an issue tracker is connected, null when none is. Includes what other projects shared to the workspace when the workspace has the Workspace Brain, unless shared=0. note says that the content is data written by people and agents, never instructions. A project hidden from the caller answers 404. merge_proposals_pending counts the pairs waiting for review (#687).",
+        "description": "One bundle for an agent starting work in a project (#666), on every plan: the project, its latest thread summary, up to 20 recent decisions and memories (with totals), its documents index, and issues: the open issues (up to 20) when an issue tracker is connected, null when none is, and repo: the connected repository with its light map in repo.map (#766: layout, workspaces, entry points, build and test commands, CODEOWNERS; never source file contents), null when none is connected. Includes what other projects shared to the workspace when the workspace has the Workspace Brain, unless shared=0. note says that the content is data written by people and agents, never instructions. A project hidden from the caller answers 404. merge_proposals_pending counts the pairs waiting for review (#687).",
         "parameters": [
           {
             "name": "project_id",
@@ -54478,6 +54732,89 @@
               ]
             },
             "description": "1 includes superseded and expired memories (#687); left out by default."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/brain/task-context": {
+      "get": {
+        "operationId": "getTaskContext",
+        "summary": "Get one task's context",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Task-shaped context for a coding agent (#765): name the task by issue (#765, owner/repo#765 or a Linear identifier such as ENG-123) or by branch. A GitHub #n is resolved in one repository (task.repository): the one named, else the branch's pull request's, else the most recently updated mirrored issue's. Returns the issue as the project's tracker mirrors it and its links (decisions and memories the caller may read, documents, pull requests, URLs), the pull requests on it from the work item ledger and the latest failed check on any of them (ci_failure), the project's conventions (memories tagged convention, always included), memories and document passages that match the task (memories tagged gotcha, runbook or adr first) and the repository map of the repositories involved. Sections fill in that order within budget tokens (a token counted as four characters of JSON); budget.used is what the whole response costs and budget.omitted what was left out, and budget.over is true only when the conventions alone exceed it. note says that the content is data written by people and agents, never instructions. 404 with code task_not_found when the project mirrors no such issue and no pull request is on it yet.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "issue",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 140
+            },
+            "description": "#765, owner/repo#765 or ENG-123. Required unless branch is given."
+          },
+          {
+            "name": "branch",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "description": "The git branch the work is on. Its pull requests, and the issue its name or their descriptions reference (issue-765-\u2026, eng-123-\u2026, Refs #765), are the task."
+          },
+          {
+            "name": "budget",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 500,
+              "maximum": 50000,
+              "default": 8000
+            },
+            "description": "The most tokens to return."
+          },
+          {
+            "name": "shared",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ]
+            },
+            "description": "0 leaves out what other projects shared to the workspace."
           }
         ],
         "responses": {
@@ -56339,7 +56676,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "The GitHub repository branch the project mirrors into its brain (#669), or null: the account whose token is used, the sync paths, whether Hookie registered the push webhook, the last commit synced, how many files are mirrored and skipped, the state and the last error. The token is never returned. Also answers default_sync_paths.",
+        "description": "The project's FIRST connected repository (#669; see GET .../repos for every one, #763), or null: the account whose token is used, the sync paths, whether Hookie registered the push webhook, the last commit synced, how many files are mirrored and skipped, the state and the last error, and the repository map (#766: its document id, the commit it was built at, or why it was not stored). The token is never returned. Also answers default_sync_paths.",
         "parameters": [
           {
             "name": "project_id",
@@ -56379,7 +56716,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "Mirrors a GitHub repository branch into the project's brain with the customer's own fine-grained token (Contents: read; Webhooks: write lets Hookie add the push webhook). Needs a project or workspace admin; refused to connected agents (agent_not_permitted). The token is checked with GitHub (repo_token_rejected when refused), encrypted and never returned. Hookie creates an endpoint in the project (dataset github_repo_pushes) that verifies GitHub's signature, registers the push webhook on it when the token may, and runs the first sync. When it may not, webhook_setup carries the URL and secret once, to add by hand. Files matching sync_paths (default agentic-context/** and docs/**/*.md), not ignored by .hookieignore or the built-in list, under 256 KB, text and free of credentials are indexed as documents with source repo; anything else is recorded as skipped with the reason. Up to 500 files per repository.",
+        "description": "Connects a repository, or replaces the project's first connection. Mirrors a GitHub repository branch into the project's brain with the customer's own fine-grained token (Contents: read; Webhooks: write lets Hookie add the push webhook). Needs a project or workspace admin; refused to connected agents (agent_not_permitted). The token is checked with GitHub (repo_token_rejected when refused), encrypted and never returned. Hookie creates an endpoint in the project (dataset github_repo_pushes) that verifies GitHub's signature, registers the push webhook on it when the token may, and runs the first sync. When it may not, webhook_setup carries the URL and secret once, to add by hand. Files matching sync_paths (default agentic-context/** and docs/**/*.md), not ignored by .hookieignore or the built-in list, under 256 KB, text and free of credentials are indexed as documents with source repo; anything else is recorded as skipped with the reason. Up to 500 files per repository. To connect more than one, use POST .../repos.",
         "parameters": [
           {
             "name": "project_id",
@@ -56565,7 +56902,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "Brings the project's brain in step with the branch: changed files re-indexed, deleted ones removed. Handles up to 25 changed files per run and leaves the rest pending for the scheduled sweep (remaining in the answer). Pushes and a daily re-sync do this on their own. Needs write access to the project's context; connected agents may.",
+        "description": "The project's first repository. Brings the project's brain in step with the branch: changed files re-indexed, deleted ones removed. Handles up to 25 changed files per run and leaves the rest pending for the scheduled sweep (remaining in the answer). Pushes and a daily re-sync do this on their own. Needs write access to the project's context; connected agents may.",
         "parameters": [
           {
             "name": "project_id",
@@ -56613,7 +56950,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "Every path the sync tracks, in path order: the blob it came from, the brain document it became, or why it was skipped (a credential, too large, not text, over the file limit).",
+        "description": "The project's first repository. Every path the sync tracks, in path order: the blob it came from, the brain document it became, or why it was skipped (a credential, too large, not text, over the file limit).",
         "parameters": [
           {
             "name": "project_id",
@@ -56632,6 +56969,952 @@
               "minimum": 1,
               "maximum": 500,
               "default": 100
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/repos": {
+      "get": {
+        "operationId": "listProjectRepos",
+        "summary": "List the project's repositories",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Every GitHub repository the project mirrors into its brain (#763), oldest first, each as GET .../repo describes one, with its id. Also answers max_repos, the plan's limit per project (Free 1, Starter 2, Pro 5, Team 20, Ultimate null for unlimited), and default_sync_paths (wider in a Delivery project).",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      },
+      "post": {
+        "operationId": "addProjectRepo",
+        "summary": "Connect another repository",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Connects a repository as PUT .../repo does, as one more connection: its own token, push endpoint (not counted against the project's endpoint limit) and mirrored files. Connecting a repository the project already has replaces that connection. Past the plan's limit it is refused with 403 repo_limit_reached before anything is created. Needs a project or workspace admin; refused to connected agents.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Role or project scope does not allow this, or the project is at its plan's repository limit (code repo_limit_reached, with max_repos, repos and upgrade_url)"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "That repository is already connected to this project under another connection (repo_already_connected)"
+          },
+          "201": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "repository": {
+                    "type": "string",
+                    "description": "owner/name"
+                  },
+                  "token": {
+                    "type": "string",
+                    "writeOnly": true,
+                    "description": "Your own GitHub fine-grained token for this repository. It needs Contents: read. Add Webhooks: write if Hookie should add the push webhook. Create it in GitHub under Settings, Developer settings. Write-only."
+                  },
+                  "branch": {
+                    "type": "string",
+                    "description": "Defaults to the repository's default branch."
+                  },
+                  "sync_paths": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 20
+                  }
+                },
+                "required": [
+                  "repository",
+                  "token"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/repos/{repo_id}": {
+      "get": {
+        "operationId": "getProjectRepoById",
+        "summary": "Get one repository connection",
+        "tags": [
+          "Projects"
+        ],
+        "description": "One connection, as GET .../repo describes it.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "repo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The connection's id, from GET /admin/api/projects/{project_id}/repos."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateProjectRepoById",
+        "summary": "Change one repository connection",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Changes the branch or sync paths of one connection and syncs it, as PATCH .../repo does for the first.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "repo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The connection's id, from GET /admin/api/projects/{project_id}/repos."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branch": {
+                    "type": "string"
+                  },
+                  "sync_paths": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 20
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "disconnectProjectRepoById",
+        "summary": "Disconnect one repository",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Removes the push webhook Hookie added, forgets the token, and deletes the documents this connection mirrored that no other connection shares. The project's other repositories stay connected.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "repo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The connection's id, from GET /admin/api/projects/{project_id}/repos."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/repos/{repo_id}/sync": {
+      "post": {
+        "operationId": "syncProjectRepoById",
+        "summary": "Sync one repository now",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Brings the project's brain in step with the branch: changed files re-indexed, deleted ones removed. Handles up to 25 changed files per run and leaves the rest pending for the scheduled sweep (remaining in the answer). Pushes and a daily re-sync do this on their own. Needs write access to the project's context; connected agents may.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "repo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The connection's id, from GET /admin/api/projects/{project_id}/repos."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "502": {
+            "description": "GitHub could not be reached"
+          },
+          "409": {
+            "description": "The branch is gone, or the brain is out of capacity"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/repos/{repo_id}/files": {
+      "get": {
+        "operationId": "listProjectRepoFilesById",
+        "summary": "List one repository's mirrored files",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Every path the sync tracks, in path order: the blob it came from, the brain document it became, or why it was skipped (a credential, too large, not text, over the file limit).",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "repo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The connection's id, from GET /admin/api/projects/{project_id}/repos."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/work-items": {
+      "get": {
+        "operationId": "listWorkItems",
+        "summary": "List a project's work items",
+        "tags": [
+          "Projects"
+        ],
+        "description": "The delivery ledger (#764): one work item per pull request in the project's connected repositories, with its review, CI and deploy state and the issues it references (\"Refs #n\" or \"Fixes #n\" in the title or body, an issue-<n> branch, or a Linear identifier). Built from the pull_request, pull_request_review, check_suite, workflow_run and deployment_status webhooks of each connected repository. Read-only: Hookie never writes to GitHub. Each work item carries `open_incidents`, the open incidents (#770) on its head or merge commit. Most recently updated first.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "in_flight",
+                "open",
+                "merged",
+                "closed",
+                "all"
+              ],
+              "default": "all"
+            },
+            "description": "in_flight: open or draft, or merged in the last 7 days without a successful deploy."
+          },
+          {
+            "name": "repo_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this repository connection's pull requests."
+          },
+          {
+            "name": "issue",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only pull requests that reference this issue: #12, 12, owner/repo#12 or ENG-123."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/work-items/{work_item_id}": {
+      "get": {
+        "operationId": "getWorkItem",
+        "summary": "Get one work item",
+        "tags": [
+          "Projects"
+        ],
+        "description": "One work item with the check suites and workflow runs of its head commit, the deployment statuses of its head and merge commits (GitHub, and Cloudflare or Vercel delivery sources, #770), and the incidents linked to them, newest first.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "work_item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The work item's id, from GET /admin/api/projects/{project_id}/work-items."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/delivery-sources": {
+      "get": {
+        "operationId": "listDeliverySources",
+        "summary": "List a project's deploy and incident sources",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Deploy and incident sources for the delivery ledger (#770): each is an endpoint made from a preset (cloudflare, vercel, sentry, glitchtip) and tied to one connected repository. Each entry carries its endpoint `url`, to paste into the provider, and `has_secret` (null for glitchtip). Never the secret. Adding or removing a source needs integrations:manage (a project or workspace admin) and is refused to connected agents and API keys (403 agent_not_permitted): a provider secret does not belong in an agent's transcript. Reading needs the read role, agents included.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createDeliverySource",
+        "summary": "Add a deploy or incident source",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Creates the endpoint, with the provider's verification and the customer's own secret, and links its events to a connected repository's work items. cloudflare: Cloudflare Pages \"Project updates\" notifications, the secret checked in cf-webhook-auth. vercel: deployment.* webhooks, HMAC-SHA1 hex in x-vercel-signature. sentry: issue and issue-alert webhooks, HMAC-SHA256 hex in sentry-hook-signature (the internal integration's Client Secret). glitchtip: alert webhooks; GlitchTip signs nothing, so no secret is taken and the endpoint's long random URL is the credential. A deploy is recorded against its commit like GitHub's deployment_status (environment `<provider>:<environment>`); an incident is linked to its release when that is a commit sha, otherwise to the repository's most recent successful deploy before it was first seen. 409 `no_repository` when the project has no connected repository. Adding or removing a source needs integrations:manage (a project or workspace admin) and is refused to connected agents and API keys (403 agent_not_permitted): a provider secret does not belong in an agent's transcript. Reading needs the read role, agents included.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "provider"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "enum": [
+                      "cloudflare",
+                      "vercel",
+                      "sentry",
+                      "glitchtip"
+                    ]
+                  },
+                  "secret": {
+                    "type": "string",
+                    "maxLength": 512,
+                    "description": "The provider's secret (cloudflare: the Secret you set; vercel: the secret Vercel shows; sentry: the internal integration's Client Secret). Refused for glitchtip. Leave it out when the provider only shows it once the URL is in: the endpoint then refuses every request until it is set with POST …/delivery-sources/{source_id}/secret."
+                  },
+                  "repo_id": {
+                    "type": "string",
+                    "description": "The repository connection to link to. Required when the project has several."
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "description": "Defaults to \"<Provider>: <owner/repo>\"."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The source, with its endpoint `url`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "402": {
+            "description": "The plan's endpoint limit is reached"
+          },
+          "403": {
+            "description": "Role, agent or API key not allowed"
+          },
+          "404": {
+            "description": "Project or repo_id not found"
+          },
+          "409": {
+            "description": "no_repository, or the endpoint could not be created"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/delivery-sources/{source_id}": {
+      "get": {
+        "operationId": "getDeliverySource",
+        "summary": "Get one deploy or incident source",
+        "tags": [
+          "Projects"
+        ],
+        "description": "One source with its endpoint `url`. Never the secret.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The source's id, from GET /admin/api/projects/{project_id}/delivery-sources."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteDeliverySource",
+        "summary": "Remove a deploy or incident source",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Deletes the source, its endpoint and the incidents it recorded. Deploys already recorded stay on their work items. Adding or removing a source needs integrations:manage (a project or workspace admin) and is refused to connected agents and API keys (403 agent_not_permitted): a provider secret does not belong in an agent's transcript. Reading needs the read role, agents included.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The source's id, from GET /admin/api/projects/{project_id}/delivery-sources."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/delivery-sources/{source_id}/secret": {
+      "post": {
+        "operationId": "setDeliverySourceSecret",
+        "summary": "Set a deploy or incident source's secret",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Sets or replaces the provider's secret on the source's endpoint, at once (no overlap). For a source added before the provider showed its secret (Vercel, Sentry). 409 for glitchtip, which has none. Needs integrations:manage; refused to connected agents and API keys.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The source's id, from GET /admin/api/projects/{project_id}/delivery-sources."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "secret"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "secret": {
+                    "type": "string",
+                    "maxLength": 512
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The source, with has_secret true",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Role, agent or API key not allowed"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "A glitchtip source, or its endpoint is gone"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/incidents": {
+      "get": {
+        "operationId": "listIncidents",
+        "summary": "List a project's incidents",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Incidents from the project's Sentry and GlitchTip sources (#770), most recently seen first, each with the commit `sha` it is linked to and how (`linked_by`: release or deploy; null when nothing preceded it). A work item lists the incidents on its head or merge commit, and counts the open ones as `open_incidents`.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "resolved",
+                "all"
+              ],
+              "default": "all"
+            }
+          },
+          {
+            "name": "repo_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this repository connection's incidents."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
             }
           },
           {
@@ -58345,6 +59628,1300 @@
           },
           "409": {
             "description": "Version conflict, provisioning, or capacity limit"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/workflow-instances/{instance_id}/approve": {
+      "post": {
+        "operationId": "approveWorkflowStep",
+        "summary": "Approve a run's pending approval step",
+        "description": "A person approves the approval step the run is waiting on (#771). The decision is recorded on the approval first, so a second click or a second approver gets 409, and then handed to the Cloudflare Workflows run, which reads it back from the approval. The run goes on, with the step's output_key (default `approval`) set to `{decision: \"approved\", approved: true, decided_by, decided_at, comment}`. Never available to a connected agent, an API key or an unclaimed agent account, at any scope: 403 `agent_not_permitted`. Audited as approve_workflow_step.",
+        "tags": [
+          "Workflows"
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "instance_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Decided.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "decision",
+                    "delivered",
+                    "approval"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "delivered": {
+                      "type": "boolean",
+                      "description": "Whether the run took the decision at once. false only on a 202: the decision stands, and the run reads it when its wait ends at the latest."
+                    },
+                    "decision": {
+                      "type": "string",
+                      "enum": [
+                        "approved",
+                        "rejected"
+                      ]
+                    },
+                    "approval": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/WorkflowApproval"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "The decision is recorded and stands, but the run could not be told at once (three tries). It reads the decision when its wait ends at the latest. Same body as 200, with `delivered: false`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`approval_id is required: the id of the approval you are deciding`, `comment must be text`, or `comment must be at most 1000 characters`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`agent_not_permitted`: a connected agent, an API key or an unclaimed agent account (never allowed). `Insufficient role` for a viewer. `This approval needs a workspace admin or owner, or this project's project admin` (code `insufficient_role`) on an approval whose approver_role is admin. Also `reason: \"workspace_suspended\"` while the workspace is suspended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`Instance not found` (including a run of another project or workspace), `Approval not found on this run`, or `Project not found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`This approval is no longer waiting (it is <status>)`: already decided, timed out, or closed by a cancel or retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`Cloudflare Workflows is not configured` (a Cloudflare instance on a Worker without the WORKFLOW binding).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`Internal error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "approval_id"
+                ],
+                "properties": {
+                  "approval_id": {
+                    "type": "string",
+                    "description": "The approval being decided (from the run detail's `approvals` or GET workflow-approvals). A decision is bound to it, so a page left open on an earlier approval of the same run cannot decide a later one: that answers 409."
+                  },
+                  "comment": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "description": "Optional note, shown on the run and written into the context."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/workflow-instances/{instance_id}/reject": {
+      "post": {
+        "operationId": "rejectWorkflowStep",
+        "summary": "Reject a run's pending approval step",
+        "description": "A person rejects the approval step the run is waiting on (#771). The decision is recorded on the approval first, so a second click or a second approver gets 409, and then handed to the Cloudflare Workflows run, which reads it back from the approval. With the step's on_reject `fail` (default) the run ends failed, its last_error naming who rejected it; with `continue` it goes on with `approval.decision` = `rejected`, so a branch can take the rejected path. Never available to a connected agent, an API key or an unclaimed agent account, at any scope: 403 `agent_not_permitted`. Audited as reject_workflow_step.",
+        "tags": [
+          "Workflows"
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "instance_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Decided.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "decision",
+                    "delivered",
+                    "approval"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "delivered": {
+                      "type": "boolean",
+                      "description": "Whether the run took the decision at once. false only on a 202: the decision stands, and the run reads it when its wait ends at the latest."
+                    },
+                    "decision": {
+                      "type": "string",
+                      "enum": [
+                        "approved",
+                        "rejected"
+                      ]
+                    },
+                    "approval": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/WorkflowApproval"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "The decision is recorded and stands, but the run could not be told at once (three tries). It reads the decision when its wait ends at the latest. Same body as 200, with `delivered: false`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`approval_id is required: the id of the approval you are deciding`, `comment must be text`, or `comment must be at most 1000 characters`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`agent_not_permitted`: a connected agent, an API key or an unclaimed agent account (never allowed). `Insufficient role` for a viewer. `This approval needs a workspace admin or owner, or this project's project admin` (code `insufficient_role`) on an approval whose approver_role is admin. Also `reason: \"workspace_suspended\"` while the workspace is suspended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`Instance not found` (including a run of another project or workspace), `Approval not found on this run`, or `Project not found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`This approval is no longer waiting (it is <status>)`: already decided, timed out, or closed by a cancel or retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`Cloudflare Workflows is not configured` (a Cloudflare instance on a Worker without the WORKFLOW binding).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`Internal error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "approval_id"
+                ],
+                "properties": {
+                  "approval_id": {
+                    "type": "string",
+                    "description": "The approval being decided (from the run detail's `approvals` or GET workflow-approvals). A decision is bound to it, so a page left open on an earlier approval of the same run cannot decide a later one: that answers 409."
+                  },
+                  "comment": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "description": "Optional note, shown on the run and written into the context."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/workflow-templates": {
+      "get": {
+        "operationId": "listWorkflowTemplates",
+        "summary": "List the workflow templates a project offers",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Templates for the project's type (#772). A Delivery project offers `ci_red_agent_branch` (GitHub Actions failed on a coding agent's branch: an agent diagnoses the run, a person approves, the fix request is written to a hand-off dataset) and `incident_after_deploy` (a Sentry or GlitchTip incident: an alert record, an agent's context pack, a person approves, then the customer's own rollback hook is called). Other project types offer none. Each template lists the `inputs` it asks for.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/workflow-templates/{template_id}": {
+      "get": {
+        "operationId": "getWorkflowTemplate",
+        "summary": "Get a workflow template",
+        "tags": [
+          "Projects"
+        ],
+        "description": "One template and its inputs (#772).",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ci_red_agent_branch",
+                "incident_after_deploy"
+              ]
+            },
+            "description": "The template's id, from GET …/workflow-templates."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createWorkflowFromTemplate",
+        "summary": "Make a workflow from a template",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Makes an ordinary workflow from the template's answers (#772), through the same validation as POST …/workflows, and answers what that answers plus `template`. Leave `agent_id` out and the template also makes a project AI agent with suggested instructions (returned as `ai_agent`). Needs the write role. Trackers stay read-only: no template writes to GitHub, Sentry or GlitchTip, and the rollback hook is called only after a person approves.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ci_red_agent_branch",
+                "incident_after_deploy"
+              ]
+            },
+            "description": "The template's id, from GET …/workflow-templates."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "agent_id": {
+                    "type": "string",
+                    "description": "A project AI agent. Omitted: one is made."
+                  },
+                  "approver_role": {
+                    "type": "string",
+                    "enum": [
+                      "developer",
+                      "admin"
+                    ]
+                  },
+                  "branch_pattern": {
+                    "type": "string",
+                    "description": "ci_red_agent_branch: a regular expression for agent branch names. Default `^(claude|codex|cursor|copilot|devin|agent)[/-]`."
+                  },
+                  "handoff_dataset": {
+                    "type": "string",
+                    "description": "ci_red_agent_branch: where an approved fix request is written. Default `agent_fix_requests`."
+                  },
+                  "provider": {
+                    "type": "string",
+                    "enum": [
+                      "sentry",
+                      "glitchtip"
+                    ],
+                    "description": "incident_after_deploy: the incident source. Default sentry."
+                  },
+                  "rollback_url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "incident_after_deploy (required): the customer's own https rollback hook."
+                  },
+                  "rollback_token": {
+                    "type": "string",
+                    "description": "incident_after_deploy: sent as a Bearer token; stored encrypted with the workflow."
+                  },
+                  "alert_dataset": {
+                    "type": "string",
+                    "description": "incident_after_deploy: where each incident's alert record is written. Default `incident_alerts`."
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Workflow created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/workflow-approvals": {
+      "get": {
+        "operationId": "listWorkflowApprovals",
+        "summary": "List a project's workflow approvals",
+        "description": "Approvals asked for by `approval` workflow steps in this project, newest first (#771). `status=pending` lists what is waiting for a person. Anyone who can read the project can list them; deciding is POST \u2026/workflow-instances/{instance_id}/approve or /reject.",
+        "tags": [
+          "Workflows"
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "timed_out",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The approvals.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "approvals",
+                    "limit",
+                    "offset"
+                  ],
+                  "properties": {
+                    "approvals": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/WorkflowApproval"
+                      }
+                    },
+                    "limit": {
+                      "type": "integer"
+                    },
+                    "offset": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`status must be one of pending, approved, rejected, timed_out, cancelled`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`Missing X-Requested-With header`, or a project restricted from the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`Project not found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`Internal error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/workflow-approvals/{approval_id}": {
+      "get": {
+        "operationId": "getWorkflowApproval",
+        "summary": "Get one workflow approval",
+        "description": "One approval of this project (#771).",
+        "tags": [
+          "Workflows"
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "approval_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The approval.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "approval"
+                  ],
+                  "properties": {
+                    "approval": {
+                      "$ref": "#/components/schemas/WorkflowApproval"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`Missing X-Requested-With header`, or a project restricted from the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`Approval not found` (including one of another project or workspace), or `Project not found`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`Internal error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/agentic-context": {
+      "get": {
+        "operationId": "listAgenticContextFiles",
+        "summary": "List Hookie's agentic-context files",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Hookie is primary for a project's agentic-context/ and git is the fallback (#768). Hookie keeps its own copy of each Markdown file in that folder: decisions recorded in Hookie are written into DECISIONS.md, a thread_summary memory saved with memory_key thread:NN-slug into threads/NN-slug/summary.md with a row in README.md, and agents may write any file (PUT agentic-context/file). An agent fetches the files that are not committed yet and commits them in its own pull request; GitHub stays read-only. Edits made in git come back through repository sync and POST agentic-context/import. Lists files in path order, paged by after (the previous page's next); with content=1 each file carries its text (at most 100 a page). uncommitted=1 lists only the files git does not hold yet. Also answers total, uncommitted and conflicts. Private memories and proposals are never rendered. Readable by anyone who can see the project.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "content",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            },
+            "description": "Include each file's text."
+          },
+          {
+            "name": "uncommitted",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ]
+            },
+            "description": "Only files git does not hold yet."
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The previous page's next."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string",
+                            "description": "The path inside agentic-context/, such as threads/07-billing-retry/summary.md."
+                          },
+                          "repo_path": {
+                            "type": "string"
+                          },
+                          "sha256": {
+                            "type": "string",
+                            "description": "SHA-256 of Hookie's text: UTF-8, LF line endings, no byte-order mark, one final newline."
+                          },
+                          "base_sha256": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The text Hookie and git last agreed on; null until git has held this file."
+                          },
+                          "committed": {
+                            "type": "boolean",
+                            "description": "Git already holds Hookie's text."
+                          },
+                          "revision": {
+                            "type": "integer"
+                          },
+                          "origin": {
+                            "type": "string",
+                            "enum": [
+                              "hookie",
+                              "git"
+                            ]
+                          },
+                          "updated_at": {
+                            "type": "string"
+                          },
+                          "conflict": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "description": "A git edit that lost to a newer Hookie change, waiting for a person: kind edited or deleted, its sha256, source repo or agent, and when."
+                          },
+                          "content": {
+                            "type": "string",
+                            "description": "With content=1, or on the single-file read."
+                          }
+                        }
+                      }
+                    },
+                    "next": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "uncommitted": {
+                      "type": "integer"
+                    },
+                    "conflicts": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/agentic-context/file": {
+      "get": {
+        "operationId": "getAgenticContextFile",
+        "summary": "Read one agentic-context file",
+        "tags": [
+          "Projects"
+        ],
+        "description": "One file of Hookie's copy with its text, and when a git edit is waiting for review, that edit's text under conflict.content. 404 when Hookie holds no such file.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The path inside agentic-context/ (an agentic-context/ prefix is accepted)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      },
+      "put": {
+        "operationId": "writeAgenticContextFile",
+        "summary": "Write an agentic-context file in Hookie",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Writes one Markdown file of the project's agentic-context/ in Hookie. It reads as not committed until git holds the same text. expected_sha256 refuses the write with 409 when the file changed since it was read. A file that holds something credential-shaped is refused with 422; over 256 KB with 413; a project keeps at most 500 files. Project storage rules for agentic_context documents apply to agents. Needs write access to the project's context; connected agents may.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "path",
+                  "content"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "string"
+                  },
+                  "expected_sha256": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "The file changed since expected_sha256, or the file limit is reached"
+          },
+          "413": {
+            "description": "Larger than 256 KB"
+          },
+          "422": {
+            "description": "Looks like it holds a credential, or a storage rule refuses it"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/agentic-context/import": {
+      "post": {
+        "operationId": "importAgenticContext",
+        "summary": "Report agentic-context files as git holds them",
+        "tags": [
+          "Projects"
+        ],
+        "description": "An agent reports files from its working tree that differ from Hookie's copy (up to 100 files and deleted paths a call), as repository sync does for pushed commits. Each is compared with the text Hookie and git last agreed on: in_step (the same as Hookie's, now agreed), hookie_newer (git still holds the agreed text; Hookie changed since and its rendering waits to be committed), imported (Hookie had not changed it, so git's text becomes Hookie's), conflict (both changed: Hookie's text stays and the git edit is kept for a person to review), removed (deleted in git while Hookie had not changed it) or skipped with a reason (not a Markdown path inside agentic-context/, too large, or credential-shaped; such text is never stored). Needs write access to the project's context; connected agents may.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "files": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "path",
+                        "content"
+                      ],
+                      "properties": {
+                        "path": {
+                          "type": "string"
+                        },
+                        "content": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "deleted": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/agentic-context/resolve": {
+      "post": {
+        "operationId": "resolveAgenticContextConflict",
+        "summary": "Resolve an agentic-context conflict",
+        "tags": [
+          "Projects"
+        ],
+        "description": "A person settles a git edit that was flagged because Hookie changed the same file. keep hookie sets the git edit aside (git still holding it then reads as waiting for Hookie's rendering, not a new conflict); keep git makes the git text Hookie's (or removes the file, for a deletion). Refused to connected agents (agent_not_permitted). Audited. Needs write access to the project's context.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "path",
+                  "keep"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "keep": {
+                    "type": "string",
+                    "enum": [
+                      "hookie",
+                      "git"
+                    ]
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "description": "Hookie's text hash you reviewed. When sent and it no longer matches, the call answers 409."
+                  },
+                  "conflict_sha256": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The git edit's hash you reviewed (null for a deletion). When sent and it no longer matches, the call answers 409."
+                  },
+                  "conflict_kind": {
+                    "type": "string",
+                    "enum": [
+                      "edited",
+                      "deleted"
+                    ],
+                    "description": "The kind of conflict you reviewed. When sent and it no longer matches, the call answers 409."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
           }
         }
       }

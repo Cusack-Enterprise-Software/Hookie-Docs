@@ -1,0 +1,60 @@
+---
+title: "Delivery workflow templates"
+description: "Two ready-made workflows for Delivery projects: send a coding agent's failed CI run back with a diagnosis, and roll back after an incident, each only after a person approves."
+icon: "wand-magic-sparkles"
+---
+
+A [Delivery project](/projects) offers two [workflow](/workflows) templates. Each one asks a few questions and then makes an ordinary workflow. You can open it in the builder, change any step, turn it off or delete it like any other workflow. Both templates stop at an [approval step](/workflows#waiting-for-a-persons-approval), so a person on your team decides before anything leaves Hookie. A connected agent or an API key can never approve.
+
+Neither template writes to GitHub, Sentry or GlitchTip. They read the events those services send. The only outside call is the rollback hook you give the incident template, and Hookie makes it only after someone approves.
+
+## Start from a template
+
+On the project's **Workflows** tab, choose **From a template**, pick one, answer its questions and choose **Create workflow**. The new workflow opens in the builder. Making one needs the developer role or higher.
+
+For **Agent**, pick one of the project's [AI agents](/workflows#ai-agents), or leave **Make a new agent for this workflow** selected. Hookie then makes an agent with suggested instructions, which you can edit on the Workflows tab.
+
+## CI red on an agent branch
+
+Starts when GitHub Actions fails on a branch a coding agent pushed. It needs a [connected repository](/repository-sync), because the run reaches Hookie through that repository's webhook.
+
+| Step | What it does |
+| --- | --- |
+| Start | A `workflow_run` that completed with `failure` on a branch matching **Agent branches**. The default, `^(claude|codex|cursor|copilot|devin|agent)[/-]`, matches the branch names Claude Code, Codex, Cursor, Copilot and Devin use, and `agent/…`. Use your own regular expression if your agents name branches differently. Runs on `main` or on people's branches never start it. |
+| `set` | Builds `task`: the repository, branch, commit, failed workflow, the run's URL and its pull requests. |
+| `agent_call` | The agent reads `task` and the run, and writes `diagnosis`: what failed, the smallest fix, and what to check. |
+| `approval` | "CI failed on _branch_: send the fix request back to the coding agent?", with the diagnosis and a link to the run. |
+| `branch` → `emit_event` | Only if approved: a fix request (`task`, `diagnosis`, who approved) is written to **Hand-off dataset** (default `agent_fix_requests`). Point a [destination](/destinations) at it, or have your coding agent read it over [MCP](/connected-agents). |
+
+A rejection ends the run with nothing handed off.
+
+## Incident after a deploy
+
+Starts when Sentry or GlitchTip reports a new incident. Add the matching [incident source](/delivery-events) first.
+
+| Step | What it does |
+| --- | --- |
+| Start | Sentry: a new issue (`created`) or an issue alert firing (`triggered`). A resolve or an assignment does not start it. GlitchTip: every alert. |
+| `emit_event` | An alert record goes to **Alert dataset** (default `incident_alerts`). Give it a Slack or email [destination](/destinations) to notify people straight away. |
+| `agent_call` | With **delivery context** on, Hookie first reads the [ledger](/work-items) for the incident: the commit it is linked to, that commit's deploys and the pull requests that shipped it, stored as `delivery` (`incidents`, `deploys`, `work_items`). The agent gets all of it and builds `context_pack`: what is failing and since when, the release or commit it names, the pull request or deploy that most likely caused it, and whether a rollback looks safer than a fix. |
+| `approval` | "Incident after a deploy: call the rollback hook?", with the context pack. Admins and owners decide by default. |
+| `branch` → `http` | Only if approved: `POST` to **Rollback hook URL** with the incident, its deploys and pull requests, the context pack and who approved. |
+
+**Your rollback hook** is your own HTTPS endpoint, such as a deploy pipeline's trigger. If you give a **Rollback hook token**, it is sent as `Authorization: Bearer …` and stored encrypted with the workflow, like any HTTP step header. It is never shown again. The hook's response is kept under `rollback` on the run.
+
+Any workflow can turn this on: in the builder, an **Agent call** step has a **Give the agent the incident's deploy and pull requests** checkbox, which is `"delivery_context": true` in the step's JSON. Later steps can read `delivery`, for example a branch on `delivery.incidents.0.linked_by`.
+
+## Over the API and MCP
+
+```bash
+curl https://app.hookie.ai/admin/api/projects/$PROJECT_ID/workflow-templates \
+  -H "Authorization: Bearer $HOOKIE_API_KEY"
+
+curl -X POST https://app.hookie.ai/admin/api/projects/$PROJECT_ID/workflow-templates/incident_after_deploy \
+  -H "Authorization: Bearer $HOOKIE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"provider": "sentry", "rollback_url": "https://deploy.example.com/rollback"}'
+```
+
+The answer is the same as `POST …/workflows` gives, plus `template`, and `ai_agent` when one was made. A template only exists for the project types it lists, so other projects answer an empty list.
+
+Connected agents have `list_workflow_templates` and, with write access, `create_workflow_from_template`. An agent should ask you for the rollback URL and token rather than invent them.
