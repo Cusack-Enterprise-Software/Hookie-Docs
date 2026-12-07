@@ -20,8 +20,11 @@ pip install "hookie-ai[langgraph]"    # + LangGraph tool node, context and captu
 pip install "hookie-ai[crewai]"       # + CrewAI tools
 ```
 
-The client needs Python 3.9 or later. The `[crewai]` extra needs Python 3.10 or later,
-as CrewAI does. The distribution is `hookie-ai`; the import is `hookie`.
+The client needs Python 3.9 or later. The `[langchain]`, `[langgraph]` and `[crewai]`
+extras need Python 3.10 or later, as LangChain, LangGraph and CrewAI do. From 0.1.2 the
+extras' minimum versions sit past every published advisory for them
+(`langchain-core>=1.3.3`, `langgraph>=1.2.14`, `langgraph-checkpoint>=4.1.1`,
+`langgraph-sdk>=0.4.6`), so pip cannot resolve a vulnerable release. The distribution is `hookie-ai`; the import is `hookie`.
 
 ## Your API key
 
