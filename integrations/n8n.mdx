@@ -26,6 +26,11 @@ In n8n, open **Settings → Community Nodes → Install** and enter
 On a self-hosted instance without that screen, run
 `npm install @hookieai/n8n-nodes-hookie` in `~/.n8n/custom` and restart n8n.
 
+The node needs n8n 1.123.22, 2.9.3, 2.10.1 or later (from version 0.1.2 its
+`n8n-workflow` peer range leaves out the n8n releases affected by
+[CVE-2026-27577](https://github.com/advisories/GHSA-vpcf-gvg4-6qwr), a critical
+expression sandbox escape). On an older n8n, update n8n first.
+
 ## Credential: your own API key
 
 Create a **Hookie API** credential with:
