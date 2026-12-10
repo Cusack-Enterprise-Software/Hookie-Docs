@@ -19841,7 +19841,26 @@
                           },
                           "payload": {
                             "type": "string"
+                          },
+                          "payload_unavailable": {
+                            "type": "boolean",
+                            "description": "True when an encrypted row could not be opened (its keys were destroyed); payload is then null."
                           }
+                        }
+                      }
+                    },
+                    "scan": {
+                      "type": "object",
+                      "description": "Present when `q` searched encrypted rows in the Worker (#811): how many sealed rows were opened, the cap, and whether the cap cut the search short (narrow since/until when it did).",
+                      "properties": {
+                        "encrypted_rows_searched": {
+                          "type": "integer"
+                        },
+                        "cap": {
+                          "type": "integer"
+                        },
+                        "capped": {
+                          "type": "boolean"
                         }
                       }
                     }
@@ -21114,7 +21133,26 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "payload_unavailable": {
+                            "type": "boolean",
+                            "description": "True when an encrypted row could not be opened (its keys were destroyed); payload is then null."
                           }
+                        }
+                      }
+                    },
+                    "scan": {
+                      "type": "object",
+                      "description": "Present when `q` searched encrypted rows in the Worker (#811): how many sealed rows were opened, the cap, and whether the cap cut the search short (narrow since/until when it did).",
+                      "properties": {
+                        "encrypted_rows_searched": {
+                          "type": "integer"
+                        },
+                        "cap": {
+                          "type": "integer"
+                        },
+                        "capped": {
+                          "type": "boolean"
                         }
                       }
                     }
@@ -61443,6 +61481,74 @@
           },
           "404": {
             "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/encryption": {
+      "get": {
+        "operationId": "getEncryption",
+        "summary": "Get the workspace's encryption",
+        "tags": [
+          "Workspace"
+        ],
+        "description": "Hookie's own encryption layer over Cloudflare's at-rest encryption (#809). Any member. Returns whether it is active on this deployment (`available`), the root key's id, the workspace key's id and dates (`workspace_key`, null until the workspace first stores encrypted data), each store (`stores`: what it holds, whether new data is encrypted, how many daily data keys it has), what is kept unencrypted and why (`not_encrypted`), and the rotation schedule. Never returns key material.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/encryption/rotate": {
+      "post": {
+        "operationId": "rotateWorkspaceKey",
+        "summary": "Rotate the workspace key",
+        "tags": [
+          "Workspace"
+        ],
+        "description": "Owner or admin, a person (not a connected agent or an API key). A new workspace key becomes active and the workspace's daily data keys are sealed under it; stored data is not rewritten. Creates the workspace key (201) when the workspace has none yet. Answers 503 `encryption_unavailable` when the deployment has no root key, 409 `rotation_in_progress` when another rotation is running. Audited as `encryption_key_created` or `encryption_key_rotated`.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Workspace key created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "409": {
+            "description": "A rotation is already in progress"
+          },
+          "503": {
+            "description": "Encryption is not set up on this deployment"
           }
         }
       }

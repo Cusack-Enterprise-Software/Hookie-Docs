@@ -132,6 +132,7 @@
               "team-members",
               "two-step-sign-in",
               "single-sign-on",
+              "encryption",
               "api-keys"
             ]
           }
@@ -760,7 +761,9 @@
                   "GET /admin/api/workspace/directory-groups",
                   "POST /admin/api/workspace/directory-groups",
                   "POST /admin/api/workspace/directory-groups/sync",
-                  "DELETE /admin/api/workspace/directory-groups/{mapping_id}"
+                  "DELETE /admin/api/workspace/directory-groups/{mapping_id}",
+                  "GET /admin/api/encryption",
+                  "POST /admin/api/encryption/rotate"
                 ]
               },
               {
