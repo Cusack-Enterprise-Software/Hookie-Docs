@@ -28,7 +28,7 @@ Hookie creates an endpoint in the project for the tracker's webhook, and checks 
 - If the key may add webhooks (a Linear admin's key, or a GitHub token with webhook access to the repository), Hookie adds the webhook itself.
 - If not, Hookie shows the URL once (and, for GitHub, the secret) for an admin to add by hand. For a Linear webhook added by hand, send Linear's signing secret with `POST /admin/api/projects/{project}/integrations/linear/webhook-secret`.
 
-**Pull now** fetches the newest 1,500 again at any time, and says how many it pulled. A pull also tidies the copy: issues the tracker no longer returns (deleted, moved to a team or repository the project does not follow, or older than the newest 1,500) are removed. Links you made to an issue are kept, and come back if the issue does.
+**Pull now** fetches the newest 1,500 again at any time, and says how many it pulled. Pulls also tidy the copy: an issue the tracker no longer returns (deleted, or moved to a team or repository the project does not follow) is removed once two pulls in a row miss it, and issues older than the newest 1,500 are removed when a pull reaches the cap. Links you made to an issue are kept, and come back if the issue does.
 
 ## Finding an issue
 

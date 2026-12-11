@@ -55401,7 +55401,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "Pulls the tracker's 1,500 most recently updated issues (fewer when it has fewer) into the project's mirror, then removes mirrored issues the pull did not return: deleted, moved out of the connected teams or repository, or older than the newest 1,500. Webhooks keep it current between pulls. Answers issues (pulled), removed, capped (true when the tracker had more than limit) and limit (1500). Needs a project or workspace admin.",
+        "description": "Pulls the tracker's 1,500 most recently updated issues (fewer when it has fewer) into the project's mirror, then removes mirrored issues that this pull and the previous one both missed (deleted, or moved out of the connected teams or repository) and, when the pull reached the cap, those older than every issue it kept. Webhooks keep it current between pulls. Answers issues (pulled), removed, capped (true when the tracker had more than limit) and limit (1500). Needs a project or workspace admin.",
         "parameters": [
           {
             "name": "project_id",
