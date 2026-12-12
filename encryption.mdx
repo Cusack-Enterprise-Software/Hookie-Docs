@@ -1,0 +1,58 @@
+---
+title: "Encryption"
+description: "Hookie encrypts your workspace's stored data with its own key, on top of the encryption at rest its cloud provider applies. See what is encrypted and rotate your workspace key."
+icon: "lock"
+---
+
+Everything Hookie stores is encrypted at rest by its cloud provider. On top of that, Hookie encrypts your workspace's content with a key that belongs to your workspace alone. A copy of the database, a backup, or a leaked access token shows only ciphertext, and no other workspace's key can open your data.
+
+It covers every workspace, on every plan. There is nothing to set up.
+
+## How the keys fit together
+
+- **Platform root key.** Held in a managed secrets store, never in the database. It protects every workspace key.
+- **Workspace key.** One per workspace, created the first time your workspace stores encrypted data. It protects your data keys.
+- **Data keys.** A new key each day for each kind of data (events, deliveries, workflows, Data workspace, Brain, secrets). These encrypt the data itself.
+
+Keys exist unprotected only in memory, while a request is being served, and for at most five minutes. They are never written to logs.
+
+Each stored item is encrypted with AES-256-GCM and bound to the workspace, project, table and row it belongs to. An item copied anywhere else does not open, even inside your own workspace.
+
+## What is encrypted
+
+Hookie encrypts the content you send and the content Hookie makes from it. Encryption is turned on for one kind of data at a time:
+
+| Kind of data | What gets encrypted |
+| --- | --- |
+| Events | The body, headers and query string of each request as it arrived, and the record each one became |
+| Deliveries | The bodies Hookie sends to your destinations and the responses they return |
+| Workflows and AI | The inputs and outputs of workflow steps and AI agent runs |
+| Brain | Document originals, earlier document versions, and mirrored issue descriptions |
+| Secrets | Destination secrets, signing secrets and connection credentials |
+
+**Settings → Encryption** shows which of these encrypt new data in your workspace today, and since when.
+
+Some fields stay readable so Hookie can find and count your data: ids, timestamps, dataset names, statuses and sizes. Brain search vectors also stay readable, because similarity search runs on them. So do Data workspace table rows and their change history, memories and their versions, the Brain keyword index and synced agentic-context files: queries, filters and search run on that text in the database, and keeping it readable keeps them fast. The Encryption page lists these too.
+
+## Searching encrypted data
+
+Search works the same way it always has. When you search payloads for text, Hookie first narrows by everything else you asked for (time range, dataset, source), then decrypts the newest matching items and searches them, up to 1,000 encrypted items per search. If a search reaches that limit, the answer says so (`scan.capped` in the API), and a narrower time range finds the rest.
+
+## Rotating your workspace key
+
+Owners and admins can rotate the workspace key from **Settings → Encryption → Rotate workspace key**. Rotation protects your existing data keys with the new workspace key; your data is not rewritten, so it takes a moment however much you store. Every rotation is recorded in the audit log.
+
+Hookie also rotates each workspace key once a year, data keys every day, and the platform root key once a year.
+
+Agents and API keys can read the Encryption page but cannot rotate keys.
+
+## When a workspace is deleted
+
+When a closed workspace reaches the end of its grace period and is purged, Hookie destroys its keys first, before deleting any data. From that moment nothing left of the workspace, including any backup, can be decrypted. Until the purge, a closed workspace can still be reopened.
+
+## API
+
+- `GET /admin/api/encryption` returns the workspace key's id and age, each kind of data with whether it encrypts new data, what stays readable, and the rotation schedule.
+- `POST /admin/api/encryption/rotate` rotates the workspace key. Owners and admins only, and never an agent.
+
+Hookie does not offer bring-your-own-key or hold-your-own-key today.
