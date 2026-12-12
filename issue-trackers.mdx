@@ -17,7 +17,7 @@ You bring **your own key**. Hookie runs no app in your tracker: it reads the tra
    - **GitHub**: your own fine-grained personal access token, from **GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens**. Give it **Issues: read** on the repository. Then enter the repository as `owner/name`.
 4. Choose **Connect**.
 
-Hookie checks the key with the tracker, stores it encrypted and never shows it again. It then pulls up to 300 recently updated issues.
+Hookie checks the key with the tracker, stores it encrypted and never shows it again. It then pulls the newest issues: up to **1,500 per tracker**, the most recently updated first.
 
 Only workspace owners and admins, and the project's project admins, connect trackers. Connected agents cannot set a key.
 
@@ -28,13 +28,17 @@ Hookie creates an endpoint in the project for the tracker's webhook, and checks 
 - If the key may add webhooks (a Linear admin's key, or a GitHub token with webhook access to the repository), Hookie adds the webhook itself.
 - If not, Hookie shows the URL once (and, for GitHub, the secret) for an admin to add by hand. For a Linear webhook added by hand, send Linear's signing secret with `POST /admin/api/projects/{project}/integrations/linear/webhook-secret`.
 
-**Pull now** fetches recent issues again at any time.
+**Pull now** fetches the newest 1,500 again at any time, and says how many it pulled. Pulls also tidy the copy: an issue the tracker no longer returns (deleted, or moved to a team or repository the project does not follow) is removed once two pulls in a row miss it, and issues older than the newest 1,500 are removed when a pull reaches the cap. Links you made to an issue are kept, and come back if the issue does.
+
+## Finding an issue
+
+The **Issues** table on the project's **Brain** page searches every mirrored issue, not only the loaded page: type words from the identifier, title, assignee or a label. Every word has to match, so `checkout dana` finds Dana's checkout issues.
 
 ## For agents
 
 | Tool | What it does |
 | --- | --- |
-| `list_project_issues` | The project's issues: open by default, or closed or all, with a text filter. |
+| `list_project_issues` | The project's issues: open by default, or closed or all. `q` matches words in the identifier, title, assignee or labels; up to 250 a page, with `total` for paging. |
 | `get_project_issue` | One issue by id or identifier (`ENG-12`, `#12`), with its links. |
 | `link_issue` | Link an issue to a memory, decision, document, pull request or URL. |
 
