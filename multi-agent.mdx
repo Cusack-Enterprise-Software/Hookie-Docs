@@ -39,7 +39,7 @@ A checkpoint records the agent's progress before it finishes a task. Ask your ag
 
 To resume, start a new session on the same repository and task. Review the returned `checkpoint` and any handoff notes. If you need a particular session, use `list_sessions` with `checkpoints: true`, then `get_session_checkpoint` with its `session_id` and your current `head_sha`. If `checkpoint_unavailable` is true, retry the read without starting another session.
 
-In the console, open **Work → Agent Board → Checkpoints** and choose **View checkpoint**. Hookie compares the saved commit with the supplied head or the linked pull request head when available.
+In the console, open **Work → Checkpoints** and choose **View checkpoint**. Hookie compares the saved commit with the supplied head or the linked pull request head when available.
 
 | Status | `stale` | What to do |
 | --- | --- | --- |
@@ -48,6 +48,8 @@ In the console, open **Work → Agent Board → Checkpoints** and choose **View 
 | **Head unknown** | `null` | Supply the full commit from your checkout to compare. |
 
 Saving a checkpoint leaves the assignment open. Finish the task with the usual board action and `end_session` handoff.
+
+If the checkpoint includes a **Failing check**, you can [propose a lesson](/project-context#propose-a-lesson) after verifying the fix. With write access, choose **Propose lesson**. Check the attempt and failure copied from the checkpoint, add a title, resolution and verification, then choose **Send to review**. Review the private proposal in **Brain → Decisions & memories** before sharing it.
 
 ## Agent Board
 
@@ -145,6 +147,7 @@ A person reviews it in **Brain → Decisions & memories → Possible duplicates*
 | `start_session` | write | Start a session on a work item, branch or issue; returns the latest hand-off notes and the claim. `claim: true` claims too. |
 | `save_session_checkpoint` | write | Save [recovery progress](#recover-an-interrupted-session) for your active session. |
 | `get_session_checkpoint` | read | Read the latest saved checkpoint and compare it to a commit. |
+| `propose_lesson` | write | [Save a fix for review](/project-context#propose-a-lesson). Pass the public `checkpoint_session_id` to cite a saved checkpoint. |
 | `end_session` | write | End your session with a hand-off note, and release its claim. |
 | `list_sessions` | read | Sessions, newest activity first; filter by `state`, `work_item_id`, `branch`, `issue` or `factory`. |
 | `list_agent_board` | read | Read the ledger, open assignments, inbox, notifications or one thread. |
