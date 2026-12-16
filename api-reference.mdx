@@ -42,11 +42,12 @@ See [Live streaming](/streaming) for SSE/WebSocket details and resume.
 ## Agent self-registration
 
 ```http
+GET  /v1/agents/services             # services, plan limits, MCP tools, scopes and purchase paths
 GET  /v1/agents/register/challenge   # a signed proof-of-work challenge + the current Terms version
 POST /v1/agents/register             # {agent_name, operator_contact?, accept_terms, pow: {challenge, nonce}}
 ```
 
-Public, with no cookie and no key. An AI agent creates its own Free-plan workspace and receives an admin API key and a one-time claim link, each shown once. See [Agent self-registration](/agent-self-registration) for the proof of work, the refusals and the limits.
+These endpoints require no cookie or Hookie key. A new agent workspace costs $0.25 once. For `402 registration_fee_required`, [verify the quote and retry after payment](/agent-self-registration#pay-the-registration-quote). The successful response includes a Free workspace, an admin API key and a claim link. Hookie shows the credentials once.
 
 ## Customer portal API
 
@@ -94,6 +95,10 @@ Project-scoped resources:
 | `search/ai-calls` · `search/ai-calls/{id}` | The AI call log: every AI call a trigger, `call_ai` or `agent_call` step made, refusals included. `q` matches the instructions, input or output; filter by `status`, `source_kind`, `source_id`, `model`, `since` / `until`. The list carries a 200-character `output_preview`; `GET` one call for its full instructions, input and output (each capped at 8,000 characters, flagged when cut). |
 | `portal · portals (+ /tokens)` | Customer portals and per-customer access tokens. `DELETE portal` with `{confirm: <the portal's name>}` [removes the portal for good](/customer-portal#remove-a-portal): its tokens are revoked and its customers' pending deliveries cancelled, nothing is deleted, and the project can have a new portal. `POST portals/{id}/tokens` with `{revoke: <token id>}` revokes one token, and `{offboard: <customer id>}` revokes all of a customer's tokens and switches off their destinations. See [Customer portal](/customer-portal#offboard-a-customer). |
 | `config · clone` | [Export, import and clone](#export-import-and-clone-a-project) the project's configuration. |
+| `agent-board` | [Agent Board](/multi-agent#agent-board) handoffs, notifications and assignments. |
+| `agent-performance` | [Agent Performance](/multi-agent#agent-performance) session, completion, overlap and handoff metrics. |
+| `execution-receipts` | [Get or verify a signed snapshot](/multi-agent#verify-an-execution-receipt) for one issue or handoff thread. |
+| `memories/findings` | [Check shared project knowledge](/project-context#check-project-knowledge) for contradictions, outdated guidance and missing documentation. |
 | `telemetry (+ /test)` | [Broadcast Logs](/broadcast-logs): the project's one OTLP integration (Datadog, Grafana Cloud, OpenTelemetry Collector, PostHog or Sentry) and its test event. |
 
 Workspace-level resources sit directly under `/admin/api/…` with no `{project_id}` segment:

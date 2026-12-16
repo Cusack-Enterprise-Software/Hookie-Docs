@@ -49,14 +49,14 @@ For Claude on the web or desktop, add Hookie as a custom connector: open [Settin
 
 No credential goes in that file, because there isn't one to put there. The first request your agent makes is refused with a pointer to Hookie's authorization server (WorkOS AuthKit, the same place you sign in). The agent registers itself there, opens a sign-in in your browser, and from then on holds a token it refreshes on its own. That is the standard OAuth 2.1 authorization-code flow with PKCE, the same one you would get from any well-behaved MCP client.
 
-You do not need a Hookie account first. If you have never signed in to Hookie, sign up on that same page (email code, Google or GitHub): the first time your agent calls Hookie, your account and a Free workspace are set up for you, exactly as a first console sign-in would. Because that agent is how you joined, it starts able to build (create and change endpoints, rules, destinations and the rest), not read-only; administering the workspace still needs the console. Any agent you connect after that starts read-only as usual. Sign in to the console with the same method to change what each agent may do.
+You can sign up on the authorization page with an email code, Google or GitHub. Your first agent request creates a Free workspace with no signup fee. That agent starts with write access. Later connections start read-only. Sign in to the console with the same method to change access. If you want the [signup trial](/billing#the-sign-up-trial), choose it in the console before creating your first workspace.
 
 <Tip>
   For something that runs unattended, such as a CI job or your own backend, with nobody at a browser to sign in, create an [API key](/api-keys) instead. `/mcp` accepts it as a bearer token, and its role decides which tools it can call.
 </Tip>
 
 <Tip>
-  For an agent that should have a Hookie account of its **own**, with no person signing in at all, see [Agent self-registration](/agent-self-registration). The agent registers itself on the Free plan and gets an admin API key, and a person can claim the workspace later.
+  For an agent that needs its own workspace, [self-registration](/agent-self-registration) costs $0.25 once. The agent receives an admin API key for the Free workspace. A person can claim it later.
 </Tip>
 
 ## Claude Code plugin
@@ -186,6 +186,10 @@ Needs `hookie:read`:
 | `get_workspace` | The workspace's slug, id, your role and plan. The slug is the first segment of every public endpoint URL. |
 | `list_members` | The people in the workspace: `user_id`, `email`, `name`, `role` and `joined_at`, owner first, and the plan's `max_members` (`null` for unlimited). Read-only: there is no tool to invite, change a role or remove anyone. |
 | `list_projects` | The workspace's projects. |
+| `get_brain_findings` | [Check project knowledge](/project-context#check-project-knowledge) for possible conflicts, stale entries and documentation gaps. |
+| `list_agent_board` | Read [handoffs and alerts](/multi-agent#agent-board) without claiming work. |
+| `get_agent_performance` | Read [session and handoff metrics](/multi-agent#agent-performance) by factory. |
+| `get_execution_receipt · verify_execution_receipt` | [Get or verify a signed snapshot](/multi-agent#verify-an-execution-receipt) for an issue or handoff. |
 | `get_project_overview` | A project's details plus its dataset summary. |
 | `list_datasets` | Datasets in a project, with record counts. |
 | `query_records` | One page of a dataset's records (optionally through a saved view), with the whole count, for `limit`/`offset` paging. |
@@ -214,6 +218,7 @@ Needs `hookie:write`:
 
 | Tool | What it does |
 | --- | --- |
+| `update_agent_board` | [Post, claim or complete a handoff](/multi-agent#let-a-coding-agent-pick-up-work) using a private session handle. |
 | `create_webhook · update_webhook · delete_webhook` | Endpoints. Create needs only a `name`: the `slug` is made from it when left out, and the `dataset` defaults to the name as an identifier, or `default`. Update changes enabled, name, dataset, the IP allowlist, the form redirect URL, the allowed browser origins, the URL verification it answers and its [provider signature verification](/endpoint-verification). The tool tells the agent to ask you for the provider's signing secret rather than invent one; it is never returned. |
 | `rotate_webhook_verification_secret` | Replace the provider signing secret an endpoint verifies with, keeping the old one verifying for `overlap_hours` (default 24; 0 ends it at once). Neither secret is returned. |
 | `create_webhook_version` | A new version of an endpoint with its own URL, criteria, mappings or dataset; the old version keeps working. `slug` is the endpoint's `base_slug`. Change or retire a version with `update_webhook` / `delete_webhook` on its id. |

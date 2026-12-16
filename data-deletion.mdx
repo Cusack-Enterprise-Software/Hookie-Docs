@@ -94,16 +94,22 @@ Closing does three things:
 
 <Steps>
   <Step title="Cancels the subscription, now">
-    A paid plan is cancelled in Stripe immediately, so nothing more is charged. If Stripe cannot cancel it, nothing else happens and the console says so.
+    Hookie cancels the workspace subscription in Stripe immediately. If Stripe cannot cancel it, closure stops and the console says so. Review any [ZeroClick subscriptions](/billing#agent-services-and-payments) separately.
   </Step>
   <Step title="Suspends the workspace, now">
     Endpoints and ingest keys answer `403` with `reason: "workspace_suspended"`, nothing is delivered, schedules and sources stop, and settings are read-only. Members can still sign in, read everything and export.
   </Step>
-  <Step title="Deletes everything after 14 days">
+  <Step title="Deletes workspace data after 14 days">
     Every project, record, raw submission, delivery, workflow run, AI call, setting, secret, key and membership is permanently deleted. The audit log is kept for its own retention (at least a year), and the workspace's name is removed.
   </Step>
 </Steps>
 
 During those 14 days every page shows when the data will be deleted, and the owner can choose **Keep this workspace** to reopen it exactly as it was. A subscription the closure cancelled is not restarted: subscribe again from **Plan & billing**.
 
-Closing a workspace does not delete your personal account, because you may belong to other workspaces. To delete it, email [privacy@hookie.ai](mailto:privacy@hookie.ai). The [privacy policy](https://hookie.ai/legal/privacy) describes what is kept and for how long.
+## Request personal account erasure
+
+Closing a workspace leaves your personal account and other memberships in place. To request account erasure, email [privacy@hookie.ai](mailto:privacy@hookie.ai). Identify the scope of your request and leave credentials out of the message. If you own a workspace that will continue, transfer ownership first. A workspace erasure requires separate authorization.
+
+After verification, Hookie blocks sign-in and revokes personal credentials. Completed erasure removes your profile, memberships, access grants, private Brain data and read history. It replaces personal attribution on shared records. Shared work, files, names embedded in text and external copies may remain. Ask the workspace owner to review those separately.
+
+A verified request for immediate workspace erasure has no undo period. The 14-day grace period applies to ordinary owner closure. Audit and record custody entries have a minimum one-year retention period. Financial records, security records, usage totals and backups follow separate retention rules. Hookie retains a digest of the old identity to block stale credentials. See the [privacy policy](https://hookie.ai/legal/privacy) for details.

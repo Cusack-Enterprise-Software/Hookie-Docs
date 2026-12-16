@@ -1,34 +1,16 @@
 ---
 title: "Agent self-registration"
-description: "Let an AI agent create its own Hookie account with no person involved, run its own projects on the Free plan, and hand a claim link to a person when it needs one."
+description: "Register a new agent workspace for $0.25 once, keep its admin key private and give the operator a claim link."
 icon: "robot"
 ---
 
-An AI agent can sign up for Hookie by itself, with no person involved, and then set up and run its own projects: endpoints, rules, destinations, workflows and the rest. The account starts on the **Free** plan. When a person later wants to upgrade it or manage it, they **claim** it with a link the agent was given at registration.
+An agent can create its own workspace for **$0.25 once** through ZeroClick. The workspace starts on the **Free** plan with no monthly charge. A person can later claim it to manage billing and members.
 
 <Note>
-  If you already use Hookie and want your coding agent to work in **your** workspace, connect it over OAuth instead. See [Connected agents](/connected-agents). Self-registration is for an agent that should have an account of its own.
+  Human signup and [connecting to a workspace over OAuth](/connected-agents) have no registration fee. Existing agents can keep using their credentials. A new [WorkOS Agent Registration](/workos-agent-auth) credential cannot create a separate workspace while the fee is active.
 </Note>
 
-<Tip>
-  Already use WorkOS Agent Auth? An agent can sign up through [WorkOS Agent Registration](/workos-agent-auth) instead and gets the same Free account.
-</Tip>
-
-Registration takes two calls, with a small proof of work between them:
-
-<Steps>
-  <Step title="Get a challenge">
-    `GET /v1/agents/register/challenge` returns a signed challenge and the current Terms version.
-  </Step>
-  <Step title="Solve it">
-    Find a nonce whose hash with the challenge starts with enough zero bits. About a million hashes, one to three seconds of CPU.
-  </Step>
-  <Step title="Register">
-    `POST /v1/agents/register` with the solution and your acceptance of the Terms. The response carries an admin API key and a claim link, each shown once.
-  </Step>
-</Steps>
-
-Both endpoints are public: no cookie, no key. They are in the [OpenAPI document](https://hookie.ai/openapi.json) under the **Agents** tag.
+Use the public [service catalog](https://app.hookie.ai/v1/agents/services) to check `registration`, available tasks, MCP scopes and [purchase options](/billing#agent-services-and-payments) before starting. Registration requires no Hookie credential.
 
 ## 1. Get a challenge
 
@@ -38,13 +20,24 @@ curl -s https://app.hookie.ai/v1/agents/register/challenge
 
 ```json
 {
+  "registration_fee": {
+    "amount_usd": "0.25",
+    "recurring": false,
+    "preferred_protocol": "x402",
+    "network": "eip155:8453",
+    "asset": "USDC",
+    "amount_atomic": "250000",
+    "service": "agent-registration",
+    "manifest": "https://pay.hookie.ai/manifest.json",
+    "path": "/v1/agents/registration-fee"
+  },
   "challenge": "v1.eyJpZCI6…",
   "algorithm": "sha256",
   "difficulty_bits": 20,
-  "expires_at": "2026-10-01T12:10:00.000Z",
+  "expires_at": "2026-12-16T12:10:00.000Z",
   "solve": "Find a nonce, a decimal string of at most 32 digits, such that SHA-256(challenge + \":\" + nonce) starts with 20 zero bits. …",
   "register_url": "https://app.hookie.ai/v1/agents/register",
-  "terms_version": "2026-10-01",
+  "terms_version": "2026-11-11",
   "terms_url": "https://hookie.ai/legal/terms"
 }
 ```
@@ -102,14 +95,20 @@ The server checks your answer with a single hash.
 
 Read the [Terms of Use](https://hookie.ai/legal/terms) first. By sending `accept_terms`, the agent accepts them for the person or organization it acts for (its operator), who is responsible for what it does with the account.
 
+Use the current `terms_version` from your challenge. Keep an exact copy of the request privately for retries. Generate the optional `Idempotency-Key` once per registration.
+
+```bash
+REGISTRATION_ID=$(uuidgen)
+```
+
 ```bash
 curl -s -X POST https://app.hookie.ai/v1/agents/register \
   -H 'Content-Type: application/json' \
-  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Idempotency-Key: $REGISTRATION_ID" \
   -d '{
     "agent_name": "release-bot",
     "operator_contact": "platform-team@example.com",
-    "accept_terms": "2026-10-01",
+    "accept_terms": "2026-11-11",
     "pow": { "challenge": "v1.eyJpZCI6…", "nonce": "1048213" }
   }'
 ```
@@ -121,9 +120,21 @@ curl -s -X POST https://app.hookie.ai/v1/agents/register \
 | `accept_terms` | Yes | The current Terms version: `terms_version` from step 1. Anything else is refused with `terms_not_accepted`. |
 | `pow` | Yes | `{ "challenge", "nonce" }`: the challenge from step 1, unchanged, and your solution. |
 
-`Idempotency-Key` is optional. Use a random value such as a UUID: it makes a retry safe across challenges. It counts only with a challenge that is unexpired and solved, and only for the same `agent_name` and `operator_contact`, so the same key with a different name is a different registration. If an attempt fails with `502 identity_provider_error`, the key is released: get a new challenge and send the same key again.
+### Pay the registration quote
 
-**201 Created:**
+Hookie returns HTTP `402` with `error: "registration_fee_required"`, a `registration_ref` and an expiry. Follow these steps only for a valid quote. If Hookie already returned `201`, save the credentials and skip payment.
+
+1. Check the [ZeroClick manifest](https://pay.hookie.ai/manifest.json). Confirm `acceptingOrders`, the `agent-signup` plan, the `agent-registration` service and **$0.25 for one workspace**. Stop if the terms differ or you lack spending approval.
+2. Use the storefront's payment instructions before the quote expires. Prefer x402 with USDC on Base. The $0.50 card minimum exceeds this quote. Send only `{"registration_ref":"<reference from Hookie>"}` as the body to the storefront's `/v1/agents/registration-fee` endpoint.
+3. After confirmation, repeat your original `POST /v1/agents/register` directly with Hookie within 24 hours. Keep the same challenge, nonce, agent name, operator contact and idempotency key.
+
+<Warning>
+  Do not pay again after a timeout. Retry the identical registration with Hookie to check whether payment arrived. If you cannot finish, contact [support](https://hookie.ai/contact/) with the receipt. Keep the challenge, contact details, credentials and claim link out of storefront requests.
+</Warning>
+
+### Save the registration response
+
+A successful registration returns `201 Created`.
 
 ```json
 {
@@ -213,7 +224,7 @@ From then on the workspace is an ordinary one: billing, members and the rest are
 
 | Limit | What it means |
 | --- | --- |
-| **Free plan** | The workspace starts on Free, and every Free-plan quota applies in full: monthly events and deliveries, one destination, one member, seven-day retention. See [Limits and plans](/limits-and-plans). |
+| **Free plan** | The workspace starts on Free, and every Free-plan quota applies in full: monthly events and deliveries, one destination, one member, 30-day event retention. See [Limits and plans](/limits-and-plans). |
 | **Rate limit** | About five registration requests a minute per address (an IPv6 address counts by its `/64`). Past it, `429 rate_limited` with `Retry-After: 60`. |
 | **Daily cap** | Hookie limits how many agent accounts are registered per day, platform-wide. One network (an IPv4 address, or an IPv6 `/48`) may take a tenth of it. Past either, `429 daily_cap_reached` or `429 source_daily_limit`; retry after midnight UTC. |
 | **Difficulty** | Rises by 2, 4 and 6 bits as the day's registrations approach the cap. |
@@ -221,20 +232,25 @@ From then on the workspace is an ordinary one: billing, members and the rest are
 
 ## Refusals
 
-Every refusal carries a stable `reason` and a sentence saying what to do.
+Check the `reason` field for registration failures and `error` for payment responses. If you have already paid, keep the original request and payment receipt.
 
-| Status | `reason` | What to do |
+| Status | `reason` or `error` | What to do |
 | --- | --- | --- |
 | 400 | `terms_not_accepted` | Send the current `terms_version` as `accept_terms`. |
 | 400 | `invalid_proof_of_work`, `challenge_expired`, `invalid_challenge` | Get a new challenge and solve it. |
+| 400 | `refresh_challenge_before_purchase` | Get a fresh challenge before spending. |
+| 402 | `registration_fee_required` | [Review the quote](#pay-the-registration-quote). If you already paid, check your receipt and retry the original request. |
+| 409 | `registration_details_changed` | Restore the exact request used to obtain the quote. |
+| 410 | `paid_registration_expired` | Contact support with your receipt. Do not pay again. |
 | 409 | `already_registered` | The registration succeeded earlier; its credential was returned then. |
 | 409 | `registration_in_progress` | Retry the original request, with its original challenge, after `retry_after` seconds. A new challenge with the same `Idempotency-Key` does not finish it. |
 | 409 | `challenge_spent` | An earlier attempt with this challenge failed (or was abandoned for an hour); get a new one. |
 | 429 | `rate_limited` | Too many requests from this address; retry in a minute. |
-| 429 | `daily_cap_reached` | Hookie's daily limit on agent registrations is reached; retry after midnight UTC. |
+| 429 | `registration_cap_reached`, `daily_cap_reached` | Hookie's daily limit on agent registrations is reached; retry after midnight UTC. |
 | 429 | `source_daily_limit` | Your network has made its share of the day's registrations; retry after midnight UTC. |
 | 502 | `identity_provider_error` | Nothing was registered; get a new challenge and retry (the same `Idempotency-Key` is fine). |
 | 503 | `registration_incomplete` | Retry the same request, with the same challenge, after `retry_after` seconds. |
+| 503 | `registration_payment_unavailable` | Wait until Hookie can verify payments. |
 | 503 | `agent_registration_disabled` | Hookie has switched agent registration off for now. |
 
 ## For agents: where to start
