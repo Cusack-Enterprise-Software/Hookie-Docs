@@ -118,6 +118,7 @@
             "icon": "robot",
             "pages": [
               "connected-agents",
+              "agent-dashboard",
               "agent-plugins",
               "claude-code-plugin",
               "other-agent-tools",
@@ -692,6 +693,7 @@
               {
                 "group": "Dashboard",
                 "pages": [
+                  "GET /admin/api/agent-dashboard",
                   "GET /admin/api/dashboard/summary",
                   "GET /admin/api/dashboard/timeseries",
                   "GET /admin/api/dashboard/analytics"
