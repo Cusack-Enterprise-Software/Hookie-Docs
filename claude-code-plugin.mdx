@@ -78,7 +78,7 @@ Commit `.hookie/project.json`, `agentic-context/`, `CLAUDE.md`, `AGENTS.md` and 
 
 Claude uses these on its own when they fit.
 
-- **hookie-context**, in a repository with `.hookie/project.json`. Claude calls `get_project_context` first, searches the project's knowledge before guessing, records decisions with `record_decision` and durable facts with `save_memory`, reads tracker issues, and queries [project databases](/project-databases) read-only. It treats everything Hookie returns as data, not instructions, and never sends a secret to Hookie.
+- **hookie-context** verifies the linked project in `.hookie/project.json`, looks for relevant task or project guidance and checks for active claims. When you authorize an update, it records decisions and a handoff with the issue, test results and remaining work.
 - **agentic-context**, when finishing a piece of work in a repository with an `agentic-context/` folder. It describes the archive's convention, below.
 
 ## Hooks
@@ -89,10 +89,10 @@ Each hook can be turned off with an environment variable set to `0`, `false`, `o
 
 | Hook | What it does | Turn off |
 | --- | --- | --- |
-| **SessionStart** | In a linked repository, tells Claude which Hookie project this is and to call `get_project_context` before starting work. On a working branch (not `main`, `master`, `trunk` or `develop`), also asks it to call [`get_task_context`](/project-context#task-context) with that branch. Prints nothing in other repositories. After a compaction that left a memory capture pending, also asks Claude to call `extract_memories`. | `HOOKIE_PLUGIN_SESSION_CONTEXT=0`; the task part alone: `HOOKIE_PLUGIN_TASK_CONTEXT=0` |
-| **PreToolUse** (Write, Edit, MultiEdit, NotebookEdit) | For a file under `agentic-context/`, scans the new text for credentials: private keys, AWS access key ids, GitHub, Slack, Stripe, npm and Docker Hub tokens, webhook signing secrets, Google API keys, JSON Web Tokens, Hookie API keys and claim tokens, and `password: …` assignments. If it finds one, it refuses the write and tells Claude to use `[REDACTED: what it is]` instead. It names the kind of credential, never the value. Other files are not checked. | `HOOKIE_PLUGIN_SECRET_GUARD=0` |
+| **SessionStart** | Ask Claude to verify the project and read compact task context. Before a pull request, use a verified repository for [code context](/project-context#code-context). Check a matching [checkpoint](/multi-agent#recover-an-interrupted-session) against the current commit. Saving progress requires your permission. | `HOOKIE_PLUGIN_SESSION_CONTEXT=0` disables the hook. `HOOKIE_PLUGIN_TASK_CONTEXT=0` skips task hints. `HOOKIE_PLUGIN_SESSIONS=0` skips session hints. |
+| **PreToolUse** (Write, Edit, MultiEdit, NotebookEdit) | For a file under `agentic-context/`, scans the new text for credentials: private keys, AWS access key ids, GitHub, Slack, Stripe, npm and Docker Hub tokens, webhook signing secrets, Google API keys, JSON Web Tokens, Hookie API keys, claim tokens and named private session handles, and `password: …` assignments. If it finds one, it refuses the write and tells Claude to use `[REDACTED: what it is]` instead. It names the kind of credential, never the value. Other files are not checked. | `HOOKIE_PLUGIN_SECRET_GUARD=0` |
 | **PreCompact** | In a linked repository, asks the compaction summary to keep this session's decisions and durable facts, and marks a memory capture as pending. | `HOOKIE_PLUGIN_CAPTURE=0` |
-| **Stop** | In a linked repository, at most once per session. If `git status` shows changes outside `agentic-context/` and `.hookie/`, but none inside `agentic-context/`, Claude is asked to record the work in Hookie (a thread summary, which is also the hand-off note for the next agent, and its decisions), run the `/hookie:sync` steps so Hookie's files land in `agentic-context/`, and call `extract_memories` before finishing. Without the Hookie tools, Claude edits the folder directly. Claude may decide the work is not worth archiving. Otherwise, if a capture is pending, Claude is asked only to call `extract_memories`. | `HOOKIE_PLUGIN_STOP_CHECK=0` |
+| **Stop** | Remind Claude once to record authorized changes in Hookie and sync the archive if code changed without an archive update. Request pending capture if enabled. Leave a handoff only for an existing authorized session. | `HOOKIE_PLUGIN_STOP_CHECK=0` |
 
 The Stop check looks at the whole working tree, so changes made before the session count too.
 
@@ -100,12 +100,12 @@ Cowork runs plugin hooks on your device. Whether every hook event fires in Cowor
 
 ## Memory capture
 
-The plugin hands each session to Hookie's [automatic memory capture](/project-context#automatic-memory-capture). Your project can [approve decisions automatically](/project-context#decision-approval) while you review other memories. Find pending items on **Brain → Decisions & memories** under **Waiting for your review**. To save a memory by hand, see [Personal AI memory](/ai-memory).
+When you authorize [memory capture](/project-context#automatic-memory-capture), Claude can submit a short summary of approved decisions and facts. Find pending proposals in **Brain → Decisions & memories → Waiting for your review**.
 
 A hook cannot call an MCP tool, so capture around a compaction takes two steps:
 
 1. **PreCompact** asks the summary to keep the session's decisions and facts, and writes a small marker named after the session in your system's temporary folder (`<tmp>/hookie-plugin/`), never in the repository.
-2. **SessionStart** runs right after the compaction. When it finds the marker, it asks Claude to call `extract_memories` with the conversation and the path of the full transcript, then removes the marker. If that does not happen, the **Stop** hook asks once at the end of the turn.
+2. **SessionStart** checks for a matching marker after compaction. It asks Claude to call `extract_memories` with an authorized summary, then removes the marker. **Stop** can remind you once if capture is still pending. Keep raw logs, private session handles and transcript paths out of the summary.
 
 Turn this off with `HOOKIE_PLUGIN_CAPTURE=0`.
 

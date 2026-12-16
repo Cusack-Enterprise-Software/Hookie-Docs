@@ -47,6 +47,14 @@ In the console, open **Work → Checkpoints** and choose **View checkpoint**. Ho
 | **Commit changed** | `true` | Compare the changes since the checkpoint before resuming. |
 | **Head unknown** | `null` | Supply the full commit from your checkout to compare. |
 
+### Copy a checkpoint resume prompt
+
+To move an unfinished task to another coding client, open **Work → Checkpoints → View checkpoint**. Choose **Copy resume prompt** and paste the prompt into the new client. If your browser blocks the clipboard, select and copy the prompt in the dialog.
+
+The prompt contains read-only instructions, the project ID and the public session ID. Checkpoint notes, branch names and private handles stay out of the clipboard. The receiving agent needs its own access and reads the **latest** saved checkpoint, which may have changed since you copied the prompt.
+
+Ask the agent to compare the checkpoint to its own checkout and verify the task and test results. If Hookie cannot find the project, check [which workspace the connection uses](/connected-agents#choose-its-workspace). The prompt leaves assignments and review status unchanged.
+
 Saving a checkpoint leaves the assignment open. Finish the task with the usual board action and `end_session` handoff.
 
 If the checkpoint includes a **Failing check**, you can [propose a lesson](/project-context#propose-a-lesson) after verifying the fix. With write access, choose **Propose lesson**. Check the attempt and failure copied from the checkpoint, add a title, resolution and verification, then choose **Send to review**. Review the private proposal in **Brain → Decisions & memories** before sharing it.
