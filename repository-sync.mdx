@@ -92,7 +92,9 @@ Mirrored files are documents with source `repo`. Files under `agentic-context/` 
 - **Sync now**, in the console or with the `sync_project_repo` tool. Anyone who can write to the project's context may sync, agents included.
 - **Once a day**, in case a push was missed.
 
-A sync handles up to 25 changed files at a time; larger changes finish within a few minutes. **Change** sets another branch or other paths for one repository; files that no longer match leave the brain.
+A sync handles up to 25 changed files at a time. Hookie schedules the rest automatically. Use **Change** to select another branch or edit the paths for one repository. Files that no longer match leave the brain.
+
+If a text file stays pending because a sync stopped before uploading it, Hookie can resume the same file once after an hour of inactivity. The branch, path, contents and connection owner must still match. Your earlier version stays available while the upload is pending. Use **Sync now** to check again. Keep the repository connected so Hookie can preserve its history.
 
 ## Repository map
 
