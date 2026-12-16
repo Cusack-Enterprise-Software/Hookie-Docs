@@ -43,15 +43,43 @@ Enabling remediation can merge an existing or future pull request and change pro
 | Variable `HOOKIE_DISPATCH_ACTOR` | Required. The exact GitHub login that owns the separate Actions token you give Hookie. |
 | Variable `HOOKIE_CI_WORKFLOW` | The trusted workflow filename. Defaults to `ci.yml`. |
 | Variable `HOOKIE_CI_JOB` | The exact name of the required job in that workflow. Defaults to `verify`. |
-| Variable `HOOKIE_PRODUCTION_ENVIRONMENT` | The GitHub environment your pipeline deploys to. Defaults to `production`. |
+| Variable `HOOKIE_PRODUCTION_ENVIRONMENT` | The GitHub environment your pipeline deploys to. Defaults to `production`. Keep it separate from `hookie-remediation`. |
+| Variable `HOOKIE_RELEASE_ACTOR` | Required by the current workflow. The exact GitHub login your trusted release pipeline uses to create both the deployment and its status. Restrict this identity to trusted workflows. |
 
 ### Check deployment reporting
 
-Your pipeline must publish a [GitHub deployment](https://docs.github.com/en/rest/deployments/deployments#create-a-deployment) for the exact commit produced by the merge, with `production_environment` set to `true`. Use the configured environment name on both the deployment and its `success` status. The workflow waits about 20 minutes for confirmation. A green build alone leaves the deployment unconfirmed.
+Your pipeline must publish a [GitHub deployment](https://docs.github.com/en/rest/deployments/deployments#create-a-deployment) for the exact commit produced by the merge, with `production_environment` set to `true`. Use the configured environment name and release identity on both the deployment and its status.
+
+Run your production health checks after rollout. Replace `<sha>` below with the full merge commit SHA. Use the exact description for the result.
+
+| Probe result | Deployment status | Description |
+| --- | --- | --- |
+| Healthy | `success` | `hookie:healthy:<sha>` |
+| Confirmed unhealthy after rollout | `failure` | `hookie:unhealthy:<sha>` |
+
+The workflow waits about 20 minutes for confirmation. A failed build, timed-out probe or missing report leaves health unconfirmed. Reserve the unhealthy result for a verified failure of the deployed revision.
+
+Existing installations can keep using the previous approved workflow, which checks deployment success only. Before saving new automation settings, configure the release identity and health reporting, then replace the workflow with the [current template](https://hookie.ai/hookie-remediate.yml).
+
+### Prepare optional rollback
+
+<Warning>
+Rollback is off by default. Restoring an earlier release can reintroduce the vulnerability. Leave it off for irreversible migrations or if your platform cannot safely restore a specific deployment. Test recovery in isolation first.
+</Warning>
+
+Hookie can request a restoration through GitHub Actions. You supply the workflow that restores production and verifies the result. Hookie checks the workflow’s path and active state.
+
+1. Add `.github/workflows/hookie-rollback.yml` to the protected default branch. Accept four required string inputs through `workflow_dispatch` named `failed_sha`, `failed_deployment_id`, `restore_sha` and `restore_deployment_id`. Restrict who can dispatch, rerun and edit it.
+2. Serialize rollback with production deployments. Check the latest two deployments, the protected branch tip and the live revision. The failed deployment must still be current and the preceding one must be healthy at the merge’s first parent. Stop on any mismatch. Deduplicate requests by failed deployment ID.
+3. Restore the saved artifact from `restore_deployment_id`. Require the live deployment ID and SHA to match the failed release at the moment of the switch. Leave the Git branch and merge intact.
+4. Have the trusted release identity publish a **new** production deployment for the restored SHA with automatic merging disabled. Recheck health before publishing a `success` status with the description `hookie:restored:<failed_deployment_id>:<restore_sha>`. Substitute the actual failed deployment ID and full restored SHA.
+5. In the `hookie-remediation` environment, set `HOOKIE_AUTO_ROLLBACK` to `true`. Add a separate `HOOKIE_ROLLBACK_TOKEN` secret for this repository with **Actions** write access to dispatch the rollback workflow. Keep that token in GitHub.
+
+With rollback enabled, the latest deployment before the merge must already report the protected branch’s current commit as healthy. The workflow requests restoration only for a confirmed unhealthy deployment of the exact merge. It waits up to 20 more minutes for confirmation. Missing, stale or conflicting evidence requires manual review.
 
 ## Authorize and follow a fix
 
-In **Configure**, check **Automatically merge eligible fixes and deploy to production**. Enter the **Separate GitHub Actions token**, type the exact `owner/repository` to confirm and choose **Save settings**. Scheduled scans and **Scan now** can both start a run.
+In **Configure**, check **Automatically merge eligible fixes and deploy to production**. If you have [prepared rollback](#prepare-optional-rollback), you can also choose **Roll back if production health checks fail**. Enter the **Separate GitHub Actions token**, type the exact `owner/repository` to confirm and choose **Save settings**. Scheduled scans and **Scan now** can both start a run.
 
 Hookie considers high and critical alerts with a published fix, complete scan coverage and an existing, linked Dependabot security pull request with a successful Actions run. GitHub creates the pull request. The workflow checks all of the following before merging.
 
@@ -62,7 +90,11 @@ Hookie considers high and critical alerts with a published fix, complete scan co
 
 Other changes need manual review.
 
-Open **Remediation** for the pull request, commit, workflow and outcome. Hookie starts one repair at a time per repository and does not automatically retry the same alert and pull request commit. If deployment fails or remains unverified, check the GitHub run and your deployment pipeline before taking further action. The merge may have succeeded. A failed or unverified repair turns off automation and removes the Actions token. Monitoring continues. Investigate the release before enabling automation again. Resolve the same commit manually or obtain a new PR revision.
+Open **Remediation** for the pull request, commit, workflow and outcome. Hookie starts one repair at a time per repository and does not automatically retry the same alert and pull request commit.
+
+**Restored** means production returned to the previously healthy revision. The remediation run deliberately ends in failure because the security update is no longer deployed. The merge remains on the branch. Check your deployment pipeline before the next push.
+
+A restoration, failure or unverified outcome turns off automation and removes Hookie’s saved Actions token. Monitoring continues. Check the GitHub run and the live revision before enabling automation again. Resolve the same commit manually or obtain a new PR revision.
 
 To stop new runs, clear automatic remediation and choose **Save settings**. Cancel any active runs separately in GitHub.
 

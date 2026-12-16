@@ -21,7 +21,14 @@ Open **Sources → Issue trackers** in the project. Each tracker has its own con
 
 To use a token instead, choose **Fine-grained token** if the form offers both methods. Enter the repository as `owner/name`. Grant **Issues** read access on that repository and **Webhooks** read and write access if Hookie should add the webhook. Paste the token and choose **Connect**.
 
-To change how an existing tracker connects, choose **Reconnect**. The GitHub App keeps the repository fixed. Authorize the app or enter a new token, then choose **Save**. This keeps your issue links. **Disconnect** deletes the links.
+### Change GitHub Issues access
+
+1. Choose **Reconnect** beside **GitHub Issues**. Keep the old credential active until you verify the replacement.
+2. Authorize the GitHub App or enter a new token with **Issues** read access. The repository stays fixed.
+3. Choose **Review change** and check the connection method and repository. Choose **Back** to revise the choice or **Cancel** to leave the connection unchanged.
+4. Choose **Confirm change** and check **Brain → Issues**. Hookie keeps the existing webhook and issue links. The [repository connection](/repository-sync#change-or-revoke-access) stays separate.
+
+If the tracker changed during review, reload and start again. For older connections, Hookie may need **Webhooks** read access to verify the original repository. If verification fails, leave the tracker connected and [contact support](https://hookie.ai/contact/). **Disconnect** deletes your issue links.
 
 ### Connect Linear
 

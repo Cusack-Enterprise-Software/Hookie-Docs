@@ -14,21 +14,30 @@ The agent signs in as you. You control its access and can revoke it in the conso
 
 ## Test your first connection
 
-**Connect agent** shows your workspace plan and the end date of any active trial. Connecting leaves your plan unchanged. Free includes the connection test. If you’re offered a [trial at signup](/billing#the-sign-up-trial), you can opt in before creating the workspace.
+Sign in or [create a Hookie account](https://app.hookie.ai/#/signup). If you’re offered a [trial at signup](/billing#the-sign-up-trial), you can opt in before creating the workspace. Choose **Connect agent** at the bottom of the sidebar. The connection test works on Free and leaves your plan unchanged.
 
-For a quick check before sharing project content, sign in and select your workspace. Under **Try a read-only check**, copy the prompt to your agent only if it may see the list of projects you can access.
+If your agent [registered its own workspace](/agent-self-registration#verify-the-new-workspace), use the key returned at registration to verify that workspace. The steps below connect an agent to your account over OAuth.
+
+### 1. Check the account and workspace
+
+Check your signed-in account, workspace, plan and any trial end date. To change the workspace in the console, select it and choose **Switch workspace**. Existing connections keep their assigned workspace. To move one, [change its access](#choose-its-workspace). Once the right workspace is active, choose **Continue to setup**.
+
+### 2. Connect your client
+
+Choose Claude Code, Codex, Cursor, Claude or another MCP client. Follow the instructions and sign in to Hookie. If you’ve already connected the client, skip installation.
+
+For a quick check before sharing project content, use **Try a read-only check**. The console fills in the workspace ID. Send the prompt only if the agent may see your project list.
 
 ```text
-Use Hookie’s list_projects once. Report only the number of projects. Make no changes.
+Use Hookie’s get_workspace. Stop unless tenantId is "<workspace ID>". Then use list_projects once. Report only the number of projects. Make no changes.
 ```
 
-To verify a read of a specific project, complete the full test.
+### 3. Verify project access
 
-1. Open the project you want the agent to read. Choose **Connect agent** and check the workspace and plan at the top.
-2. Choose Claude Code, Codex, Cursor, Claude or another MCP client. Follow the instructions for that client and sign in to Hookie. If you've already connected the client, skip the installation step.
-3. Choose **Test connection**. Confirm the project and the connection. **Read access granted** means the connection has permission to try the read.
-4. Review the prompt before copying it to your agent. It asks for `list_projects` and then `get_project_context` for the selected project with `shared: false`. The client receives project context, including the notes it can access. The prompt asks it to report only success or an error and make no changes.
-5. Run the prompt in that client. Return to Hookie and choose **Check again**. **Project context read verified** means Hookie recorded a new successful read for this connection and project since you opened the check.
+1. Choose **Test connection** and select an existing project. If you’re a workspace owner or admin with room for another project, you can choose **New delivery project**, enter a name and choose **Create project**. The new [Delivery project](/delivery-projects) is visible to the workspace. You connect repositories separately.
+2. Choose **Your connection in this workspace**. **Read access granted** means the connection has permission to try the read.
+3. Review the prompt before copying it to the client. It asks the agent to check the workspace ID with `get_workspace`, confirm the project appears in `list_projects` and call `get_project_context` with `shared: false`. It tells the agent to stop on a mismatch. The client receives the project notes it can access. The prompt asks it to report only success or an error and make no changes.
+4. Run the prompt in that client. Return to Hookie and choose **Check again**. **Project context read verified** means Hookie recorded a new successful read for this connection and project since you opened the check.
 
 The test uses the [Brain read log](/brain-reads). Signing in, listing tools or viewing the project in the console cannot verify the read. A new context read by another session using the same connection also counts. The test does not grant permissions.
 
