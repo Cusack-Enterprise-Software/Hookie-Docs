@@ -59337,10 +59337,10 @@
                     "type": "string",
                     "description": "GitHub only: owner/name."
                   },
-                  "reconnect_at": {
+                  "reconnect_revision": {
                     "type": "string",
-                    "format": "date-time",
-                    "description": "For an in-place GitHub Issues credential change, send the reviewed tracker's updated_at and the same repository. A stale review or unverified repository identity returns 409. Preserves the webhook and issue links."
+                    "pattern": "^[a-f0-9]{64}$",
+                    "description": "For an in-place GitHub Issues credential change, send the reviewed tracker's reconnect_revision and the same repository. A stale review or unverified repository identity returns 409. Preserves the webhook and issue links."
                   }
                 },
                 "required": [
@@ -60788,10 +60788,10 @@
                     "writeOnly": true,
                     "description": "Your own GitHub fine-grained token for this repository. It needs Contents: read. Add Webhooks: write if Hookie should add the push webhook. Create it in GitHub under Settings, Developer settings. Write-only."
                   },
-                  "reconnect_at": {
+                  "reconnect_revision": {
                     "type": "string",
-                    "format": "date-time",
-                    "description": "For an in-place credential change, send the reviewed connection's updated_at, the same repository and branch, and omit sync_paths. A stale review or unverified repository identity returns 409. Preserves the webhook and Package Monitor history."
+                    "pattern": "^[a-f0-9]{64}$",
+                    "description": "For an in-place credential change, send the reviewed connection's reconnect_revision, the same repository and branch, and omit sync_paths. A stale review or unverified repository identity returns 409. Preserves the webhook and Package Monitor history."
                   },
                   "branch": {
                     "type": "string",
@@ -61152,10 +61152,10 @@
                     "writeOnly": true,
                     "description": "Your own GitHub fine-grained token for this repository. It needs Contents: read. Add Webhooks: write if Hookie should add the push webhook. Create it in GitHub under Settings, Developer settings. Write-only."
                   },
-                  "reconnect_at": {
+                  "reconnect_revision": {
                     "type": "string",
-                    "format": "date-time",
-                    "description": "For an in-place credential change, send the reviewed connection's updated_at, the same repository and branch, and omit sync_paths. A stale review or unverified repository identity returns 409. Preserves the webhook and Package Monitor history."
+                    "pattern": "^[a-f0-9]{64}$",
+                    "description": "For an in-place credential change, send the reviewed connection's reconnect_revision, the same repository and branch, and omit sync_paths. A stale review or unverified repository identity returns 409. Preserves the webhook and Package Monitor history."
                   },
                   "branch": {
                     "type": "string",
