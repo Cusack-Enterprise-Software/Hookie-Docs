@@ -22,7 +22,7 @@ The **Brain** page shows one part at a time: **Decisions & memories** (with anyt
 
 ## The Brain page
 
-Open a project and choose **Brain**. Under **Decisions & memories**, you can [choose how to approve decisions](#approving-agents-decisions).
+Open a project and choose **Brain**. Under **Decisions & memories**, you can [choose how to approve decisions](#decision-approval).
 
 - **Waiting for your review** shows your own pending decisions and memories. Choose **Review** to set who can read an item and approve it. **Reject** deletes it.
 - **Decisions and memories**, filterable by kind. **Record a decision** files a decision everyone on the project can read.
@@ -64,7 +64,7 @@ Any memory or decision can carry tags. Four of them mean something to coding age
 
 List the memories with one tag with `list_memories` and `tag`, or `GET memories?tag=convention`. Automatic capture uses these tags when they fit.
 
-## Approving agents' decisions
+## Decision approval
 
 To save new decisions automatically, open **Brain → Decisions & memories** in the project. Under **Decision approval**, select **Auto-approve** and click **Save**. You can also change the same setting under **Sources → Capture & storage**.
 
@@ -97,7 +97,7 @@ A connected agent can hand Hookie the session it just worked through with `extra
 - **Secrets are removed first.** Anything shaped like a credential is redacted before the model reads the session, and a proposal that still holds one is dropped.
 - **The session is not stored.** Hookie keeps only the proposals. The AI usage log records the session's size, not its text or the proposals.
 
-A workspace owner or admin can set **Session capture** under **Sources → Capture & storage → Automatic memory capture**. This controls ordinary memories and any decisions set to [Follow capture settings](#approving-agents-decisions).
+A workspace owner or admin can set **Session capture** under **Sources → Capture & storage → Automatic memory capture**. This controls ordinary memories and any decisions set to [Follow capture settings](#decision-approval).
 
 | Setting | What happens |
 | --- | --- |
