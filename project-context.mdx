@@ -38,6 +38,21 @@ Choose the tab that matches the file you need. You can bookmark each tab separat
 
 In **Documents** or **Agentic context**, choose **Open** to read a document and **Show history** to see its earlier versions (see [Version history](#version-history)). Documents are shown as formatted Markdown. Links open in a new tab, and only web, email and in-page links are followed: a document cannot run script or change the page.
 
+## Check Brain health
+
+Open **Brain → Health** for a read-only overview of this project. Anyone who can read the project can check the counts. Choose **Refresh** for an updated report.
+
+| Signal | What to check |
+| --- | --- |
+| **Connected sources** | Check the last sync attempt for each repository, issue tracker or knowledge connector. A file can finish syncing before its text is ready for search. |
+| **Indexing failures** | Open **Documents** or **Agentic context** and inspect the error. Correct mirrored files at their source. The counts include only current copies of mirrored files. |
+| **Paused by usage limits** | Check how many documents can retry automatically. With Workspace Brain, the owner can choose **Review member allowances** to [adjust a member’s share](/brain-ingestion#resume-indexing-after-a-usage-limit). For other pauses, check source access and inclusion settings. |
+| **Knowledge freshness** | Review approved, shared memories and decisions with no expiry that haven’t changed in 90 days. They still count as current. Expired and superseded entries are counted separately. |
+
+Only a signed-in workspace owner with unrestricted access sees estimates for how many more passages the workspace and their own account can index. These estimates depend on both remaining embedding tokens and vector writes. The page leaves documents, decisions and allowances unchanged.
+
+Use `GET /admin/api/projects/{project_id}/brain/health` for the project overview. Agent connections and API keys receive project counts and source status without the owner’s capacity estimates.
+
 ## Check project knowledge
 
 In **Brain → Decisions & memories**, choose **Check knowledge**. Hookie checks shared entries in this project on demand. It excludes private notes and drafts, and leaves every source unchanged.

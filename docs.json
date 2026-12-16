@@ -496,6 +496,7 @@
                   "POST /admin/api/projects/{project_id}/brain/graph/edges",
                   "DELETE /admin/api/projects/{project_id}/brain/graph/edges",
                   "GET /admin/api/projects/{project_id}/brain/graph/context",
+                  "GET /admin/api/projects/{project_id}/brain/health",
                   "GET /admin/api/projects/{project_id}/brain/context",
                   "GET /admin/api/projects/{project_id}/brain/task-context",
                   "GET /admin/api/projects/{project_id}/brain/task-activity",

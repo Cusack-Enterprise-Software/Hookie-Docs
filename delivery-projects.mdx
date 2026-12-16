@@ -14,7 +14,7 @@ With the GitHub App, you can authorize repository and issue sync in your browser
 
 ## 1. Create the project
 
-Open **Projects**, choose **Create a project**, and under **Start with** pick **Delivery**. Owners and admins create projects.
+Open **Projects**, choose **Create a project**, and under **Start with** pick **Delivery**. Workspace owners and admins can also choose **New delivery project** while [testing an agent connection](/connected-agents#test-your-first-connection).
 
 A Delivery project starts with settings suited to coding agents, all of which you can change later under **Sources › Capture & storage**:
 
@@ -30,7 +30,7 @@ On **Sources → Repository**, choose **Connect a repository**. [Authorize the G
 
 A Delivery project mirrors `agentic-context/`, `docs/**/*.md`, `CLAUDE.md`, `AGENTS.md`, `docs/adr/` and every `README.md` into its brain, keeps a short [repository map](/repository-sync#repository-map) of the layout and build commands (never your source files), and keeps the project's `agentic-context/` in step with git: Hookie's copy comes first, and a clash goes to a person. See [Repository sync](/repository-sync).
 
-The same webhook reports pull requests, reviews, CI and deployments, which become [work items](/work-items).
+The same webhook reports pull requests, reviews, CI and deployments, which become [work items](/work-items). To replace a token or switch to the GitHub App, use [Reconnect](/repository-sync#change-or-revoke-access) to keep your sync settings and monitoring history.
 
 ## 3. Connect your issue tracker
 
@@ -38,13 +38,13 @@ On **Sources → Issue trackers**, [connect GitHub Issues](/issue-trackers#conne
 
 ## 4. Connect your coding agents
 
-Each person connects their own agent with their own Hookie account. A new agent starts read-only: widen it to write in **Settings → Connected agents** and pin it to the project there.
+Each person connects their own agent with their own Hookie account. Review the agent’s permissions in **Settings → Connected agents**. You can limit it to a project and grant write access when needed. Read access is enough to test the connection.
 
 - **Claude Code**: install the [Hookie plugin](/claude-code-plugin) and run `/hookie:setup`. It links the repository to the project and asks for the task's context when a session starts on a working branch.
 - **Codex, OpenCode, Antigravity, GitHub Copilot**: use their [Hookie plugin](/agent-plugins).
 - **Cursor and any other MCP client**: point it at `https://app.hookie.ai/mcp` and add Hookie's managed block to `AGENTS.md`. See [Codex, Cursor and other agents](/other-agent-tools).
 
-The checklist on **Overview** checks for a connection with access to this project. Use [Test connection](/connected-agents#test-your-first-connection) to verify that your agent can read project context.
+The checklist on **Overview** checks for a connection with access to this project. Use [Test connection](/connected-agents#test-your-first-connection) to verify that your agent can read project context. If the agent can read the project but can’t find a document, check [Brain → Health](/project-context#check-brain-health) for sync errors and indexing limits.
 
 ## 5. Add deploy and incident sources
 
@@ -80,13 +80,15 @@ Agents read the same data with `list_work_items` and `get_work_item`. See [Work 
 
 An agent that knows its issue or branch calls `get_task_context` and gets, in one call, the issue and what is linked to it, its pull requests, the latest failed check, the project's conventions and the memories and documents that match, within a token budget. Tag memories `convention`, `gotcha`, `runbook` or `adr` so the right ones come first. See [Task context](/project-context#task-context).
 
-On a new branch, use [code context](/project-context#code-context) to look up guidance by file, symbol or dependency. For parallel work, create [handoffs with prerequisites](/multi-agent#coordinate-parallel-work). Ask each agent to [save checkpoints](/multi-agent#recover-an-interrupted-session) so another session can recover interrupted work.
+On a new branch, use [code context](/project-context#code-context) to look up guidance by file, symbol or dependency. For parallel work, [target each handoff to a repository and branch](/multi-agent#coordinate-parallel-work) and add any prerequisites. Ask each agent to [save checkpoints](/multi-agent#recover-an-interrupted-session) so another session can recover interrupted work.
 
 As agents work they record decisions with `record_decision` and leave a hand-off note as a thread summary, so the next agent in any tool starts from it. When a pull request merges, its description and review comments are read and proposed as memories, following the project's capture setting.
 
 ## 8. Keep a person in the loop
 
 Workflows can pause for a person's approval, and two templates are made for Delivery projects: **CI red on an agent branch** sends a diagnosis back to the coding agent once someone approves, and **Incident after a deploy** builds a context pack and calls your rollback hook only after approval. A connected agent or API key can never approve. See [Delivery workflow templates](/delivery-workflow-templates).
+
+[Package monitor rollback](/package-monitor#prepare-optional-rollback) has separate controls. If you enable it in Hookie and GitHub, a confirmed unhealthy security update can trigger your recovery workflow without another prompt.
 
 ## How long work is kept
 

@@ -17,7 +17,7 @@ A project connects one branch from each of several repositories, up to its plan'
 | Pro | 5 |
 | Team | 20 |
 
-The GitHub App and fine-grained tokens use the same plan limits and prices. Each connection has its own authorization, branch, paths and webhook. A push syncs only its own repository. Connecting a repository the project already has replaces that connection. One past the limit is refused with `repo_limit_reached` and a link to upgrade. The webhooks Hookie adds for repositories do not count against the project's endpoint limit.
+The GitHub App and fine-grained tokens use the same plan limits and prices. Each connection has its own authorization, branch, paths and webhook. A push syncs only its own repository. For an existing repository, [change access on its current row](#change-or-revoke-access). One past the limit is refused with `repo_limit_reached` and a link to upgrade. The webhooks Hookie adds for repositories do not count against the project's endpoint limit.
 
 **Each push re-indexes the files that changed** and removes the files you deleted. Repository sync can add its own push webhook and leaves repository files unchanged. The optional [Package monitor](/package-monitor) uses a separate credential to start automatic remediation if an admin enables it. For `agentic-context/`, Hookie is primary and git is the fallback: see [below](#hookie-is-primary-for-agentic-context).
 
@@ -62,13 +62,15 @@ If Hookie cannot register the webhook, it shows the URL and secret once. A repos
 
 ### Change or revoke access
 
-To update a token or switch between a token and the GitHub App, use the existing connection. This works even at your repository limit.
+To update a token or switch between a token and the GitHub App, use the existing connection. This works even at your repository limit. Keep the old credential active until you verify the new connection.
 
 1. Open **Sources → Repository** and choose **Reconnect** on the existing row.
-2. [Authorize the GitHub App](#authorize-the-github-app) or enter a new fine-grained token. For enabled package monitoring, grant **Dependabot alerts** read access. Keep the separate Actions token for remediation.
-3. Keep the current branch. Hookie preselects it when available. For a longer list, choose **Load more branches** until you find it. Review the sync paths and choose **Reconnect and sync**.
+2. [Authorize the GitHub App](#authorize-the-github-app) or enter a new [fine-grained token](#use-a-fine-grained-token). Grant **Contents** read access. Add **Dependabot alerts** read access for package monitoring and **Pull requests** read access for automatic remediation. Keep the separate Actions token for remediation.
+3. Keep the current branch. Hookie preselects it when available. For a longer list, choose **Load more branches** until you find it.
+4. Choose **Review change**. Check the old and new connection methods, repository, branch and required permissions. **Back** lets you revise the choice. **Cancel** leaves the existing Hookie connection in place.
+5. Choose **Confirm change** and check the sync status. Hookie keeps the sync paths, webhook, Package monitor settings, separate Actions token, scan results and repair history. [GitHub Issues](/issue-trackers#change-github-issues-access) has its own connection.
 
-Hookie verifies the original GitHub repository and branch before keeping your Package monitor settings, Actions token, scan results and repair history. If verification fails, check the new credential’s access to the repository, its existing webhook and Dependabot alerts. Leave the connection in place while you fix permissions. [GitHub Issues](/issue-trackers) has its own connection.
+If the connection changed while you were reviewing it, reload and check the latest settings. Hookie checks the repository’s identity even if its name matches. For an older connection, Hookie may need **Webhooks** read access to verify the registered webhook. If Hookie can’t confirm the original repository, leave it connected and [contact support](https://hookie.ai/contact/).
 
 <Warning>
 Use **Change** to edit the branch or paths. Changing the branch or disconnecting the repository clears Package monitor settings, the saved Actions token, scan results and repair history. Workflows already running in GitHub can still deploy. [Configure monitoring again](/package-monitor#start-with-read-only-monitoring) after a branch change.
