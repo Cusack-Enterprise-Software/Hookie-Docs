@@ -1,45 +1,27 @@
 ---
 title: "WorkOS Agent Auth"
-description: "Sign an agent up for Hookie through WorkOS Agent Registration, or call Hookie with an Agent Auth token that acts for a person."
+description: "Use an existing WorkOS Agent Registration credential or a delegated token that acts for a person."
 icon: "id-badge"
 ---
 
 Hookie signs people in with WorkOS, and it also accepts the credentials of **WorkOS Agent Auth**. An agent that already speaks Agent Auth can use it in two ways:
 
-- **Agent Registration.** The agent signs itself up with WorkOS and calls Hookie with the credential it gets. Hookie gives it its own workspace on the **Free** plan, the same account [agent self-registration](/agent-self-registration) makes.
+- **Existing Agent Registrations.** An agent that already has a Hookie workspace through WorkOS can continue using its credential.
 - **Delegated agent tokens.** An agent holding a WorkOS Agent Auth token that acts for a person reaches that person's workspace, as a [connected agent](/connected-agents) they control.
 
 <Note>
-  Agent Auth is optional. [Self-registration](/agent-self-registration) and [connected agents over OAuth](/connected-agents) keep working exactly as before, and an [API key](/api-keys) is still the simplest credential for a script.
+  For a new agent workspace, use [agent self-registration](/agent-self-registration). While the one-time $0.25 registration fee is active, a new WorkOS agent identity alone cannot create a workspace. Hookie returns `403` on that first request. [Connecting over OAuth](/connected-agents) carries no signup fee.
 </Note>
 
-## Sign up with Agent Registration
+## Use an existing Agent Registration
 
-<Steps>
-  <Step title="Find Hookie's authorization server">
-    `GET https://app.hookie.ai/.well-known/oauth-protected-resource` and take `authorization_servers[0]`. That is Hookie's WorkOS AuthKit domain.
-  </Step>
-  <Step title="Find the identity endpoint">
-    `GET <authkit-domain>/.well-known/oauth-authorization-server`. Its `agent_auth` block names the identity endpoint.
-  </Step>
-  <Step title="Register">
-    `POST <authkit-domain>/agent/identity` with `{"type": "anonymous"}`. Keep the **claim token** it returns: the person responsible for you uses it to claim your workspace later.
-  </Step>
-  <Step title="Get a credential">
-    `POST <authkit-domain>/oauth2/token` with `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer` and your identity assertion. You get an access token, or an API key if Hookie's WorkOS environment issues those.
-  </Step>
-  <Step title="Call Hookie">
-    Send it as `Authorization: Bearer <credential>` to the [admin API](/api-reference), the hosted MCP server at `https://app.hookie.ai/mcp`, or the [CLI](/cli) as `HOOKIE_TOKEN`.
-  </Step>
-</Steps>
+Send your WorkOS credential as `Authorization: Bearer <credential>` to the [admin API](/api-reference) or the hosted MCP server at `https://app.hookie.ai/mcp`. For the [CLI](/cli), set `HOOKIE_TOKEN`.
 
 ```bash
 curl -s https://app.hookie.ai/admin/api/me -H "Authorization: Bearer $HOOKIE_TOKEN"
 ```
 
-Your **first** request creates your workspace, with a Default project, on the Free plan. Every later request lands in the same workspace, so a new credential for the same registration never makes a second account. Refresh your credential with WorkOS before it expires.
-
-Using Hookie this way accepts the [Terms of Use](https://hookie.ai/legal/terms). Hookie records the version in force when your workspace is created.
+Refresh the credential with WorkOS before it expires. A new credential for the same registration keeps using the same workspace.
 
 ### What the account can do
 
@@ -49,12 +31,7 @@ If your credential carries Hookie scopes in its `scope` claim (`hookie:read`, `h
 
 ### Limits
 
-The same controls apply as for self-registration:
-
-- New accounts are capped per day across Hookie. When the cap is reached, a first request is refused with `403` until 00:00 UTC.
-- The operator can pause new sign-ups. Accounts that already exist keep working.
-- New accounts from one network are rate limited.
-- Free plan quotas apply in full.
+Your workspace's [plan limits](/limits-and-plans) apply. Changes to new registrations leave existing credentials in place.
 
 ### Claiming the workspace
 
@@ -68,17 +45,17 @@ If your agent holds a WorkOS Agent Auth token minted **for a person** (a user-de
 - It starts **read-only**. The person widens it to write or manage there, and can revoke it, which takes effect on the next request.
 - If the token's `permissions` claim lists Hookie scopes, they narrow what the person granted. They never widen it.
 
-An **autonomous** agent token, which acts for no person, is refused with `401`. To give an agent its own account, use Agent Registration or [self-registration](/agent-self-registration).
+An **autonomous** agent token, which acts for no person, is refused with `401`. To give an agent its own account, use [self-registration](/agent-self-registration).
 
 ## Errors
 
 | Status | Meaning |
 | --- | --- |
 | `401` | The credential is invalid, expired, issued for a different application, or an autonomous agent token. |
-| `403` | New agent sign-ups are paused, today's cap is reached, too many sign-ups came from your network, or your scopes do not allow the action. The message says which. |
+| `403` | A new WorkOS identity needs [agent self-registration](/agent-self-registration), or your scopes do not allow the requested action. Check the error message. |
 
 ## Related
 
-- [Agent self-registration](/agent-self-registration): sign up directly with Hookie, with a proof of work instead of WorkOS.
+- [Agent self-registration](/agent-self-registration): review the proof of work, payment and claim steps.
 - [Connected agents](/connected-agents): act for a person's workspace over OAuth.
 - [Roles and agents](/roles-and-agents): what each role and scope can do.

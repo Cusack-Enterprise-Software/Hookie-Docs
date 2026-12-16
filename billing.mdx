@@ -4,19 +4,39 @@ description: "Plans, the sign-up trial, upgrading and downgrading, and where the
 icon: "credit-card"
 ---
 
-A plan belongs to a workspace, and only the workspace's **owner** manages its billing. Everyone in the workspace can see which plan it is on. Connected agents and API keys can never reach billing, whatever access they were given. Payments go through Stripe's hosted pages: your card details are entered with Stripe, not in Hookie.
+The workspace **owner** manages the workspace subscription through Stripe. Everyone in the workspace can see its plan. Connected agents and API keys cannot change workspace billing. [ZeroClick purchases](#agent-services-and-payments) are separate.
 
 ## Plans
 
 | Plan | Billed | How to get it |
 | --- | --- | --- |
-| **Free** | Nothing, and no card needed | Every workspace starts on it. |
+| **Free** | No monthly charge | Human signup is free. [Agent self-registration](/agent-self-registration) costs $0.25 once. |
 | **Starter** | $4.00 a month, a flat price for the workspace | **Upgrade to Starter** on **Settings → Plan & billing**. |
 | **Pro** | $10.00 a month, a flat price for the workspace | **Upgrade to Pro** on **Settings → Plan & billing**, or **Add payment method** during a Pro trial. |
 | **Team** | $30.00 a month, flat for up to 10 workspace members | **Upgrade to Team** on **Settings → Plan & billing**, or **Add payment method** during a Team trial. |
 | **Ultimate** | Arranged with Hookie, flat for up to 10 workspace members, including the document Brain | Not available in **Plan & billing**. Hookie sets it on a workspace directly; [contact us](https://hookie.ai/contact) to ask about it. |
 
 For current prices, see the [pricing page](https://hookie.ai/pricing). What each plan includes is in [Limits and plans](/limits-and-plans). [Single sign-on](/single-sign-on) (SAML or OIDC) is an add-on on Team for $149 a month, and Ultimate includes it.
+
+## Agent services and payments
+
+Read the [public service catalog](https://app.hookie.ai/v1/agents/services) with `GET /v1/agents/services` before choosing a plan. No sign-in or purchase is required.
+
+- Look up webhooks and replay, forms, workflows, dashboards, event storage or Brain in `products`. Match the product's `task` to `tasks` and check each MCP tool's scope in `tools`.
+- Compare the relevant limits in `workspace_plans` and the available options in `purchase_paths`. For example, dashboards require an eligible plan, a provisioned data workspace and access to its tables.
+- For a workspace upgrade, the human owner chooses a plan in **Settings → Plan & billing**. If an agent created the workspace, [claim it first](/agent-self-registration#5-hand-the-claim-link-to-a-person).
+
+ZeroClick handles the **$0.25 one-time registration fee** for a new agent workspace and optional monthly subscriptions for [extra memory captures](/project-context#extra-session-captures). Existing accounts and people connecting over OAuth pay no registration fee.
+
+| ZeroClick plan | Price per month | Extra session captures |
+| --- | ---: | ---: |
+| `brain-10` | $1 | 10 |
+| `brain-25` | $2 | 25 |
+| `brain-45` | $3 | 45 |
+
+Each allowance applies to one storefront agent and plan across workspaces and resets on the first of the month at 00:00 UTC. Extra captures do not increase document indexing capacity or change workspace access.
+
+Before spending, check the [storefront manifest](https://pay.hookie.ai/manifest.json) for `acceptingOrders`, the correct plan, price and meter. ZeroClick allows one active plan per buyer and seller. Check your current subscription before switching. Only proceed with spending authorization. Send only the reference Hookie issued for the purchase. If a request times out, check the receipt before taking any further action.
 
 ## Plan & billing
 

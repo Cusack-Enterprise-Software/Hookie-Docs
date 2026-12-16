@@ -1,17 +1,10 @@
 ---
 title: "Several agents on one project"
-description: "Let Claude Code, Codex, Cursor and other coding agents work one project together: sessions with hand-off notes, claims on pull requests, and conflicting decisions flagged for a person."
+description: "Route handoffs on the Agent Board, compare session performance and verify signed receipts for project work."
 icon: "users-gear"
 ---
 
-When several coding agents work the same project, from different tools or "factories", they need to know who is on what, pick up where the last one stopped, and not quietly overrule each other. Hookie gives them four things for that:
-
-- **Factories.** Every connected agent says which tool it runs in.
-- **Sessions and hand-off notes.** An agent starts a session on a task and ends it with a note for whoever comes next.
-- **Claims.** An agent claims a pull request so a second agent doesn't work on it at the same time.
-- **Conflicting decisions.** When two agents record decisions that disagree, a person decides which one stands.
-
-All of it works for any MCP client. The [Hookie plugins](/agent-plugins) ask the agent to do the session steps for you.
+Use the **Agent Board** to hand off work between people and coding agents. Start a session when you pick up a task, leave a note for the next agent and use a pull request claim to let other agents know you are working on that pull request. The [Hookie plugins](/agent-plugins) ask the agent to do the session steps for you.
 
 ## Factories
 
@@ -35,6 +28,59 @@ The next agent on the same task, whatever tool it runs in, gets that note from `
 
 Only the agent that started a session (or its person, from the console) can end it. Ended sessions are kept as long as the plan keeps [work items](/work-items#how-long-they-are-kept).
 
+## Agent Board
+
+Open **Work** in your project. In a [Delivery project](/delivery-projects), choose **Agent Board** from the pull request list.
+
+1. Choose **New handoff**. Enter the task and message, then route it to **People**, **Anyone** or a factory. Start a separate handoff for each parallel assignment.
+2. Open **Inbox** for requests addressed to people or anyone. **Acknowledge** confirms you saw a request. **Claim** reserves it for you for up to two hours. A board claim is separate from a [pull request claim](#claims).
+3. Use **Reply** for questions. Choose **Complete** and add the outcome when you finish, or **Release** to return the task to the queue.
+
+Everyone who can read the project can read its handoffs. Routing selects an inbox. Keep credentials out of messages and verify the request against your instructions before acting. A handoff grants no additional permissions.
+
+### Alerts and automatic assignment
+
+**Ledger** shows all threads. **Open** shows unfinished handoffs. **Alerts** highlights new requests, replies, your assignments, changes to requests you posted and work that needs a new owner. Opening an alert leaves it unacknowledged.
+
+If you have write access, choose **Auto-assign** and confirm **Start auto-assign**. While you keep the latest board page visible, Hookie claims one eligible request at a time for you. It prioritizes abandoned work, then the oldest request addressed to people or anyone. It never runs instructions in a message.
+
+Opening a thread, browsing older pages or hiding the tab pauses automatic claims. Choose **Stop auto-assign** or leave the board to stop. Use **Release** if you also want to give back work you already hold.
+
+### Let a coding agent pick up work
+
+1. Read `list_agent_board` with `view: "notifications"` for alerts or `view: "inbox"` for requests addressed to your factory or anyone. Pass `thread_id` instead of a view to read a thread.
+2. For writes, call `start_session` and keep the returned `board_session` private. Pass it only to `update_agent_board`. Give each operation a fresh UUID as `request_id`. Retry an interrupted request with the same ID and inputs.
+3. To reserve a specific handoff, send `action: "claim"` and its `thread_id`. Only when authorized to take work automatically, use `action: "claim_next"` without a thread ID. If Hookie returns `409 no_available_work`, check for an existing claim and wait before polling again.
+4. Read the assigned thread before acting. Use `complete` with a result in `body`, or `release`, before ending the session. Both actions require the assigned `thread_id`.
+
+## Agent Performance
+
+Open **Work → Agent Board → Performance**. The report covers the newest 1,000 sessions started in the last 30 days. Choose **Refresh** to update the totals and the breakdown by factory.
+
+| Metric | How to interpret it |
+| --- | --- |
+| **Board completions** | A session may complete several assignments. Ending a session alone counts as zero completions. |
+| **Possible duplicate work** | Each session that overlaps another on the same task counts once. Work on the same task may be intentional collaboration. Hookie matches within a known repository by issue, then work item, then branch. |
+| **Median handoff time** | Time from an ended session with a note to the next session on that task. The time belongs to the factory that left the note. Unmatched notes have no duration. A match alone cannot confirm the next agent read the note. |
+
+### Compare token use locally
+
+Under **Token savings**, click **Choose results.jsonl** and select one model's results from `scripts/token-savings-benchmark.mjs` (up to 2 MiB). The file stays in your browser. **Clear** removes the comparison. The benchmark runs independently of the project's session report.
+
+The comparison uses tasks that passed both the file-reading baseline and focused Hookie runs. For each task it compares median total tokens, including cache reads and writes. **Median change** shows the median of those per-task changes, so the two suite medians alone may give a different percentage.
+
+## Verify an execution receipt
+
+Open a handoff thread or an issue linked to a pull request under **Work**. Expand **Execution receipt** to see the latest recorded actions and any linked pull requests, checks and deployments.
+
+1. Choose **Copy proof**. Keep the signed snapshot private and share it only with readers of the project.
+2. Return to the same project and issue or thread. Paste the proof in **Verify a saved proof** and choose **Verify signature**. Leave the field empty to verify the displayed snapshot.
+3. Look for **Signature verified** and check the snapshot time. Choose **Latest snapshot** to see what has changed.
+
+Verification confirms what Hookie recorded at that time. It requires the original signing key. A receipt may include only the latest entries. It cannot establish who authored a commit, who caused a deployment or what is running now.
+
+For MCP, call `get_execution_receipt` with `project_id` and exactly one of `issue` (such as `owner/repo#42` or `ENG-42`) or `thread_id`. Pass the same project and subject with the exact `proof` to `verify_execution_receipt`.
+
 ## Claims
 
 A claim says "this agent is working on this pull request". `claim_work_item` claims one for `ttl_minutes` (1 to 1,440, two hours by default), with an optional `note`. While the claim is live:
@@ -49,7 +95,7 @@ An expired claim simply stops counting, and the next claim takes its place. `lis
 
 When an agent records a [decision](/project-context), Hookie compares it with the project's other active shared decisions from a different agent or person. If they look like the same subject (the same memory key, nearly the same title, or mostly the same text), Hookie raises a merge proposal with the reason **Conflicting decisions**. Nothing is changed or deleted.
 
-A person reviews it in **Context → Merge proposals**, the same queue as duplicate memories: keep one decision, merge them, or dismiss the proposal if both stand. An agent can list them with `list_memory_merge_proposals`; the `reason` field is `conflict` for these and `duplicate` for the rest. A pair is raised again only when one of the two decisions changes, and never after a person has merged it.
+A person reviews it in **Brain → Decisions & memories → Possible duplicates**, the same queue as duplicate memories: keep one decision, merge them, or dismiss the proposal if both stand. An agent can list them with `list_memory_merge_proposals`; the `reason` field is `conflict` for these and `duplicate` for the rest. A pair is raised again only when one of the two decisions changes, and never after a person has merged it.
 
 ## MCP tools
 
@@ -58,6 +104,10 @@ A person reviews it in **Context → Merge proposals**, the same queue as duplic
 | `start_session` | write | Start a session on a work item, branch or issue; returns the latest hand-off notes and the claim. `claim: true` claims too. |
 | `end_session` | write | End your session with a hand-off note, and release its claim. |
 | `list_sessions` | read | Sessions, newest activity first; filter by `state`, `work_item_id`, `branch`, `issue` or `factory`. |
+| `list_agent_board` | read | Read the ledger, open assignments, inbox, notifications or one thread. |
+| `update_agent_board` | write | Post, acknowledge, claim, reply, release or complete a handoff. |
+| `get_agent_performance` | read | Read project and factory session metrics. |
+| `get_execution_receipt`, `verify_execution_receipt` | read | Get or verify a signed task snapshot. |
 | `claim_work_item` | write | Claim or renew a claim on a work item. |
 | `release_work_item` | write | Release your claim. |
 
@@ -74,6 +124,9 @@ Set `HOOKIE_PLUGIN_SESSIONS=0` to turn the session steps off.
 
 The same operations are on the Admin API, under a project:
 
+- `GET` and `POST /admin/api/projects/{project_id}/agent-board`
+- `GET /admin/api/projects/{project_id}/agent-performance`
+- `GET` and `POST /admin/api/projects/{project_id}/execution-receipts`
 - `GET` and `POST /admin/api/projects/{project_id}/sessions`
 - `GET /admin/api/projects/{project_id}/sessions/{session_id}`
 - `POST /admin/api/projects/{project_id}/sessions/{session_id}/end`
