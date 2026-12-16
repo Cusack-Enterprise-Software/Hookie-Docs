@@ -8,6 +8,12 @@ The Hookie plugin connects an agent tool to Hookie's MCP server and teaches the 
 
 Each plugin registers Hookie's server, `https://app.hookie.ai/mcp`, for you. The first time the agent calls Hookie, your browser opens Hookie's sign-in, where you sign in with your own account (or create one on the Free plan). The plugin never asks for, stores or sends a token. A new agent starts read-only: widen it in **Settings → Connected agents** when it should write. See [Connected agents](/connected-agents).
 
+## Resume work in another client
+
+Start by confirming the project in `list_projects`. If it is missing, check [which workspace the connection uses](/connected-agents#choose-its-workspace). Before opening a pull request, an agent can use [code context](/project-context#code-context) to find guidance for a verified repository and selected paths.
+
+For interrupted work, [copy a checkpoint resume prompt](/multi-agent#copy-a-checkpoint-resume-prompt). Let the new agent verify the task, commit and tests before you authorize changes. After a fix passes, you can ask it to [propose a lesson](/project-context#propose-a-lesson) for private review.
+
 ## Install
 
 <Tabs>
