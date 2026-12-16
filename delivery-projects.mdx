@@ -44,7 +44,7 @@ Each person connects their own agent with their own Hookie account. A new agent 
 - **Codex, OpenCode, Antigravity, GitHub Copilot**: use their [Hookie plugin](/agent-plugins).
 - **Cursor and any other MCP client**: point it at `https://app.hookie.ai/mcp` and add Hookie's managed block to `AGENTS.md`. See [Codex, Cursor and other agents](/other-agent-tools).
 
-Once connected, the checklist on **Overview** is done.
+The checklist on **Overview** checks for a connection with access to this project. Use [Test connection](/connected-agents#test-your-first-connection) to verify that your agent can read project context.
 
 ## 5. Add deploy and incident sources
 
@@ -79,6 +79,8 @@ Agents read the same data with `list_work_items` and `get_work_item`. See [Work 
 ## 7. Let agents work from the task
 
 An agent that knows its issue or branch calls `get_task_context` and gets, in one call, the issue and what is linked to it, its pull requests, the latest failed check, the project's conventions and the memories and documents that match, within a token budget. Tag memories `convention`, `gotcha`, `runbook` or `adr` so the right ones come first. See [Task context](/project-context#task-context).
+
+On a new branch, use [code context](/project-context#code-context) to look up guidance by file, symbol or dependency. For parallel work, create [handoffs with prerequisites](/multi-agent#coordinate-parallel-work). Ask each agent to [save checkpoints](/multi-agent#recover-an-interrupted-session) so another session can recover interrupted work.
 
 As agents work they record decisions with `record_decision` and leave a hand-off note as a thread summary, so the next agent in any tool starts from it. When a pull request merges, its description and review comments are read and proposed as memories, following the project's capture setting.
 
