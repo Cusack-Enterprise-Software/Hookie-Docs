@@ -28,26 +28,31 @@ To mirror pages from Notion, Google Drive, Confluence or a public website instea
 A workspace owner, workspace admin or project admin can connect a repository. Connected coding agents can request a sync after you connect it. To mirror issues too, [connect GitHub Issues](/issue-trackers#connect-github-issues) separately.
 
 1. Open **Sources → Repository** in your project and choose **Connect a repository**.
-2. Enter the repository as `owner/name`. Leave **Branch** empty for the default branch and review **Paths to mirror**.
-3. [Authorize the GitHub App](#authorize-the-github-app) if available, or [use a fine-grained token](#use-a-fine-grained-token).
-4. Choose **Connect and sync**. Check the repository’s last sync and follow any webhook instructions.
+2. [Authorize the GitHub App](#authorize-the-github-app) to choose a repository and branch from GitHub. You can also [use a fine-grained token](#use-a-fine-grained-token) and enter them manually.
+3. Review **Paths to mirror** and choose **Connect and sync**. Check the repository’s last sync and follow any webhook instructions.
 
 ### Authorize the GitHub App
 
-Use these steps from either the repository or GitHub Issues form. You need admin access to the repository on GitHub. Signing in to Hookie with GitHub does not grant repository access.
+You need admin access to the repository on GitHub. Signing in to Hookie with GitHub does not grant repository access.
 
-1. Choose **GitHub App**. Select **Install or manage the Hookie GitHub App**. In GitHub, choose the account or organization and grant access to the repository you entered. If your organization requires approval, wait for its owner to approve the installation.
-2. Return to the Hookie form. Choose **Prepare GitHub sign-in**, then **Authorize on GitHub**. Approve access in the new tab.
-3. Return to the original tab and look for **Authorized by GitHub**. Choose **Check authorization** if the form still shows a pending request.
-4. Review the settings and confirm the connection in Hookie. Each authorization works once for the selected project, repository and type of connection. If the ten-minute request expires, start a new authorization.
+1. Choose **GitHub App** and open **Install or manage the Hookie GitHub App**. Select the account or organization and grant access to the repositories you want to connect. If your organization requires approval, wait for its owner to approve the installation.
+2. Return to Hookie. Choose **Prepare GitHub sign-in**, then **Authorize on GitHub**. Approve access in the new tab.
+3. Return to the original tab. Choose **Check authorization** if the form still shows a pending request.
+4. Choose a repository from the **Repository** list. Use **Filter repositories** to narrow a long list. For GitHub Issues, you can now choose **Connect** and skip branch selection.
+5. For repository sync, check **Branch**. Hookie preselects `main` for a new connection when available. If the repository has no `main` branch, choose a branch before connecting. If you plan to use [Package monitor](/package-monitor), select GitHub’s default branch even if it differs from `main`.
+
+The authorization expires after ten minutes. Confirm one connection at a time. To connect both repository sync and GitHub Issues, authorize each in its own form. You can reuse the same installation.
 
 Hookie uses OAuth to verify your access. It stores an encrypted reference to the installation and uses short-lived credentials for one repository at a time. Repository sync reads contents and pull requests. Issue sync reads issues. Both can manage webhooks. [Package monitor](/package-monitor) can read the dependency inventory and Dependabot alerts when you enable it. Automatic remediation needs separate approval and credentials.
 
-If Hookie cannot verify a repository, check the spelling, installation selection and your GitHub admin access. Hookie checks up to 2,000 repositories visible to you in the installation. If yours is outside that list, use a fine-grained token or ask the installation owner to review the selection.
+### Find a missing repository or branch
+
+- **Repository missing.** The list shows up to 500 repositories that the installation can access and that you administer. Check the GitHub account, your admin role and the installation’s repository selection. After changing access, authorize again to refresh the list. If the list is truncated, you can use a fine-grained token for an unlisted repository.
+- **Branch missing.** Choose **Load more branches** to fetch up to 100 more branches. Hookie can load up to 100 pages. If the repository is empty, push your first commit to GitHub before connecting.
 
 ### Use a fine-grained token
 
-Existing token connections keep working. Choose **Fine-grained token** if you see both methods. If the form shows only the token field, the GitHub App is unavailable on this deployment.
+Existing token connections keep working. Choose **Fine-grained token** if you see both methods. Enter the repository as `owner/name`. Enter the branch or leave **Branch** empty to use GitHub’s default branch.
 
 In GitHub, open **Settings → Developer settings → Personal access tokens → Fine-grained tokens**. Restrict the token to your repository and grant **Contents** read access. Add **Pull requests** read access for [review capture](/project-context#capture-when-a-pull-request-merges) and **Webhooks** read and write access to let Hookie register the webhook. Paste the token into **GitHub fine-grained token**. Hookie encrypts the token and never displays it again.
 
@@ -57,7 +62,7 @@ If Hookie cannot register the webhook, it shows the URL and secret once. A repos
 
 ### Change or revoke access
 
-To switch from a token to the GitHub App, choose **Reconnect** on the existing row, authorize the app, review the branch and paths, then choose **Reconnect and sync**. You can reconnect at your repository limit. Use **Change** to edit only the branch or paths.
+Choose **Reconnect** on the existing row to switch from a token to the GitHub App, even at your repository limit. The repository stays fixed. Hookie keeps your paths and preselects the connected branch when it appears in the list. If the branch is missing, choose **Load more branches** or select a replacement. Review the settings and choose **Reconnect and sync**. Use **Change** to edit only the branch or paths.
 
 <Warning>
 Reconnecting a repository or changing its branch clears Package monitor settings, the saved Actions token, scan results and repair history. Workflows already running in GitHub can still deploy. [Configure monitoring again](/package-monitor#start-with-read-only-monitoring) after the change.

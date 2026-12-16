@@ -26,7 +26,7 @@ The project opens on **Overview** with a checklist of the next three steps. Each
 
 ## 2. Connect your repositories
 
-On **Sources → Repository**, choose **Connect a repository**. Enter `owner/name`, review the branch and paths, then [authorize the GitHub App](/repository-sync#authorize-the-github-app) if available or enter a fine-grained token. Choose **Connect and sync**. A project connects up to 1 repository on Free, 2 on Starter, 5 on Pro and 20 on Team.
+On **Sources → Repository**, choose **Connect a repository**. [Authorize the GitHub App](/repository-sync#authorize-the-github-app) if available, then choose a repository and branch. Hookie preselects `main` when available. With a fine-grained token, enter the repository and branch manually. Review the paths and choose **Connect and sync**. A project connects up to 1 repository on Free, 2 on Starter, 5 on Pro and 20 on Team.
 
 A Delivery project mirrors `agentic-context/`, `docs/**/*.md`, `CLAUDE.md`, `AGENTS.md`, `docs/adr/` and every `README.md` into its brain, keeps a short [repository map](/repository-sync#repository-map) of the layout and build commands (never your source files), and keeps the project's `agentic-context/` in step with git: Hookie's copy comes first, and a clash goes to a person. See [Repository sync](/repository-sync).
 
@@ -34,7 +34,7 @@ The same webhook reports pull requests, reviews, CI and deployments, which becom
 
 ## 3. Connect your issue tracker
 
-On **Sources → Issue trackers**, [connect GitHub Issues](/issue-trackers#connect-github-issues) separately using the GitHub App or a token with **Issues** read access. For **Linear**, use a personal API key. Hookie mirrors the issues, and a pull request that says `Refs #12`, `Fixes ENG-123` or sits on a branch like `issue-12-…` is linked to its issue. See [Issue trackers](/issue-trackers).
+On **Sources → Issue trackers**, [connect GitHub Issues](/issue-trackers#connect-github-issues) separately. Authorize the GitHub App and choose a repository, or use a token with **Issues** read access. You don’t need to select a branch for issues. For **Linear**, use a personal API key. Hookie mirrors the issues, and a pull request that says `Refs #12`, `Fixes ENG-123` or sits on a branch like `issue-12-…` is linked to its issue. See [Issue trackers](/issue-trackers).
 
 ## 4. Connect your coding agents
 

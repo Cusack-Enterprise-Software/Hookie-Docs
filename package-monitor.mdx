@@ -8,7 +8,7 @@ Open **Work → Package monitor** in a [Delivery project](/delivery-projects), o
 
 ## Start with read-only monitoring
 
-1. In GitHub, enable the dependency graph and Dependabot alerts. [Connect the repository](/repository-sync#connect-a-repository) to Hookie using its default branch.
+1. In GitHub, enable the dependency graph and Dependabot alerts. [Connect the repository](/repository-sync#connect-a-repository) to Hookie using its default branch. If GitHub’s default branch is different from the preselected `main`, choose the default branch before connecting.
 2. For the [GitHub App](/repository-sync#authorize-the-github-app), check that the installation has access to this repository and its Dependabot alerts. For a fine-grained token, grant **Contents** and **Dependabot alerts** read access. Add **Pull requests** read access for automatic remediation.
 3. As a project or workspace admin, select the repository and choose **Configure**. Check **Monitor dependencies every 15 minutes**, leave automatic remediation off and choose **Save settings**.
 4. Choose **Scan now** for an immediate check. **Refresh** reloads the saved results.
