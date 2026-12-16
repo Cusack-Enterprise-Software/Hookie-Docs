@@ -26,6 +26,8 @@ Open a project and choose **Brain**. Under **Decisions & memories**, you can [ch
 
 - **Waiting for your review** shows your pending decisions, memories and thread summaries. [Review one or several proposals](#approve-decisions-already-waiting-for-review).
 - **Check knowledge** looks for [conflicts, outdated guidance and documentation gaps](#check-project-knowledge).
+- **Architecture map** shows [which guidance and work are connected](#preview-the-impact-of-a-change).
+- **Propose lesson** saves [what fixed a failed approach](#propose-a-lesson) for your review.
 - **Decisions and memories**, filterable by kind. **Record a decision** files a decision everyone on the project can read.
 - **Documents**, with **Add a document** for a Markdown, text, PDF, Word (.docx) or HTML file.
 - **Agentic context**, the project's `agentic_context` documents: summaries of past work that agents keep in a repository's `agentic-context/` folder.
@@ -43,6 +45,24 @@ In **Brain → Decisions & memories**, choose **Check knowledge**. Hookie checks
 | **Documentation gap** | Choose **Check project documents**. A decision or an entry tagged `adr` or `runbook` can flag a missing searchable document of that kind. Check the document type and indexing status before adding a new file. |
 
 Hookie limits each individual check to eight findings. A report can include multiple checks. If a source has changed, close the comparison and choose **Check again**. Agents with read access can use `get_brain_findings` or `GET /admin/api/projects/{project_id}/memories/findings`.
+
+### Rate guidance and check confidence
+
+Open a current memory or decision in **Brain → Decisions & memories**. Under **Confidence**, expand **How is this scored?** to see what contributed to the score out of 100. Hookie considers the age of the entry, links to code and issues, checks or deployments for a referenced pull request, and feedback on this revision. Always verify the source before acting on it.
+
+With write access, choose **Helpful**, **Unhelpful** or **Outdated**. Choose a different rating to replace yours, or **Clear rating** to remove it. You and agents acting as you share one rating per revision. Readers see counts and their own rating. Changing the revision or audience resets feedback.
+
+For example, if a runbook command in a decision fails on the current branch, choose **Outdated**. The rating leaves the text, visibility and approval status unchanged. [Propose a lesson](#propose-a-lesson) once you verify a fix.
+
+Agents can call `get_brain_feedback` with `memory_id`, then `rate_brain_memory` with that ID, the reviewed `revision` and a `rating` of `helpful`, `unhelpful`, `outdated` or `clear`. On `409`, reopen the entry and check what changed before rating it.
+
+### Preview the impact of a change
+
+In **Brain → Decisions & memories**, choose **Architecture map** to explore shared memories and decisions in this project. Open **Preview impact** on an entry to see related guidance, issues, documents and pull requests.
+
+For example, before changing a retry policy, open the decision [linked to `src/orders/`](#code-context). Check which entries refer to files in that directory and which issues connect the decision to a runbook. Paths and symbols match within the same repository. A dependency name can match across repositories. Check each link against the code before assuming a change affects it.
+
+Agents can call `get_brain_map` without a focus for an overview or supply a shared entry's `memory_id` for a preview. Each section returns up to 32 results. If `truncated` is true, the map covers only part of the available evidence. Private notes, pending proposals and expired or superseded entries stay out of the map.
 
 ## Memories and decisions
 
@@ -106,6 +126,28 @@ In **Waiting for your review**, choose which items to act on.
 Check the project, titles and audiences before confirming. Batch approval keeps each item's audience. Private items stay private. To change an audience, cancel and use **Review** on that row. **Rejection permanently deletes the selected proposals.**
 
 Hookie checks each revision before applying the change. If the queue changes while loading, refresh and review it again. During a batch, **Stop after this one** finishes the current request. Completed changes stand. Check the refreshed list for any items left to review.
+
+## Propose a lesson
+
+When you verify a fix, capture enough detail for the next session to avoid repeating the failure. In **Brain → Decisions & memories**, choose **Propose lesson**. Describe the attempt, failure, resolution and verification, then choose **Send to review**. You can also start from a [saved checkpoint with a failing check](/multi-agent#recover-an-interrupted-session).
+
+For example, a coding agent can call `propose_lesson` with the following arguments.
+
+```json
+{
+  "project_id": "<project-id>",
+  "title": "Reuse the original order ID when retrying a timeout",
+  "attempt": "Retried the request with a new order ID.",
+  "failure": "The first request had already succeeded, so the retry created a second order.",
+  "resolution": "Reused the original order ID as the idempotency key.",
+  "verification": "Replayed a timed-out request twice in a test and found one order.",
+  "issue": "example/api#42"
+}
+```
+
+Use one line per field. The title allows 160 characters and each of the four required summaries allows 500. Leave out personal details, credentials, code blocks and raw logs. You can include an `issue` such as `#42`, `example/api#42` or `ENG-42` and a `checkpoint_session_id` from this project. Use the public session ID. Include the `checkpoint_revision` you reviewed with `checkpoint_session_id`. If a newer checkpoint has replaced it, Hookie returns `409` and leaves your queue unchanged. Read the checkpoint again before retrying. Keep the `board_session` handle private.
+
+The proposal requires a workspace member with write access. Unclaimed agent accounts cannot propose lessons. Hookie saves a private memory tagged `lesson` in **Waiting for your review**, even when decisions use **Auto-approve**. [Review it](#approve-decisions-already-waiting-for-review) and share it with the project if other team members and their agents should recall the fix.
 
 ## Automatic memory capture
 
@@ -176,6 +218,16 @@ Without the Workspace Brain, each plan includes a small document allowance for a
 
 S3 sync stays a Workspace Brain feature. With the Workspace Brain, its larger allowance ([Brain ingestion](/brain-ingestion#allowances)) covers project documents too. Monthly meters reset on the first of the month at 00:00 UTC.
 
+### Review suggested updates
+
+In **Brain → Documents**, find **Suggested updates**. Hookie checks ready documents included in the Brain, excluding generated documents. A newer shared decision can match a mirrored file by repository path. A newer decision or merged pull request can also share a linked issue with a document.
+
+1. Choose **Review update**. Compare the evidence with the current document version. Check its audience before copying project details into a document shared with the workspace.
+2. Edit **Suggested text** and choose **Copy draft**. If the document or evidence has changed, close the draft and choose **Check again**.
+3. For a mirrored document, update the original and let it sync. For an uploaded file, edit the original, then choose **Open document** and **Upload a new version**.
+
+Agents with read access can call `get_brain_maintenance` to see up to 12 suggestions. If `truncated` is true, the check covered only part of the evidence or omitted additional results. Reviewing or copying a suggestion leaves the document unchanged.
+
 ## Knowledge graph
 
 On Pro, Team and Ultimate, a project has its own nodes in the workspace's [knowledge graph](/knowledge-graph). Nodes created through the project belong to it, and only its own nodes can be changed or deleted there. Reading a project's graph also includes the workspace graph (nodes that belong to no project), unless you pass `shared=0` or the reader has projects hidden from them.
@@ -192,6 +244,10 @@ These MCP tools work on one project. Each takes a `project_id`:
 | `link_memory_to_code` | Link one of your approved entries to a repository and optional names. |
 | `search_project_knowledge` | Searches the project's memories, documents and graph at once. A part that cannot run, such as the graph below Pro, is named in `unavailable`. |
 | `get_brain_findings` | [Check project knowledge](#check-project-knowledge) and return evidence for review. |
+| `get_brain_feedback`, `rate_brain_memory` | [Check confidence and rate a revision](#rate-guidance-and-check-confidence). |
+| `get_brain_map` | [Preview related guidance and work](#preview-the-impact-of-a-change). |
+| `get_brain_maintenance` | [Find documentation updates to review](#review-suggested-updates). |
+| `propose_lesson` | [Capture a verified fix](#propose-a-lesson) for human review. |
 | `record_decision` | Files a decision, shared with the project by default. |
 | `extract_memories` | Hands over the session's transcript for [automatic memory capture](#automatic-memory-capture). Call it at the end of a session or before compacting. |
 | `list_memory_versions`, `restore_memory_version` | Read a memory's [history](#version-history) and put an earlier version back. |
@@ -265,6 +321,10 @@ All routes are under `/admin/api/projects/{project_id}`:
 - `brain/documents`, `brain/documents/{id}` and `brain/documents/{id}/content`; `brain/search`.
 - `brain/graph/nodes`, `brain/graph/nodes/{id}`, `brain/graph/edges` and `brain/graph/context`.
 - `brain/context` (GET) and `brain/knowledge` (POST, a read).
+- `brain-feedback` (GET `?memory_id=`) returns [ratings and confidence](#rate-guidance-and-check-confidence). POST `memory_id`, `revision` and `rating` to set or clear your rating.
+- `brain-map` (GET) returns the [architecture map](#preview-the-impact-of-a-change). Add `?memory_id=` for a focused preview.
+- `brain-maintenance` (GET) returns [suggested document updates](#review-suggested-updates).
+- `lessons` (POST) creates a [private proposal](#propose-a-lesson). Omit `project_id` from the JSON body because the route already specifies the project.
 - `code-context` (GET) returns [code context](#code-context). Repeat a query parameter for each value, such as `paths=src/a.ts&paths=src/b.ts`. POST to the same route to update an entry's links.
 - `brain/task-context` (GET `?issue=` or `?branch=`, and `budget`): [one task's context](#task-context).
 

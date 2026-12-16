@@ -207,6 +207,9 @@ Needs `hookie:read`:
 | `get_code_context` | Find [guidance linked to code](/project-context#code-context) before a pull request exists. |
 | `list_sessions`, `get_session_checkpoint` | Find [saved progress](/multi-agent#recover-an-interrupted-session) and compare it with a commit. |
 | `get_brain_findings` | [Check project knowledge](/project-context#check-project-knowledge) for possible conflicts, stale entries and documentation gaps. |
+| `get_brain_feedback` | [Read ratings and confidence](/project-context#rate-guidance-and-check-confidence) for the current revision. |
+| `get_brain_map` | [Explore connections](/project-context#preview-the-impact-of-a-change) between shared guidance, code references, issues, documents and pull requests. |
+| `get_brain_maintenance` | [Review suggested updates](/project-context#review-suggested-updates) for documents with newer evidence. |
 | `list_agent_board` | Read [handoffs and alerts](/multi-agent#agent-board) without claiming work. |
 | `get_agent_performance` | Read [session and handoff metrics](/multi-agent#agent-performance) by factory. |
 | `get_execution_receipt · verify_execution_receipt` | [Get or verify a signed snapshot](/multi-agent#verify-an-execution-receipt) for an issue or handoff. |
@@ -239,6 +242,8 @@ Needs `hookie:write`:
 | Tool | What it does |
 | --- | --- |
 | `link_memory_to_code` | [Link a memory or decision to code](/project-context#code-context), replace its links or remove them. |
+| `rate_brain_memory` | [Set or clear your rating](/project-context#rate-guidance-and-check-confidence) on the revision you reviewed. |
+| `propose_lesson` | [Propose a lesson](/project-context#propose-a-lesson) for human review after verifying a fix. Requires a workspace member. |
 | `start_session`, `save_session_checkpoint`, `end_session` | Start a session, [save progress](/multi-agent#recover-an-interrupted-session) and leave a handoff. |
 | `update_agent_board` | [Post, claim or complete a handoff](/multi-agent#let-a-coding-agent-pick-up-work) using a private session handle. |
 | `create_webhook · update_webhook · delete_webhook` | Endpoints. Create needs only a `name`: the `slug` is made from it when left out, and the `dataset` defaults to the name as an identifier, or `default`. Update changes enabled, name, dataset, the IP allowlist, the form redirect URL, the allowed browser origins, the URL verification it answers and its [provider signature verification](/endpoint-verification). The tool tells the agent to ask you for the provider's signing secret rather than invent one; it is never returned. |
