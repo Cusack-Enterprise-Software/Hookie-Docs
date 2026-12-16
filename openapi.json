@@ -4337,6 +4337,94 @@
           "updated_at"
         ]
       },
+      "BrainFeedback": {
+        "type": "object",
+        "properties": {
+          "project_id": {
+            "type": "string"
+          },
+          "memory_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "my_rating": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "helpful",
+              "unhelpful",
+              "outdated",
+              null
+            ]
+          },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "helpful": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unhelpful": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "outdated": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "helpful",
+              "unhelpful",
+              "outdated"
+            ]
+          },
+          "confidence": {
+            "type": "object",
+            "properties": {
+              "score": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "level": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "score",
+              "level",
+              "reasons"
+            ]
+          }
+        },
+        "required": [
+          "project_id",
+          "memory_id",
+          "revision",
+          "my_rating",
+          "counts",
+          "confidence"
+        ]
+      },
       "CodeReferences": {
         "type": "object",
         "properties": {
@@ -55275,6 +55363,854 @@
             }
           }
         ]
+      }
+    },
+    "/admin/api/projects/{project_id}/brain-feedback": {
+      "get": {
+        "operationId": "getBrainFeedback",
+        "summary": "Check feedback on a memory",
+        "description": "Read ratings and confidence signals for the current revision of a visible project entry. The report includes the caller\u2019s own rating and counts without reviewer identities. Review the reasons before relying on the score.",
+        "tags": [
+          "Projects"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "memory_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+            },
+            "description": "ID of the visible memory or decision whose current revision you want to evaluate."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Feedback and evidence for the current revision.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrainFeedback"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role or scope"
+          },
+          "404": {
+            "description": "The project or entry is hidden, missing or pending."
+          },
+          "409": {
+            "description": "The entry expired or was superseded."
+          }
+        }
+      },
+      "post": {
+        "operationId": "rateBrainMemory",
+        "summary": "Rate the current revision of a memory",
+        "description": "Save or replace your rating for one visible project entry at the revision you reviewed. Requires write access. Use clear to withdraw your rating. Read the latest revision before retrying a conflict. A rating leaves the entry and its audience unchanged.",
+        "tags": [
+          "Projects"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "memory_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "rating": {
+                    "type": "string",
+                    "enum": [
+                      "helpful",
+                      "unhelpful",
+                      "outdated",
+                      "clear"
+                    ]
+                  }
+                },
+                "required": [
+                  "memory_id",
+                  "revision",
+                  "rating"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated feedback and confidence for the rated revision.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrainFeedback"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role or scope"
+          },
+          "404": {
+            "description": "The project or entry is hidden, missing or pending."
+          },
+          "409": {
+            "description": "The entry changed, expired or was superseded."
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/brain-map": {
+      "get": {
+        "operationId": "getBrainMap",
+        "summary": "Map project knowledge and review potential impact",
+        "description": "Inspect relationships between current shared project entries, code references, issues, documents and pull requests. Supply memory_id to focus on one source and see why others match. Use the result for review. A match alone does not prove a dependency.",
+        "tags": [
+          "Projects"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "memory_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+            },
+            "description": "Focus the map on this shared project memory or decision."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Up to 32 results per section with evidence for each link.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "project_id": {
+                      "type": "string"
+                    },
+                    "checked_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "truncated": {
+                      "type": "boolean"
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "focus_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid",
+                      "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "memory",
+                              "decision"
+                            ]
+                          },
+                          "revision": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "repository": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "paths": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "symbols": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "dependencies": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "matches": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "kind",
+                          "revision",
+                          "repository",
+                          "paths",
+                          "symbols",
+                          "dependencies",
+                          "matches"
+                        ]
+                      },
+                      "maxItems": 32
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "provider": {
+                            "type": "string",
+                            "enum": [
+                              "github",
+                              "linear"
+                            ]
+                          },
+                          "external_id": {
+                            "type": "string"
+                          },
+                          "identifier": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "memory_id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+                          }
+                        },
+                        "required": [
+                          "provider",
+                          "external_id",
+                          "identifier",
+                          "title",
+                          "memory_id"
+                        ]
+                      },
+                      "maxItems": 32
+                    },
+                    "documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "memory_id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+                          },
+                          "via": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "version",
+                          "memory_id",
+                          "via"
+                        ]
+                      },
+                      "maxItems": 32
+                    },
+                    "pull_requests": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "repository": {
+                            "type": "string"
+                          },
+                          "number": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "draft",
+                              "open",
+                              "closed",
+                              "merged"
+                            ]
+                          },
+                          "memory_id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+                          },
+                          "via": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "repository",
+                          "number",
+                          "title",
+                          "state",
+                          "memory_id",
+                          "via"
+                        ]
+                      },
+                      "maxItems": 32
+                    }
+                  },
+                  "required": [
+                    "project_id",
+                    "checked_at",
+                    "truncated",
+                    "note",
+                    "focus_id",
+                    "sources",
+                    "issues",
+                    "documents",
+                    "pull_requests"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role or scope"
+          },
+          "404": {
+            "description": "Project or focus entry unavailable."
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/brain-maintenance": {
+      "get": {
+        "operationId": "getBrainMaintenance",
+        "summary": "Find documentation updates to review",
+        "description": "Check ready project documents against related shared decisions and merged pull requests. Review the source evidence and the current document version before manually applying a suggestion. This operation never edits documents.",
+        "tags": [
+          "Projects"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Up to 12 suggested updates with supporting evidence.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "project_id": {
+                      "type": "string"
+                    },
+                    "checked_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "truncated": {
+                      "type": "boolean"
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "suggestions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "document": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "share_scope": {
+                                "type": "string",
+                                "enum": [
+                                  "project",
+                                  "workspace"
+                                ]
+                              },
+                              "content_version": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "updated_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "kind",
+                              "source",
+                              "share_scope",
+                              "content_version",
+                              "updated_at"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string",
+                            "enum": [
+                              "code_path",
+                              "linked_issue",
+                              "merged_pr"
+                            ]
+                          },
+                          "issue": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "decision": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "revision": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "updated_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "revision",
+                              "updated_at"
+                            ]
+                          },
+                          "pull_request": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "repository": {
+                                "type": "string"
+                              },
+                              "number": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "merge_sha": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "merged_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "repository",
+                              "number",
+                              "title",
+                              "merge_sha",
+                              "merged_at"
+                            ]
+                          },
+                          "suggested_text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "document",
+                          "reason",
+                          "issue",
+                          "decision",
+                          "pull_request",
+                          "suggested_text"
+                        ]
+                      },
+                      "maxItems": 12
+                    }
+                  },
+                  "required": [
+                    "project_id",
+                    "checked_at",
+                    "truncated",
+                    "note",
+                    "suggestions"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role or scope"
+          },
+          "404": {
+            "description": "Unknown or inaccessible project"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/lessons": {
+      "post": {
+        "operationId": "proposeLesson",
+        "summary": "Propose a lesson from a failed approach",
+        "description": "Capture a failed approach, the resolution and supporting evidence for human review. Requires a workspace member with write access. Unclaimed agent accounts cannot propose lessons. The private proposal stays pending until reviewed, even with decision auto-approval enabled. Use one line per field. Omit code blocks, credentials, raw logs and personal data.",
+        "tags": [
+          "Projects"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160,
+                    "description": "Short lesson title.",
+                    "pattern": "^[^\\x00-\\x1f\\x7f\\u2028\\u2029]*[^\\s\\x00-\\x1f\\x7f][^\\x00-\\x1f\\x7f\\u2028\\u2029]*$"
+                  },
+                  "attempt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "description": "What you tried.",
+                    "pattern": "^[^\\x00-\\x1f\\x7f\\u2028\\u2029]*[^\\s\\x00-\\x1f\\x7f][^\\x00-\\x1f\\x7f\\u2028\\u2029]*$"
+                  },
+                  "failure": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "description": "What failed and why.",
+                    "pattern": "^[^\\x00-\\x1f\\x7f\\u2028\\u2029]*[^\\s\\x00-\\x1f\\x7f][^\\x00-\\x1f\\x7f\\u2028\\u2029]*$"
+                  },
+                  "resolution": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "description": "The change that addressed the failure.",
+                    "pattern": "^[^\\x00-\\x1f\\x7f\\u2028\\u2029]*[^\\s\\x00-\\x1f\\x7f][^\\x00-\\x1f\\x7f\\u2028\\u2029]*$"
+                  },
+                  "verification": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "description": "Evidence that the change worked.",
+                    "pattern": "^[^\\x00-\\x1f\\x7f\\u2028\\u2029]*[^\\s\\x00-\\x1f\\x7f][^\\x00-\\x1f\\x7f\\u2028\\u2029]*$"
+                  },
+                  "issue": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 150,
+                    "description": "Related issue such as #42, example/api#42 or ENG-42.",
+                    "pattern": "^(?:(?:[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100})?#[1-9]\\d{0,8}|[A-Za-z][A-Za-z0-9]{0,29}-[1-9]\\d{0,8})$"
+                  },
+                  "checkpoint_session_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$",
+                    "description": "Public ID of a project session with a saved checkpoint."
+                  },
+                  "checkpoint_revision": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "description": "Revision you reviewed. Include with checkpoint_session_id to reject a changed checkpoint. Omitting the revision cites the latest saved checkpoint."
+                  }
+                },
+                "required": [
+                  "title",
+                  "attempt",
+                  "failure",
+                  "resolution",
+                  "verification"
+                ],
+                "dependentRequired": {
+                  "checkpoint_revision": [
+                    "checkpoint_session_id"
+                  ]
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Private proposal awaiting human review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "memory_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$"
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending"
+                      ]
+                    },
+                    "visibility": {
+                      "type": "string",
+                      "enum": [
+                        "private"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "memory_id",
+                    "revision",
+                    "status",
+                    "visibility"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role or scope"
+          },
+          "404": {
+            "description": "Project or checkpoint session unavailable."
+          },
+          "409": {
+            "description": "The checkpoint changed or the project cannot accept the proposal. Review the latest checkpoint before retrying a revision conflict."
+          },
+          "422": {
+            "description": "Refused by the project's storage rules (code storage_rule_violation)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageRuleViolation"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/admin/api/projects/{project_id}/code-context": {
