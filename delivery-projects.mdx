@@ -9,7 +9,7 @@ A **Delivery project** is the shared context for software that coding agents and
 This guide goes from a new project to an agent session that starts knowing the work. Each step links to the page that covers it in full.
 
 <Note>
-Hookie only reads from GitHub and your issue tracker. It never writes to your repository or tracker, except the webhooks it adds to hear about changes, and every integration uses your own token or key.
+Repository and issue sync read from GitHub and your issue tracker using your own token or key. Hookie can add webhooks to hear about changes. The optional [Package monitor](/package-monitor) can also start a GitHub workflow to merge and deploy verified security fixes when an admin enables automatic remediation.
 </Note>
 
 ## 1. Create the project

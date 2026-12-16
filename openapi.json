@@ -2627,6 +2627,293 @@
           }
         }
       },
+      "PackageDependency": {
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "ecosystem",
+          "direct"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null when the inventory lacks a resolved version."
+          },
+          "ecosystem": {
+            "type": "string"
+          },
+          "direct": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "True for a direct dependency, false for a transitive one, null when the relationship is unknown."
+          }
+        }
+      },
+      "PackageAlert": {
+        "type": "object",
+        "required": [
+          "number",
+          "ghsa",
+          "cve",
+          "name",
+          "ecosystem",
+          "manifest",
+          "severity",
+          "scope",
+          "relationship",
+          "range",
+          "fixed",
+          "summary",
+          "url",
+          "versions",
+          "impact",
+          "first_seen"
+        ],
+        "properties": {
+          "number": {
+            "type": "integer",
+            "description": "Dependabot alert number in this repository."
+          },
+          "ghsa": {
+            "type": "string"
+          },
+          "cve": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "ecosystem": {
+            "type": "string"
+          },
+          "manifest": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "runtime",
+              "development",
+              "unknown"
+            ]
+          },
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "transitive",
+              "unknown"
+            ]
+          },
+          "range": {
+            "type": "string",
+            "description": "Affected version range reported by GitHub."
+          },
+          "fixed": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "First patched version, if known."
+          },
+          "summary": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Candidate versions from the repository inventory. Check the affected manifest and version range before assuming exposure."
+          },
+          "impact": {
+            "type": "string",
+            "description": "Dependency scope and path evidence. Runtime reachability remains unverified."
+          },
+          "first_seen": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "automation": {
+            "type": "string"
+          }
+        }
+      },
+      "PackageRepair": {
+        "type": "object",
+        "required": [
+          "alert_number",
+          "ghsa",
+          "pull_number",
+          "head_sha",
+          "state",
+          "run_id",
+          "detail",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "alert_number": {
+            "type": "integer"
+          },
+          "ghsa": {
+            "type": "string"
+          },
+          "pull_number": {
+            "type": "integer"
+          },
+          "head_sha": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "run_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PackageMonitor": {
+        "type": "object",
+        "required": [
+          "repository",
+          "branch",
+          "enabled",
+          "automatic",
+          "scanned_at",
+          "due_at",
+          "last_error",
+          "can_manage",
+          "scanning",
+          "snapshot",
+          "repairs"
+        ],
+        "properties": {
+          "repository": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "automatic": {
+            "type": "boolean"
+          },
+          "scanned_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Time of the most recent successful inventory scan."
+          },
+          "due_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Time the next scheduled scan becomes eligible. Null when monitoring is disabled."
+          },
+          "last_error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "can_manage": {
+            "type": "boolean"
+          },
+          "scanning": {
+            "type": "boolean"
+          },
+          "snapshot": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "packages",
+              "alerts",
+              "warnings",
+              "sha"
+            ],
+            "properties": {
+              "packages": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PackageDependency"
+                }
+              },
+              "alerts": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PackageAlert"
+                }
+              },
+              "warnings": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "sha": {
+                "type": "string"
+              }
+            },
+            "description": "Last successful scan of the default branch, or null if none. Check warnings for inventory limitations."
+          },
+          "repairs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackageRepair"
+            },
+            "maxItems": 100,
+            "description": "The 100 most recent repair records, newest first."
+          }
+        }
+      },
       "BrainRead": {
         "type": "object",
         "description": "One read from the Brain (#686): who read, how, the query and the ids and titles it returned. Never a document body, passage text, memory content or node properties.",
@@ -60454,7 +60741,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "Every GitHub repository the project mirrors into its brain (#763), oldest first, each as GET .../repo describes one, with its id. Also answers max_repos, the plan's limit per project (Free 1, Starter 2, Pro 5, Team 20, Ultimate null for unlimited), and default_sync_paths (wider in a Delivery project).",
+        "description": "Every GitHub repository the project mirrors into its brain (#763), oldest first, each as GET .../repo describes one, with its id. Connections with package monitoring enabled include package_scan_failed and, after a successful scan, package_alerts (open alerts in the last successful snapshot). Also answers max_repos, the plan's limit per project (Free 1, Starter 2, Pro 5, Team 20, Ultimate null for unlimited), and default_sync_paths (wider in a Delivery project).",
         "parameters": [
           {
             "name": "project_id",
@@ -60862,6 +61149,235 @@
           },
           "404": {
             "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/repos/{repo_id}/packages": {
+      "get": {
+        "operationId": "getProjectRepoPackageMonitor",
+        "summary": "Get the package monitor for a connected repository",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Project members can view the saved GitHub dependency inventory, open Dependabot alerts and repair history for one connected repository. Reading the monitor does not start a scan.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "repo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The connection's id, from GET /admin/api/projects/{project_id}/repos."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Package monitoring settings, latest scan and repair history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackageMonitor"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      },
+      "put": {
+        "operationId": "configureProjectRepoPackageMonitor",
+        "summary": "Configure package monitoring and automatic remediation",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Project or workspace admins only. Connected agents cannot change settings. Monitoring reads the default branch using the repository connection with Contents and Dependabot alerts read access. Automatic remediation also requires a protected branch and the unmodified Hookie remediation workflow (.github/workflows/hookie-remediate.yml). Supply both the repository name and a separate Actions token on every request with automatic set to true. The token is never returned. Omit both fields when automatic is false.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "repo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The connection's id, from GET /admin/api/projects/{project_id}/repos."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "enabled",
+                  "automatic"
+                ],
+                "properties": {
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Enable package monitoring for this repository."
+                  },
+                  "automatic": {
+                    "type": "boolean",
+                    "description": "Allow automated remediation through GitHub Actions. Requires monitoring to be enabled."
+                  },
+                  "actions_token": {
+                    "type": "string",
+                    "writeOnly": true,
+                    "description": "A separate fine-grained GitHub token for this repository with Actions read and write access. Required each time automatic remediation is enabled.",
+                    "pattern": "^github_pat_[a-zA-Z0-9_]{20,500}$"
+                  },
+                  "confirm_repository": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The exact owner/repo of this connection. Required when automatic is true."
+                  }
+                },
+                "if": {
+                  "properties": {
+                    "automatic": {
+                      "const": true
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "enabled": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "actions_token",
+                    "confirm_repository"
+                  ]
+                },
+                "additionalProperties": false,
+                "else": {
+                  "properties": {
+                    "actions_token": false,
+                    "confirm_repository": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Package monitoring settings, latest scan and repair history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackageMonitor"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or unknown setting, missing or mismatched repository confirmation, or invalid or reused Actions token"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "The repository connection or monitor settings changed during the request"
+          },
+          "502": {
+            "description": "GitHub could not verify the automation setup"
+          }
+        }
+      },
+      "post": {
+        "operationId": "scanProjectRepoPackages",
+        "summary": "Scan a connected repository for package alerts",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Project or workspace admins only. Connected agents cannot start scans. Send an empty object to refresh the enabled monitor. If automatic remediation is enabled, the scan can dispatch one workflow for an eligible high or critical alert with a linked Dependabot pull request and passing checks. Inspect last_error and snapshot.warnings even on a 200 response. A failed scan preserves the previous successful snapshot.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "repo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The connection's id, from GET /admin/api/projects/{project_id}/repos."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Package monitoring settings, latest scan and repair history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackageMonitor"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "Monitoring is disabled or a scan is in progress"
           }
         }
       }

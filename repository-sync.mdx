@@ -19,7 +19,7 @@ A project connects one branch from each of several repositories, up to its plan'
 
 Each connection has its own token, branch, paths and webhook, and a push syncs only its own repository. Connecting a repository the project already has replaces that connection. One past the limit is refused with `repo_limit_reached` and a link to upgrade. The webhooks Hookie adds for repositories do not count against the project's endpoint limit.
 
-**Each push re-indexes the files that changed** and removes the files you deleted. Hookie never writes to the repository, except the push webhook it adds for itself. For `agentic-context/`, Hookie is primary and git is the fallback: see [below](#hookie-is-primary-for-agentic-context).
+**Each push re-indexes the files that changed** and removes the files you deleted. Repository sync can add its own push webhook and leaves repository files unchanged. The optional [Package monitor](/package-monitor) uses a separate credential to start automatic remediation if an admin enables it. For `agentic-context/`, Hookie is primary and git is the fallback: see [below](#hookie-is-primary-for-agentic-context).
 
 To mirror pages from Notion, Google Drive, Confluence or a public website instead, use [knowledge connectors](/knowledge-connectors).
 
