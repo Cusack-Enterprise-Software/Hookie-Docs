@@ -2791,7 +2791,8 @@
             "type": "string"
           },
           "state": {
-            "type": "string"
+            "type": "string",
+            "description": "dispatched, running, deployed, restored, failed or unverified. Restored means the previous healthy production revision was verified after a failed release. The security fix is still needed."
           },
           "run_id": {
             "type": [
@@ -2819,6 +2820,7 @@
           "branch",
           "enabled",
           "automatic",
+          "rollback",
           "scanned_at",
           "due_at",
           "last_error",
@@ -2839,6 +2841,10 @@
           },
           "automatic": {
             "type": "boolean"
+          },
+          "rollback": {
+            "type": "boolean",
+            "description": "Whether the repository has authorized guarded rollback after an explicitly failed production health check."
           },
           "scanned_at": {
             "type": [
@@ -46810,6 +46816,87 @@
                         }
                       }
                     },
+                    "onboarding": {
+                      "type": "object",
+                      "description": "Optional read-only MCP checks for a newly registered agent. Run with authorization using the saved credential privately. Verify the workspace and listed project before reading context. Stop on any mismatch.",
+                      "required": [
+                        "version",
+                        "mode",
+                        "expected",
+                        "steps",
+                        "complete_when",
+                        "on_mismatch"
+                      ],
+                      "properties": {
+                        "version": {
+                          "type": "integer",
+                          "enum": [
+                            1
+                          ]
+                        },
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "read_only"
+                          ]
+                        },
+                        "expected": {
+                          "type": "object",
+                          "required": [
+                            "workspace_id",
+                            "project_id"
+                          ],
+                          "properties": {
+                            "workspace_id": {
+                              "type": "string"
+                            },
+                            "project_id": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "steps": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "arguments"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "enum": [
+                                  "get_workspace",
+                                  "list_projects",
+                                  "get_project_context"
+                                ]
+                              },
+                              "arguments": {
+                                "type": "object",
+                                "properties": {
+                                  "project_id": {
+                                    "type": "string"
+                                  },
+                                  "shared": {
+                                    "type": "boolean",
+                                    "enum": [
+                                      false
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "complete_when": {
+                          "type": "string"
+                        },
+                        "on_mismatch": {
+                          "type": "string"
+                        }
+                      }
+                    },
                     "usage": {
                       "type": "string"
                     },
@@ -58276,6 +58363,220 @@
         ]
       }
     },
+    "/admin/api/projects/{project_id}/brain/health": {
+      "get": {
+        "operationId": "getProjectBrainHealth",
+        "summary": "Check project Brain health and indexing recovery",
+        "tags": [
+          "Projects"
+        ],
+        "description": "A read-only snapshot of linked sources, document indexing, recovery eligibility and approved shared knowledge in this project. Returns 404 for a hidden project. Retryable counts a subset of paused documents before the live capacity check. Review counts a subset of current entries with no expiry and no edits for review_days. Capacity estimates remaining passages for the workspace and the requesting member. Only unrestricted human workspace owners on an eligible plan receive these estimates. No retries or allowance changes are triggered.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Project Brain health snapshot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "project_id",
+                    "checked_at",
+                    "automatic",
+                    "documents",
+                    "knowledge",
+                    "capacity",
+                    "sources"
+                  ],
+                  "properties": {
+                    "project_id": {
+                      "type": "string"
+                    },
+                    "checked_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "automatic": {
+                      "type": "boolean"
+                    },
+                    "documents": {
+                      "type": "object",
+                      "required": [
+                        "total",
+                        "ready",
+                        "excluded",
+                        "waiting",
+                        "paused",
+                        "retryable",
+                        "failed"
+                      ],
+                      "properties": {
+                        "total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "ready": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "excluded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "waiting": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "paused": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "retryable": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "failed": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    },
+                    "knowledge": {
+                      "type": "object",
+                      "required": [
+                        "current",
+                        "review",
+                        "review_days",
+                        "expired",
+                        "superseded"
+                      ],
+                      "properties": {
+                        "current": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "review": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "review_days": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "expired": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "superseded": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    },
+                    "capacity": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "workspace_passages",
+                            "member_passages",
+                            "can_allocate",
+                            "resets_at"
+                          ],
+                          "properties": {
+                            "workspace_passages": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "member_passages": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "can_allocate": {
+                              "type": "boolean"
+                            },
+                            "resets_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "kind",
+                          "state",
+                          "last_synced_at"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "repository",
+                              "knowledge",
+                              "issues"
+                            ]
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "error",
+                              "pending",
+                              "synced"
+                            ]
+                          },
+                          "last_synced_at": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
     "/admin/api/projects/{project_id}/brain/context": {
       "get": {
         "operationId": "getProjectContext",
@@ -59035,6 +59336,11 @@
                   "repository": {
                     "type": "string",
                     "description": "GitHub only: owner/name."
+                  },
+                  "reconnect_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "For an in-place GitHub Issues credential change, send the reviewed tracker's updated_at and the same repository. A stale review or unverified repository identity returns 409. Preserves the webhook and issue links."
                   }
                 },
                 "required": [
@@ -60482,6 +60788,11 @@
                     "writeOnly": true,
                     "description": "Your own GitHub fine-grained token for this repository. It needs Contents: read. Add Webhooks: write if Hookie should add the push webhook. Create it in GitHub under Settings, Developer settings. Write-only."
                   },
+                  "reconnect_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "For an in-place credential change, send the reviewed connection's updated_at, the same repository and branch, and omit sync_paths. A stale review or unverified repository identity returns 409. Preserves the webhook and Package Monitor history."
+                  },
                   "branch": {
                     "type": "string",
                     "description": "Defaults to the repository's default branch."
@@ -60840,6 +61151,11 @@
                     "type": "string",
                     "writeOnly": true,
                     "description": "Your own GitHub fine-grained token for this repository. It needs Contents: read. Add Webhooks: write if Hookie should add the push webhook. Create it in GitHub under Settings, Developer settings. Write-only."
+                  },
+                  "reconnect_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "For an in-place credential change, send the reviewed connection's updated_at, the same repository and branch, and omit sync_paths. A stale review or unverified repository identity returns 409. Preserves the webhook and Package Monitor history."
                   },
                   "branch": {
                     "type": "string",
@@ -61257,6 +61573,11 @@
                     "type": "boolean",
                     "description": "Allow automated remediation through GitHub Actions. Requires monitoring to be enabled."
                   },
+                  "rollback": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Allow the remediation workflow to request restoration of the previously healthy base on failed health. Requires automatic remediation, separate consent in GitHub and the repository's guarded hookie-rollback.yml workflow."
+                  },
                   "actions_token": {
                     "type": "string",
                     "writeOnly": true,
@@ -61291,6 +61612,7 @@
                 "else": {
                   "properties": {
                     "actions_token": false,
+                    "rollback": { "const": false },
                     "confirm_repository": false
                   }
                 }
@@ -65362,7 +65684,7 @@
                                 },
                                 "maxItems": 20,
                                 "uniqueItems": true,
-                                "description": "Distinct project-relative file paths, compared exactly. Use forward slashes, no glob patterns or dot segments."
+                                "description": "Distinct relative file paths, compared exactly within the target. Project-wide paths overlap any target. Use forward slashes, no glob patterns or dot segments."
                               },
                               "blocked_by": {
                                 "type": "array",
@@ -65401,6 +65723,30 @@
                                 },
                                 "maxItems": 10,
                                 "description": "Live assignments in this project sharing an intended file."
+                              },
+                              "repository": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "maxLength": 140,
+                                "description": "Connected owner/repository, case-insensitive. Supply with branch."
+                              },
+                              "branch": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "maxLength": 200,
+                                "description": "Case-sensitive working branch. It may be planned and need not exist yet."
+                              },
+                              "target_available": {
+                                "type": "boolean",
+                                "description": "True when project-wide or when the target repository is still connected."
+                              },
+                              "edit_blocked": {
+                                "type": "boolean",
+                                "description": "True when an overlapping live claim blocks even a manual claim."
                               }
                             },
                             "required": [
@@ -65423,7 +65769,11 @@
                               "depends_on",
                               "edit_paths",
                               "blocked_by",
-                              "conflicts"
+                              "conflicts",
+                              "repository",
+                              "branch",
+                              "target_available",
+                              "edit_blocked"
                             ]
                           }
                         }
@@ -65550,7 +65900,7 @@
                               },
                               "maxItems": 20,
                               "uniqueItems": true,
-                              "description": "Distinct project-relative file paths, compared exactly. Use forward slashes, no glob patterns or dot segments."
+                              "description": "Distinct relative file paths, compared exactly within the target. Project-wide paths overlap any target. Use forward slashes, no glob patterns or dot segments."
                             },
                             "blocked_by": {
                               "type": "array",
@@ -65596,6 +65946,30 @@
                                 "type": "string"
                               },
                               "description": "Titles by thread ID for prerequisites and overlapping assignments."
+                            },
+                            "repository": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 140,
+                              "description": "Connected owner/repository, case-insensitive. Supply with branch."
+                            },
+                            "branch": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "maxLength": 200,
+                              "description": "Case-sensitive working branch. It may be planned and need not exist yet."
+                            },
+                            "target_available": {
+                              "type": "boolean",
+                              "description": "True when project-wide or when the target repository is still connected."
+                            },
+                            "edit_blocked": {
+                              "type": "boolean",
+                              "description": "True when an overlapping live claim blocks even a manual claim."
                             }
                           },
                           "required": [
@@ -65619,7 +65993,11 @@
                             "edit_paths",
                             "blocked_by",
                             "conflicts",
-                            "related_tasks"
+                            "related_tasks",
+                            "repository",
+                            "branch",
+                            "target_available",
+                            "edit_blocked"
                           ]
                         },
                         "events": {
@@ -65716,7 +66094,7 @@
         ],
         "summary": "Append a handoff, reply, acknowledgment or assignment change",
         "operationId": "updateAgentBoard",
-        "description": "Keep the same request_id for a retry with identical input. Agents must send the board_session from start_session with the same valid credential. A recipient routes a project-visible assignment. Only a matching recipient can claim or acknowledge. Claims expire after 120 minutes or session end. The holder alone can release or complete. Completion closes the thread. Never include secrets in messages. An idle session or person can send claim_next without a thread_id to claim one eligible task atomically. Abandoned assignments come first, then the oldest request. The same session skips work it previously claimed. A successful pull records a claim event. Only post accepts issue, depends_on and edit_paths. These fields stay fixed. All prerequisites must be complete before a claim or completion. Automatic assignment skips live file overlaps. A manual claim can proceed after coordinating with the other holder.",
+        "description": "Keep the same request_id for a retry with identical input. Agents must send the board_session from start_session with the same valid credential. A recipient routes a project-visible assignment. Only a matching recipient can claim or acknowledge. Claims expire after 120 minutes or session end. The holder alone can release or complete. Completion closes the thread. Never include secrets in messages. An idle session or person can send claim_next without a thread_id to claim one eligible task atomically. Abandoned assignments come first, then the oldest request. The same session skips work it previously claimed. A successful pull records a claim event. Only post accepts issue, depends_on and edit_paths. These fields stay fixed. All prerequisites must be complete before a claim or completion. On post and claim_next, provide repository and branch together for an exact target match or omit both for project-wide work only. The repository must be connected to this project. Hookie does not check or change branches on GitHub. Matching file paths conflict across project-wide work and within the same repository and branch. Automatic assignment skips live conflicts. Manual claims can override conflicts only between two project-wide tasks.",
         "requestBody": {
           "required": true,
           "content": {
@@ -65787,7 +66165,17 @@
                         },
                         "maxItems": 20,
                         "uniqueItems": true,
-                        "description": "Distinct project-relative file paths, compared exactly. Use forward slashes, no glob patterns or dot segments."
+                        "description": "Distinct relative file paths, compared exactly within the target. Project-wide paths overlap any target. Use forward slashes, no glob patterns or dot segments."
+                      },
+                      "repository": {
+                        "type": "string",
+                        "maxLength": 140,
+                        "description": "Connected owner/repository, case-insensitive. Supply with branch."
+                      },
+                      "branch": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "description": "Case-sensitive working branch. It may be planned and need not exist yet."
                       }
                     },
                     "required": [
@@ -65797,7 +66185,15 @@
                       "recipient",
                       "body"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "dependentRequired": {
+                      "repository": [
+                        "branch"
+                      ],
+                      "branch": [
+                        "repository"
+                      ]
+                    }
                   },
                   {
                     "type": "object",
@@ -65911,13 +66307,31 @@
                         "type": "string",
                         "format": "uuid",
                         "description": "Required for agent writes and omitted in the console."
+                      },
+                      "repository": {
+                        "type": "string",
+                        "maxLength": 140,
+                        "description": "Connected owner/repository, case-insensitive. Supply with branch."
+                      },
+                      "branch": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "description": "Case-sensitive working branch. It may be planned and need not exist yet."
                       }
                     },
                     "required": [
                       "action",
                       "request_id"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "dependentRequired": {
+                      "repository": [
+                        "branch"
+                      ],
+                      "branch": [
+                        "repository"
+                      ]
+                    }
                   },
                   {
                     "type": "object",
@@ -66051,10 +66465,10 @@
             "description": "Insufficient authority or inactive session"
           },
           "404": {
-            "description": "Unknown or inaccessible project, thread or prerequisite"
+            "description": "Unknown or inaccessible project, repository, thread or prerequisite"
           },
           "409": {
-            "description": "A reused request_id conflicts, the assignment is unavailable or the thread is complete. For claim_next, no_available_work means this caller already holds a task or no eligible work remains. prerequisites_pending means a dependency is still incomplete.",
+            "description": "A reused request_id conflicts, the assignment is unavailable or the thread is complete. For claim_next, no_available_work means this caller already holds a task or no eligible work remains. prerequisites_pending means a dependency is still incomplete. For a manual claim, target_unavailable means a disconnected repository and edit_conflict means a live claim blocks these edits.",
             "content": {
               "application/json": {
                 "schema": {
