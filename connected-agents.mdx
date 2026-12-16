@@ -47,7 +47,7 @@ The test uses the [Brain read log](/brain-reads). Signing in, listing tools or v
 | **Project access needed** | Check the connection's [access level](#what-it-may-do) and [project pins](#pin-it-to-projects). Read access is sufficient. |
 | **No new context read yet** | Confirm the agent called the tool for the selected project. Allow time for the read to appear, then check again. A previous successful read cannot verify a new test. |
 
-After the check, open the [Agent dashboard](/agent-dashboard) to follow the connection's activity across projects.
+After the check, open the [Agent Dashboard](/agent-dashboard) to follow the connection's activity across projects.
 
 ## Connect one
 
@@ -171,7 +171,7 @@ Two refusals carry no link, because widening would not help:
 
 ## Import workspace table records
 
-With workspace-wide `hookie:write` access, an agent can call `bulk_insert_workspace_records` to append up to 500 typed rows to one Data workspace table. Keep the import UUID and the absolute row offset between calls so an interrupted import can resume. A successful call reports how many positions were newly inserted and how many already existed. See the [batch example, limits and recovery steps](/data-workspace#import-rows-in-batches).
+With workspace-wide `hookie:write` access, an agent can call `bulk_insert_workspace_records` to append up to 500 typed rows to one Data Workspace table. Keep the import UUID and the absolute row offset between calls so an interrupted import can resume. A successful call reports how many positions were newly inserted and how many already existed. See the [batch example, limits and recovery steps](/data-workspace#import-rows-in-batches).
 
 ## Pin it to projects
 

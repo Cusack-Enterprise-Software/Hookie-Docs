@@ -621,11 +621,11 @@
             ]
           },
           {
-            "group": "Data workspace",
+            "group": "Data Workspace",
             "icon": "table",
             "pages": [
               {
-                "group": "Data workspace",
+                "group": "Data Workspace",
                 "pages": [
                   "GET /admin/api/data-workspace",
                   "POST /admin/api/data-workspace/provision",

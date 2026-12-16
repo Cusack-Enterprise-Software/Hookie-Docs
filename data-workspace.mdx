@@ -1,10 +1,10 @@
 ---
-title: "Data workspace"
+title: "Data Workspace"
 description: "Turn incoming data into editable tables, saved views, dashboards, and reusable context for workflows and AI agents."
 icon: "table"
 ---
 
-Pro, Team and Ultimate include a dedicated database for your workspace. Open **Data workspace**
+Pro, Team and Ultimate include a dedicated database for your workspace. Open **Data Workspace**
 in the console to create tables, edit records, and build dashboards. Your tables
 persist independently of the raw events in project datasets.
 
@@ -82,7 +82,7 @@ Updating a record requires the current version and the complete desired values.
 
 ## Import rows in batches
 
-Use `bulk_insert_workspace_records` to load typed records into an existing table. The connected agent needs workspace-wide write access (`hookie:write`) in an [eligible Data workspace](#limits-and-lifecycle). Use `list_workspace_tables` to find the table ID and its field keys and types. A workspace-scoped API key with write access can use the [HTTP endpoint](/api-reference/data-workspace/import-a-batch-of-typed-records).
+Use `bulk_insert_workspace_records` to load typed records into an existing table. The connected agent needs workspace-wide write access (`hookie:write`) in an [eligible Data Workspace](#limits-and-lifecycle). Use `list_workspace_tables` to find the table ID and its field keys and types. A workspace-scoped API key with write access can use the [HTTP endpoint](/api-reference/data-workspace/import-a-batch-of-typed-records).
 
 1. Keep a stable copy of the input in a fixed order. Generate one UUID for this import into this table and save it with the table ID and the next row position. Start at position zero.
 2. Call `bulk_insert_workspace_records` with up to 500 rows. Each row is an object keyed by the table's fields. The following example assumes a text field named `order_id` and a number field named `total_usd`. Replace the example IDs with your table ID and import UUID.

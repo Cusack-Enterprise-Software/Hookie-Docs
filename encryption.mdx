@@ -12,7 +12,7 @@ It covers every workspace, on every plan. There is nothing to set up.
 
 - **Platform root key.** Held in a managed secrets store, never in the database. It protects every workspace key.
 - **Workspace key.** One per workspace, created the first time your workspace stores encrypted data. It protects your data keys.
-- **Data keys.** A new key each day for each kind of data (events, deliveries, workflows, Data workspace, Brain, secrets). These encrypt the data itself.
+- **Data keys.** A new key each day for each kind of data (events, deliveries, workflows, Data Workspace, Brain, secrets). These encrypt the data itself.
 
 Keys exist unprotected only in memory, while a request is being served, and for at most five minutes. They are never written to logs.
 
@@ -32,7 +32,7 @@ Hookie encrypts the content you send and the content Hookie makes from it. Encry
 
 **Settings → Encryption** shows which of these encrypt new data in your workspace today, and since when.
 
-Some fields stay readable so Hookie can find and count your data: ids, timestamps, dataset names, statuses and sizes. Brain search vectors also stay readable, because similarity search runs on them. So do Data workspace table rows and their change history, memories and their versions, the Brain keyword index and synced agentic-context files: queries, filters and search run on that text in the database, and keeping it readable keeps them fast. The Encryption page lists these too.
+Some fields stay readable so Hookie can find and count your data: ids, timestamps, dataset names, statuses and sizes. Brain search vectors also stay readable, because similarity search runs on them. So do Data Workspace table rows and their change history, memories and their versions, the Brain keyword index and synced agentic-context files: queries, filters and search run on that text in the database, and keeping it readable keeps them fast. The Encryption page lists these too.
 
 ## Searching encrypted data
 
