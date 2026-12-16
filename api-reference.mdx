@@ -95,6 +95,9 @@ Project-scoped resources:
 | `search/ai-calls` · `search/ai-calls/{id}` | The AI call log: every AI call a trigger, `call_ai` or `agent_call` step made, refusals included. `q` matches the instructions, input or output; filter by `status`, `source_kind`, `source_id`, `model`, `since` / `until`. The list carries a 200-character `output_preview`; `GET` one call for its full instructions, input and output (each capped at 8,000 characters, flagged when cut). |
 | `portal · portals (+ /tokens)` | Customer portals and per-customer access tokens. `DELETE portal` with `{confirm: <the portal's name>}` [removes the portal for good](/customer-portal#remove-a-portal): its tokens are revoked and its customers' pending deliveries cancelled, nothing is deleted, and the project can have a new portal. `POST portals/{id}/tokens` with `{revoke: <token id>}` revokes one token, and `{offboard: <customer id>}` revokes all of a customer's tokens and switches off their destinations. See [Customer portal](/customer-portal#offboard-a-customer). |
 | `config · clone` | [Export, import and clone](#export-import-and-clone-a-project) the project's configuration. |
+| `agent-readiness` | [Test a connection](/connected-agents#test-your-first-connection) in a signed-in console session. |
+| `code-context` | [Find and link guidance](/project-context#code-context) by repository, path, symbol or dependency. |
+| `sessions` | Start and end sessions and [save or read checkpoints](/multi-agent#recover-an-interrupted-session). |
 | `agent-board` | [Agent Board](/multi-agent#agent-board) handoffs, notifications and assignments. |
 | `agent-performance` | [Agent Performance](/multi-agent#agent-performance) session, completion, overlap and handoff metrics. |
 | `execution-receipts` | [Get or verify a signed snapshot](/multi-agent#verify-an-execution-receipt) for one issue or handoff thread. |
