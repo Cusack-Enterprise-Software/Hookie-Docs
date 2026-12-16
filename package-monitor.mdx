@@ -13,7 +13,7 @@ Open **Work → Package monitor** in a [Delivery project](/delivery-projects), o
 3. As a project or workspace admin, select the repository and choose **Configure**. Check **Monitor dependencies every 15 minutes**, leave automatic remediation off and choose **Save settings**.
 4. Choose **Scan now** for an immediate check. **Refresh** reloads the saved results.
 
-Hookie checks GitHub's software bill of materials (SBOM) and open Dependabot alerts on a 15-minute schedule, even without a push. GitHub's own indexing, advisory coverage and rate limits affect when you see a finding.
+Hookie checks GitHub's software bill of materials (SBOM) and open Dependabot alerts on a 15-minute schedule, even without a push. GitHub prepares inventories in the background. Hookie resumes a pending report on a later check and times out after 20 minutes. GitHub's indexing, advisory coverage and rate limits affect when you see a finding.
 
 ## Review an alert
 
