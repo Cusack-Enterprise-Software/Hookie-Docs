@@ -490,6 +490,8 @@
                   "GET /admin/api/projects/{project_id}/brain/graph/context",
                   "GET /admin/api/projects/{project_id}/brain/context",
                   "GET /admin/api/projects/{project_id}/brain/task-context",
+                  "GET /admin/api/projects/{project_id}/brain/task-activity",
+                  "POST /admin/api/projects/{project_id}/brain/task-activity",
                   "GET /admin/api/projects/{project_id}/brain/reads",
                   "POST /admin/api/projects/{project_id}/brain/knowledge",
                   "GET /admin/api/projects/{project_id}/integrations",
@@ -557,6 +559,8 @@
                   "PUT /admin/api/projects/{project_id}/agentic-context/file",
                   "POST /admin/api/projects/{project_id}/agentic-context/import",
                   "POST /admin/api/projects/{project_id}/agentic-context/resolve",
+                  "GET /admin/api/projects/{project_id}/agent-board",
+                  "POST /admin/api/projects/{project_id}/agent-board",
                   "GET /admin/api/projects/{project_id}/sessions",
                   "POST /admin/api/projects/{project_id}/sessions",
                   "GET /admin/api/projects/{project_id}/sessions/{session_id}",
@@ -646,6 +650,7 @@
                   "DELETE /admin/api/data-workspace/documents/{document_id}",
                   "GET /admin/api/data-workspace/documents/{document_id}/content",
                   "GET /admin/api/data-workspace/usage",
+                  "PATCH /admin/api/data-workspace/usage",
                   "POST /admin/api/data-workspace/search",
                   "GET /admin/api/data-workspace/pipelines/{pipeline_id}/s3",
                   "PUT /admin/api/data-workspace/pipelines/{pipeline_id}/s3",
@@ -826,6 +831,7 @@
               {
                 "group": "Agents",
                 "pages": [
+                  "GET /v1/agents/services",
                   "GET /v1/agents/register/challenge",
                   "POST /v1/agents/register"
                 ]

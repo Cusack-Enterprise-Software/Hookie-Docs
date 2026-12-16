@@ -22,10 +22,9 @@ The **Brain** page shows one part at a time: **Decisions & memories** (with anyt
 
 ## The Brain page
 
-Open a project and choose **Context**, between **Overview** and **Settings**. It has three tables, and a fourth when you have proposals to review:
+Open a project and choose **Brain**. Under **Decisions & memories**, you can [choose how to approve decisions](#approving-agents-decisions).
 
-- **Waiting for your review**, shown only to you: what [automatic memory capture](#automatic-memory-capture) proposed from your agents' sessions. **Review** opens one to approve it and choose who can read it; **Reject** deletes it.
-
+- **Waiting for your review** shows your own pending decisions and memories. Choose **Review** to set who can read an item and approve it. **Reject** deletes it.
 - **Decisions and memories**, filterable by kind. **Record a decision** files a decision everyone on the project can read.
 - **Documents**, with **Add a document** for a Markdown, text, PDF, Word (.docx) or HTML file.
 - **Agentic context**, the project's `agentic_context` documents: summaries of past work that agents keep in a repository's `agentic-context/` folder.
@@ -65,6 +64,32 @@ Any memory or decision can carry tags. Four of them mean something to coding age
 
 List the memories with one tag with `list_memories` and `tag`, or `GET memories?tag=convention`. Automatic capture uses these tags when they fit.
 
+## Approving agents' decisions
+
+To save new decisions automatically, open **Brain → Decisions & memories** in the project. Under **Decision approval**, select **Auto-approve** and click **Save**. You can also change the same setting under **Sources → Capture & storage**.
+
+Only workspace owners and admins with management access to the project can change this setting. It applies to new decisions in this project. Decisions you record yourself save immediately.
+
+| Decision approval | Decisions agents record directly | Decisions captured from agent sessions or merged pull requests |
+| --- | --- | --- |
+| **Follow capture settings** | Save immediately | Follow [Session capture](#automatic-memory-capture) |
+| **Require review** | Wait for the author to approve | Wait for the author to approve |
+| **Auto-approve** | Save immediately | Save immediately, even when other memories need review |
+
+New [Delivery projects](/delivery-projects) start with **Require review**. Other new projects start with **Follow capture settings**. If **Session capture** is **Off**, it stays off.
+
+**Require review** also prevents agents from editing approved decisions. Switching away from it restores their usual edit permissions.
+
+### Approve decisions already waiting for review
+
+Changing **Decision approval** leaves pending items untouched. Only you can approve your own proposals. Agents cannot recall pending items.
+
+1. In **Waiting for your review**, choose **Approve 3 loaded decisions**. The number reflects how many of your pending decisions the page has loaded.
+2. Check the titles and who can read each decision. To change the audience, cancel and use **Review** on that row instead.
+3. Confirm the approvals. Each decision keeps its visibility. Other memories and decisions outside the list stay pending.
+
+If a decision changed after you opened the list, review it again. Hookie can still approve the others. Choose **Stop after this one** to finish the current approval and leave the remaining decisions pending.
+
 ## Automatic memory capture
 
 A connected agent can hand Hookie the session it just worked through with `extract_memories`, and Hookie proposes up to 5 memories and decisions worth keeping: decisions and their reasons, facts about your systems, conventions and preferences. It reads the last 20,000 characters of a transcript of up to 300,000, and skips what the project already knows.
@@ -72,21 +97,21 @@ A connected agent can hand Hookie the session it just worked through with `extra
 - **Secrets are removed first.** Anything shaped like a credential is redacted before the model reads the session, and a proposal that still holds one is dropped.
 - **The session is not stored.** Hookie keeps only the proposals. The AI usage log records the session's size, not its text or the proposals.
 
-What happens next is set per project under **Sources → Capture & storage → Automatic memory capture**, by an owner or admin:
+A workspace owner or admin can set **Session capture** under **Sources → Capture & storage → Automatic memory capture**. This controls ordinary memories and any decisions set to [Follow capture settings](#approving-agents-decisions).
 
 | Setting | What happens |
 | --- | --- |
-| **Save straight away** (default) | Proposals are saved as memories without review. |
-| **Propose, and I approve each one** | Proposals wait on the Brain page under **Waiting for your review**. Only the person whose agent ran the session sees them, and agents never recall them, until that person approves one. |
-| **Off** | Nothing is captured (`409 memory_extraction_off`). Agents can still save memories one at a time. |
+| **Save straight away** (default) | Hookie saves the items immediately. |
+| **Propose, and I approve each one** | Items wait under **Waiting for your review** on the **Brain** page. Only the person who ran the session can review them. |
+| **Off** | Hookie skips capture (`409 memory_extraction_off`). Agents can still save memories and record decisions directly. |
 
-Only a person approves a proposal, never an agent, and only an owner or admin, never an agent, changes the setting.
+For example, choose **Propose, and I approve each one** with **Auto-approve** to review ordinary memories while saving decisions automatically. If you use `extract_memories`, check each item's `status`. One session can return both `active` and `pending` items.
 
 ### Capture when a pull request merges
 
-In a project with a [connected repository](/repository-sync), Hookie also captures from each pull request that merges there: it reads the pull request's description, its reviews and its review comments, and proposes memories from them the same way, following the same setting. **Off** reads nothing.
+In a project with a [connected repository](/repository-sync), Hookie reads each merged pull request's description, reviews and review comments. **Session capture** and **Decision approval** apply just as they do for agent sessions. **Off** skips the pull request.
 
-- The memories belong to the person who connected the repository, as if they had run the capture, and are shared with the project. With **Propose, and I approve each one**, they wait for that person's review. If that person has left the workspace or can no longer write in the project, nothing is captured.
+- The person who connected the repository owns the captured items and reviews any pending proposals. Saved items are shared with the project. If that person has left the workspace or lost write access to the project, Hookie skips capture.
 - Each pull request is captured once, however often GitHub delivers its merge.
 - Hookie reads the reviews with the repository's own token and writes nothing to GitHub.
 
@@ -103,10 +128,6 @@ Documents keep their earlier versions the same way. **Upload a new version** on 
 | How long | 7 days | 30 days | 90 days | 365 days | 365 days |
 
 At most 50 versions of a memory and 10 of a document are kept.
-
-### Approving agents' decisions
-
-Under **Sources → Capture & storage → Automatic memory capture**, an owner or admin can turn on **Decisions agents record wait for approval**. A decision an agent then records waits on the Brain page, under **Waiting for your review**, until the person whose agent recorded it approves it, and agents cannot change a decision once it is approved. Decisions people record are saved directly. It is off by default, and an agent can never change it.
 
 ## Documents
 
