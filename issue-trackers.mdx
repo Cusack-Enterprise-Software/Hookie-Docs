@@ -14,13 +14,14 @@ Open **Sources → Issue trackers** in the project. Each tracker has its own con
 
 ### Connect GitHub Issues
 
-1. Choose **Connect** beside **GitHub Issues** and enter `owner/name`. This connection is separate from [repository sync](/repository-sync), even for the same repository.
-2. If **GitHub App** is available, [install and authorize it](/repository-sync#authorize-the-github-app) as a GitHub repository admin. Return to Hookie when the new tab confirms authorization.
-3. Choose **Connect** and check the first pull on **Brain → Issues**.
+1. Choose **Connect** beside **GitHub Issues**. This connection is separate from [repository sync](/repository-sync), even for the same repository.
+2. If **GitHub App** is available, [install and authorize it](/repository-sync#authorize-the-github-app) as a GitHub repository admin. Return to Hookie and choose **Check authorization** if the request still shows as pending.
+3. Choose a repository from the **Repository** list. Issues apply to the whole repository, so you don’t need a branch. If you can’t find the repository, [check installation access and list limits](/repository-sync#find-a-missing-repository-or-branch).
+4. Choose **Connect** and check the first pull on **Brain → Issues**.
 
-To use a token instead, choose **Fine-grained token** if the form offers both methods. Grant **Issues** read access on that repository and **Webhooks** read and write access if Hookie should add the webhook. Paste the token and choose **Connect**.
+To use a token instead, choose **Fine-grained token** if the form offers both methods. Enter the repository as `owner/name`. Grant **Issues** read access on that repository and **Webhooks** read and write access if Hookie should add the webhook. Paste the token and choose **Connect**.
 
-To change how an existing tracker connects, choose **Reconnect**, confirm the same repository, authorize the app or enter a new token, then choose **Save**. This keeps your issue links. **Disconnect** deletes the links.
+To change how an existing tracker connects, choose **Reconnect**. The GitHub App keeps the repository fixed. Authorize the app or enter a new token, then choose **Save**. This keeps your issue links. **Disconnect** deletes the links.
 
 ### Connect Linear
 
