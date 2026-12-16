@@ -9,7 +9,7 @@ Open **Work → Package monitor** in a [Delivery project](/delivery-projects), o
 ## Start with read-only monitoring
 
 1. In GitHub, enable the dependency graph and Dependabot alerts. [Connect the repository](/repository-sync#connect-a-repository) to Hookie using its default branch.
-2. Give the existing repository token read access to **Contents** and **Dependabot alerts**. GitHub includes **Metadata** automatically. If you also plan to enable automatic remediation, add **Pull requests** read access.
+2. For the [GitHub App](/repository-sync#authorize-the-github-app), check that the installation has access to this repository and its Dependabot alerts. For a fine-grained token, grant **Contents** and **Dependabot alerts** read access. Add **Pull requests** read access for automatic remediation.
 3. As a project or workspace admin, select the repository and choose **Configure**. Check **Monitor dependencies every 15 minutes**, leave automatic remediation off and choose **Save settings**.
 4. Choose **Scan now** for an immediate check. **Refresh** reloads the saved results.
 
@@ -34,12 +34,12 @@ Enabling remediation can merge an existing or future pull request and change pro
 1. Protect the default branch and require passing checks. Allow squash merges or merge commits. Enable GitHub Actions and [Dependabot security updates](https://docs.github.com/en/code-security/dependabot/dependabot-security-updates/configuring-dependabot-security-updates). Confirm your repository supports [dependency review](https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/about-dependency-review). Forks and private repositories without the required GitHub Code Security or Advanced Security entitlement cannot supply this evidence.
 2. Require a trusted workflow that runs on `pull_request` and tests Dependabot changes. Check that a push to the default branch starts your production deployment pipeline.
 3. Review the [Hookie workflow](https://hookie.ai/hookie-remediate.yml) and commit it unchanged as `.github/workflows/hookie-remediate.yml` on the protected default branch. Hookie checks the file's hash. Use environment variables for customization.
-4. Create a separate fine-grained GitHub token restricted to this repository with **Actions** read and write access. Hookie uses it to start and follow the workflow.
+4. Even when you use the GitHub App for monitoring, create a separate fine-grained GitHub token restricted to this repository with **Actions** read and write access. Hookie uses it to start and follow the workflow.
 5. In GitHub, create an [environment](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) named `hookie-remediation`. Restrict deployments to the default branch only. Add the following secret and variables to that environment.
 
 | Setting | Value |
 | --- | --- |
-| Secret `HOOKIE_REMEDIATION_TOKEN` | A third fine-grained token for this repository. Use a non-admin account that can merge without bypassing protections. Grant **Contents** read and write, plus **Actions**, **Deployments**, **Dependabot alerts** and **Pull requests** read access. Keep this token in GitHub only. |
+| Secret `HOOKIE_REMEDIATION_TOKEN` | A different fine-grained token for this repository. Use a non-admin account that can merge without bypassing protections. Grant **Contents** read and write, plus **Actions**, **Deployments**, **Dependabot alerts** and **Pull requests** read access. Keep this token in GitHub only. |
 | Variable `HOOKIE_DISPATCH_ACTOR` | Required. The exact GitHub login that owns the separate Actions token you give Hookie. |
 | Variable `HOOKIE_CI_WORKFLOW` | The trusted workflow filename. Defaults to `ci.yml`. |
 | Variable `HOOKIE_CI_JOB` | The exact name of the required job in that workflow. Defaults to `verify`. |
@@ -64,4 +64,4 @@ Other changes need manual review.
 
 Open **Remediation** for the pull request, commit, workflow and outcome. Hookie starts one repair at a time per repository and does not automatically retry the same alert and pull request commit. If deployment fails or remains unverified, check the GitHub run and your deployment pipeline before taking further action. The merge may have succeeded. A failed or unverified repair turns off automation and removes the Actions token. Monitoring continues. Investigate the release before enabling automation again. Resolve the same commit manually or obtain a new PR revision.
 
-To stop new runs, clear automatic remediation and choose **Save settings**. Cancel any active runs separately in GitHub. Changing the connected repository, branch or repository token resets monitoring, saved results and remediation history. Reconfigure monitoring after reconnecting.
+To stop new runs, clear automatic remediation and choose **Save settings**. Cancel any active runs separately in GitHub. Reconnecting a repository, switching to the GitHub App or changing branches clears monitoring settings, the saved Actions token, scan results and remediation history. Reconfigure monitoring after reconnecting.

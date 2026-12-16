@@ -9,7 +9,7 @@ A **Delivery project** is the shared context for software that coding agents and
 This guide goes from a new project to an agent session that starts knowing the work. Each step links to the page that covers it in full.
 
 <Note>
-Repository and issue sync read from GitHub and your issue tracker using your own token or key. Hookie can add webhooks to hear about changes. The optional [Package monitor](/package-monitor) can also start a GitHub workflow to merge and deploy verified security fixes when an admin enables automatic remediation.
+With the GitHub App, you can authorize repository and issue sync in your browser. Existing fine-grained tokens keep working. Each connection has its own webhook. The optional [Package monitor](/package-monitor) can also start a GitHub workflow to merge and deploy verified security fixes when an admin enables automatic remediation.
 </Note>
 
 ## 1. Create the project
@@ -26,7 +26,7 @@ The project opens on **Overview** with a checklist of the next three steps. Each
 
 ## 2. Connect your repositories
 
-On **Sources › Repository**, choose **Connect a repository** and give it a GitHub fine-grained token with **Contents: read**, plus **Webhooks: read and write** if Hookie should add its webhook itself. A project connects up to 1 repository on Free, 2 on Starter, 5 on Pro and 20 on Team.
+On **Sources → Repository**, choose **Connect a repository**. Enter `owner/name`, review the branch and paths, then [authorize the GitHub App](/repository-sync#authorize-the-github-app) if available or enter a fine-grained token. Choose **Connect and sync**. A project connects up to 1 repository on Free, 2 on Starter, 5 on Pro and 20 on Team.
 
 A Delivery project mirrors `agentic-context/`, `docs/**/*.md`, `CLAUDE.md`, `AGENTS.md`, `docs/adr/` and every `README.md` into its brain, keeps a short [repository map](/repository-sync#repository-map) of the layout and build commands (never your source files), and keeps the project's `agentic-context/` in step with git: Hookie's copy comes first, and a clash goes to a person. See [Repository sync](/repository-sync).
 
@@ -34,7 +34,7 @@ The same webhook reports pull requests, reviews, CI and deployments, which becom
 
 ## 3. Connect your issue tracker
 
-On **Sources › Issue trackers**, connect **Linear** with a personal API key or **GitHub Issues** with a fine-grained token that has **Issues: read**. Hookie mirrors the issues, and a pull request that says `Refs #12`, `Fixes ENG-123` or sits on a branch like `issue-12-…` is linked to its issue. See [Issue trackers](/issue-trackers).
+On **Sources → Issue trackers**, [connect GitHub Issues](/issue-trackers#connect-github-issues) separately using the GitHub App or a token with **Issues** read access. For **Linear**, use a personal API key. Hookie mirrors the issues, and a pull request that says `Refs #12`, `Fixes ENG-123` or sits on a branch like `issue-12-…` is linked to its issue. See [Issue trackers](/issue-trackers).
 
 ## 4. Connect your coding agents
 

@@ -1,6 +1,6 @@
 ---
 title: "Repository sync"
-description: "Mirror GitHub repositories' agentic-context and docs into a project's brain, so every agent on the project can search them. Hookie is primary for agentic-context; git is the fallback."
+description: "Connect a GitHub repository with the GitHub App or a fine-grained token. Sync selected files into your project’s brain for people and coding agents."
 icon: "git-branch"
 ---
 
@@ -17,7 +17,7 @@ A project connects one branch from each of several repositories, up to its plan'
 | Pro | 5 |
 | Team | 20 |
 
-Each connection has its own token, branch, paths and webhook, and a push syncs only its own repository. Connecting a repository the project already has replaces that connection. One past the limit is refused with `repo_limit_reached` and a link to upgrade. The webhooks Hookie adds for repositories do not count against the project's endpoint limit.
+The GitHub App and fine-grained tokens use the same plan limits and prices. Each connection has its own authorization, branch, paths and webhook. A push syncs only its own repository. Connecting a repository the project already has replaces that connection. One past the limit is refused with `repo_limit_reached` and a link to upgrade. The webhooks Hookie adds for repositories do not count against the project's endpoint limit.
 
 **Each push re-indexes the files that changed** and removes the files you deleted. Repository sync can add its own push webhook and leaves repository files unchanged. The optional [Package monitor](/package-monitor) uses a separate credential to start automatic remediation if an admin enables it. For `agentic-context/`, Hookie is primary and git is the fallback: see [below](#hookie-is-primary-for-agentic-context).
 
@@ -25,14 +25,45 @@ To mirror pages from Notion, Google Drive, Confluence or a public website instea
 
 ## Connect a repository
 
-1. Create a GitHub **fine-grained token** with **Contents: read** on the repository. Add **Webhooks: read and write** if you want Hookie to add the push webhook itself.
-2. Open the project and choose **Sources**, then **Repository**. The table lists the repositories already connected.
-3. Choose **Connect a repository**, and enter the repository as `owner/name`, the branch (empty for the default branch), the token, and the paths to mirror.
-4. Choose **Connect and sync**.
+A workspace owner, workspace admin or project admin can connect a repository. Connected coding agents can request a sync after you connect it. To mirror issues too, [connect GitHub Issues](/issue-trackers#connect-github-issues) separately.
 
-Hookie checks the token with GitHub, stores it encrypted and never shows it again, then runs the first sync. Workspace owners and admins and the project's project admins connect repositories; connected agents cannot.
+1. Open **Sources → Repository** in your project and choose **Connect a repository**.
+2. Enter the repository as `owner/name`. Leave **Branch** empty for the default branch and review **Paths to mirror**.
+3. [Authorize the GitHub App](#authorize-the-github-app) if available, or [use a fine-grained token](#use-a-fine-grained-token).
+4. Choose **Connect and sync**. Check the repository’s last sync and follow any webhook instructions.
 
-If the token cannot add webhooks, Hookie shows the webhook's URL and secret once. A repository admin adds it under the repository's **Settings → Webhooks**, with content type `application/json` and the events Hookie lists (push, and the pull request, review, CI and deployment events that feed [work items](/work-items)). Without it, Hookie still syncs once a day and whenever you choose **Sync now**.
+### Authorize the GitHub App
+
+Use these steps from either the repository or GitHub Issues form. You need admin access to the repository on GitHub. Signing in to Hookie with GitHub does not grant repository access.
+
+1. Choose **GitHub App**. Select **Install or manage the Hookie GitHub App**. In GitHub, choose the account or organization and grant access to the repository you entered. If your organization requires approval, wait for its owner to approve the installation.
+2. Return to the Hookie form. Choose **Prepare GitHub sign-in**, then **Authorize on GitHub**. Approve access in the new tab.
+3. Return to the original tab and look for **Authorized by GitHub**. Choose **Check authorization** if the form still shows a pending request.
+4. Review the settings and confirm the connection in Hookie. Each authorization works once for the selected project, repository and type of connection. If the ten-minute request expires, start a new authorization.
+
+Hookie uses OAuth to verify your access. It stores an encrypted reference to the installation and uses short-lived credentials for one repository at a time. Repository sync reads contents and pull requests. Issue sync reads issues. Both can manage webhooks. [Package monitor](/package-monitor) can read the dependency inventory and Dependabot alerts when you enable it. Automatic remediation needs separate approval and credentials.
+
+If Hookie cannot verify a repository, check the spelling, installation selection and your GitHub admin access. Hookie checks up to 2,000 repositories visible to you in the installation. If yours is outside that list, use a fine-grained token or ask the installation owner to review the selection.
+
+### Use a fine-grained token
+
+Existing token connections keep working. Choose **Fine-grained token** if you see both methods. If the form shows only the token field, the GitHub App is unavailable on this deployment.
+
+In GitHub, open **Settings → Developer settings → Personal access tokens → Fine-grained tokens**. Restrict the token to your repository and grant **Contents** read access. Add **Pull requests** read access for [review capture](/project-context#capture-when-a-pull-request-merges) and **Webhooks** read and write access to let Hookie register the webhook. Paste the token into **GitHub fine-grained token**. Hookie encrypts the token and never displays it again.
+
+### Check the webhook
+
+If Hookie cannot register the webhook, it shows the URL and secret once. A repository admin can add the webhook under **Settings → Webhooks** in GitHub. Use `application/json` and select the events Hookie lists, including the push, review, CI and deployment events for [work items](/work-items). Without a webhook, Hookie still syncs daily and when you choose **Sync now**.
+
+### Change or revoke access
+
+To switch from a token to the GitHub App, choose **Reconnect** on the existing row, authorize the app, review the branch and paths, then choose **Reconnect and sync**. You can reconnect at your repository limit. Use **Change** to edit only the branch or paths.
+
+<Warning>
+Reconnecting a repository or changing its branch clears Package monitor settings, the saved Actions token, scan results and repair history. Workflows already running in GitHub can still deploy. [Configure monitoring again](/package-monitor#start-with-read-only-monitoring) after the change.
+</Warning>
+
+To stop syncing and remove Hookie’s copy, [disconnect](#disconnect) the repository in Hookie first. To revoke the app’s access in GitHub, remove the repository from the installation or uninstall the app. Check other projects and issue connections before changing a shared installation.
 
 ## Which files are mirrored
 
@@ -87,6 +118,8 @@ The project's [context bundle](/project-context) lists every repository as `repo
 
 `GET /admin/api/projects/{project_id}/repos` lists the connections, `POST` connects one, and `/repos/{repo_id}` (`GET`, `PATCH`, `DELETE`, `/sync`, `/files`) works on one. The older `/repo` routes still work and act on the first (oldest) connection.
 
+Use the console for GitHub App authorization. A connection reports `auth_type` as `github_app` or `token`. Existing token-based API requests still use `token` for repository sync and `api_key` for GitHub Issues. Keep credentials out of coding-agent prompts.
+
 ## Hookie is primary for agentic-context
 
 Hookie keeps its own copy of every Markdown file in the project's `agentic-context/` folder, and that copy comes first; git is the fallback. Both stay current:
@@ -115,4 +148,4 @@ Hookie keeps up to 500 files of up to 256 KB each, stores text with LF line endi
 
 ## Disconnect
 
-**Disconnect** on a repository's row removes the webhook Hookie added, forgets the token, and deletes the documents that only this repository mirrored. The project's other repositories are untouched. Nothing changes in the repository.
+Choose **Disconnect** on the repository’s row to remove the connection and the documents only this repository mirrored. Hookie tries to remove its webhook. If you already revoked access, check **Settings → Webhooks** in GitHub for a leftover webhook. The original files, other repository connections and the GitHub App installation stay in place.
