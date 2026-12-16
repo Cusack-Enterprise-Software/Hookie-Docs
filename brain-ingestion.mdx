@@ -134,6 +134,18 @@ No automatic overage charges apply.
 | Documents per workspace | 5,000 | 20,000 |
 | S3 sources per workspace | 3 | 10 |
 
+### Resume indexing after a usage limit
+
+If a project document shows **Usage limit**, Hookie has paused indexing. Each new passage needs 512 embedding tokens. A small remaining balance can be too low to process even one passage.
+
+1. Open **Workspace Brain → Documents** to check the meters and the next reset.
+2. As the workspace owner, choose **Adjust member allowance**. Select the member with paused documents and check the estimated tokens and vector writes for the remaining work.
+3. If the member needs more tokens and the workspace has enough capacity, choose **Use estimated total**. Review **Total tokens allowed this month**, which includes tokens already used. Choose **Save allowance** to apply the change.
+
+Changing a member’s share leaves the workspace budget and your bill unchanged. The override expires at the next monthly reset. If the workspace is out of tokens or vector writes, wait for the reset.
+
+Hookie automatically retries eligible documents when capacity becomes available. Keep the source connected and the document included. You can check the document’s status again without uploading it a second time.
+
 ## Connected agents and API
 
 Use `list_brain_pipelines`, `create_brain_pipeline`, `update_brain_pipeline` and

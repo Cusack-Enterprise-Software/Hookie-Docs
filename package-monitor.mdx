@@ -64,4 +64,10 @@ Other changes need manual review.
 
 Open **Remediation** for the pull request, commit, workflow and outcome. Hookie starts one repair at a time per repository and does not automatically retry the same alert and pull request commit. If deployment fails or remains unverified, check the GitHub run and your deployment pipeline before taking further action. The merge may have succeeded. A failed or unverified repair turns off automation and removes the Actions token. Monitoring continues. Investigate the release before enabling automation again. Resolve the same commit manually or obtain a new PR revision.
 
-To stop new runs, clear automatic remediation and choose **Save settings**. Cancel any active runs separately in GitHub. Reconnecting a repository, switching to the GitHub App or changing branches clears monitoring settings, the saved Actions token, scan results and remediation history. Reconfigure monitoring after reconnecting.
+To stop new runs, clear automatic remediation and choose **Save settings**. Cancel any active runs separately in GitHub.
+
+## Change how Hookie connects
+
+Use [**Reconnect** on the existing repository](/repository-sync#change-or-revoke-access) to rotate a token or switch between a token and the GitHub App. Once Hookie verifies the same repository and branch, it keeps your monitoring settings, separate Actions token, scan results and remediation history. If monitoring is enabled, the new credential must be able to read Dependabot alerts.
+
+Changing branches or disconnecting the repository clears these settings and history. Workflows already running in GitHub can still deploy.
