@@ -56688,6 +56688,23 @@
             }
           },
           {
+            "name": "exclude_kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "prd",
+                "spec",
+                "adr",
+                "runbook",
+                "agentic_context",
+                "generated",
+                "other"
+              ]
+            },
+            "description": "Omit one document kind before pagination. Use exclude_kind=agentic_context to list regular project documents."
+          },
+          {
             "name": "shared",
             "in": "query",
             "schema": {

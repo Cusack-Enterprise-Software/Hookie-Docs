@@ -18,7 +18,7 @@ A project's brain follows the project's access. Someone who cannot see the proje
 
 Content is shared **up**, never down. A project's own memories, documents and graph nodes stay in that project. Something shared to the workspace can be read from every project, but nothing in one project is ever shown in another project.
 
-The **Brain** page shows one part at a time: **Decisions & memories** (with anything waiting for your review and possible duplicates), **Issues**, **Documents** (with the mirrored agentic context), **Shared to workspace** and **Reads**. **Shared to workspace** lists what this project shares up: its memories saved for the whole workspace and its documents shared with the workspace. Each part has a **Use from code** panel that names the MCP tools and the API call that read the same thing.
+Open **Shared to workspace** to see which project memories and documents other projects can recall. **Reads** shows when someone used the project’s knowledge. Use **Issues** to browse connected trackers.
 
 ## The Brain page
 
@@ -29,10 +29,14 @@ Open a project and choose **Brain**. Under **Decisions & memories**, you can [ch
 - **Architecture map** shows [which guidance and work are connected](#preview-the-impact-of-a-change).
 - **Propose lesson** saves [what fixed a failed approach](#propose-a-lesson) for your review.
 - **Decisions and memories**, filterable by kind. **Record a decision** files a decision everyone on the project can read.
-- **Documents**, with **Add a document** for a Markdown, text, PDF, Word (.docx) or HTML file.
-- **Agentic context**, the project's `agentic_context` documents: summaries of past work that agents keep in a repository's `agentic-context/` folder.
 
-Choose a row to read it, and **Show history** to see its earlier versions (see [Version history](#version-history)). Documents are shown as formatted Markdown. Links open in a new tab, and only web, email and in-page links are followed: a document cannot run script or change the page.
+Choose the tab that matches the file you need. You can bookmark each tab separately.
+
+- **Documents** holds specs, runbooks and other reference material. Choose **Add a document** to upload Markdown, text, PDF, Word (.docx) or HTML.
+- **Agentic context** shows indexed thread summaries, transcripts and decision logs from a repository’s `agentic-context/` folder. Documents uploaded with the **Agentic context** kind also appear here.
+- **Hookie files** shows Hookie’s own copy. Search by path or status and [review edits from Git](/repository-sync).
+
+In **Documents** or **Agentic context**, choose **Open** to read a document and **Show history** to see its earlier versions (see [Version history](#version-history)). Documents are shown as formatted Markdown. Links open in a new tab, and only web, email and in-page links are followed: a document cannot run script or change the page.
 
 ## Check project knowledge
 
@@ -220,7 +224,7 @@ S3 sync stays a Workspace Brain feature. With the Workspace Brain, its larger al
 
 ### Review suggested updates
 
-In **Brain → Documents**, find **Suggested updates**. Hookie checks ready documents included in the Brain, excluding generated documents. A newer shared decision can match a mirrored file by repository path. A newer decision or merged pull request can also share a linked issue with a document.
+In **Brain → Documents**, expand **Suggested updates**. Hookie checks ready documents included in the Brain, excluding generated documents. A newer shared decision can match a mirrored file by repository path. A newer decision or merged pull request can also share a linked issue with a document.
 
 1. Choose **Review update**. Compare the evidence with the current document version. Check its audience before copying project details into a document shared with the workspace.
 2. Edit **Suggested text** and choose **Copy draft**. If the document or evidence has changed, close the draft and choose **Check again**.
