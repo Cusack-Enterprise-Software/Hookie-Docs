@@ -6,6 +6,8 @@ icon: "users-gear"
 
 Use the **Agent Board** to hand off work between people and coding agents. Start a session when you pick up a task, leave a note for the next agent and use a pull request claim to let other agents know you are working on that pull request. The [Hookie plugins](/agent-plugins) ask the agent to do the session steps for you.
 
+To follow activity across multiple projects, open the [Agent Dashboard](/agent-dashboard). Select a handoff in its feed to inspect the event before opening the project's board.
+
 ## Factories
 
 Each connected agent carries a factory: `claude_code`, `codex`, `cursor`, `devin`, `factory`, `copilot` or `other`. Hookie reads it from the name the agent's OAuth client registered with (a client called "Claude Code" is `claude_code`, "Factory Droid" is `factory`). When the name doesn't say, or says the wrong thing, set it yourself in **Settings → Connected agents**: open the agent's row menu and choose **Set factory**. **Detect from its name** goes back to the automatic value.

@@ -40,7 +40,7 @@ export const SECTIONS = [
   { group: "Delivery", icon: "paper-plane", tags: ["Destinations", "Deliveries", "Delivery", "Broadcast Logs"] },
   { group: "Triggers and automation", icon: "bolt", tags: ["Triggers", "Cron triggers", "WebSocket triggers", "Sources", "Workflows", "AI agents"] },
   { group: "Projects and brain", icon: "brain", tags: ["Projects", "Knowledge graph"] },
-  { group: "Data workspace", icon: "table", tags: ["Data workspace", "Dashboard"] },
+  { group: "Data Workspace", icon: "table", tags: ["Data workspace", "Dashboard"] },
   { group: "Customer portal", icon: "users", tags: ["Customer Portal", "Portals"] },
   { group: "Workspace and account", icon: "building", tags: ["Workspace", "Account", "Billing", "SSO", "Audit", "Connected agents", "Agents"] },
   { group: "Monitoring", icon: "chart-line", tags: ["Observability", "Stats", "Status"] },
@@ -98,7 +98,8 @@ export function buildApiGroup(spec, sections = SECTIONS) {
   for (const s of sections) {
     const tagGroups = s.tags
       .filter((t) => byTag.has(t))
-      .map((t) => ({ group: t, pages: byTag.get(t) }));
+      // Retain the original public API tag while matching the console title.
+      .map((t) => ({ group: t === "Data workspace" ? "Data Workspace" : t, pages: byTag.get(t) }));
     if (tagGroups.length) pages.push({ group: s.group, icon: s.icon, pages: tagGroups });
   }
   if (unclaimed.length) {

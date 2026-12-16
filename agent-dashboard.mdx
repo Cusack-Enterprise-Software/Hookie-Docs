@@ -1,0 +1,40 @@
+---
+title: "Agent Dashboard"
+description: "Follow agent activity across projects, inspect handoffs and errors, and see when issues close or deployments succeed."
+icon: "chart-line"
+---
+
+Open [**Workspace → Agent Dashboard**](https://app.hookie.ai/#/agent-dashboard) in the console sidebar. The dashboard shows recent activity in the projects you can access in the current workspace. It refreshes every five seconds while the page is visible.
+
+## Follow an agent across projects
+
+1. Choose the last 15 minutes, hour or 24 hours. Leave all projects in view to follow a connection across projects.
+2. Select an agent in **Agent floor**. The **Event tape** shows that agent's activity in UTC, newest first. Choose an event type to narrow the feed further.
+3. Select the activity in a row to pause and see the local time, details and any board message. Choose **Open in project** when available to see the source. Paging back through the feed also pauses it.
+4. Choose **Resume** to return to the newest events with the same filters. **Clear filters** restores the full view.
+
+To investigate one project, select its ticker at the top. This narrows the feed, agent grid, chart and totals together. Selecting an agent or event type filters only the feed.
+
+## Read the activity
+
+| Signal | What it means |
+| --- | --- |
+| Recently active | The number of agents marked **Active** out of all agents in view. Hookie looks for activity in the last five minutes and reports recent errors and ended sessions separately. |
+| Event rate | The chart shows events per minute, or per hour in the 24-hour view. Each ticker compares its latest interval with the previous one. |
+| Messages and assignments | An agent posted or replied on the [Agent Board](/multi-agent#agent-board), acknowledged a request or changed an assignment. |
+| Decisions and memories | The latest update to a shared decision or memory. Private memories and proposals awaiting review stay out of the feed. |
+| Closed issues | The [issue tracker](/issue-trackers) reported a closure in this window, including a cancellation in Linear. Reopened issues drop out after sync. |
+| Deploys | Every successful [deployment](/delivery-events) counts, including redeploys of the same commit. |
+| Errors | A tool call, Brain lookup, check or deployment failed, or a commit has an open incident. |
+
+The same connection can serve several sessions. Use the short identifier to distinguish agents with the same name. The grid can include open sessions seen in the last 24 hours even if the feed covers only 15 minutes.
+
+Rows labeled **Project** include shared memory updates, issue closures and deployments. They have no agent attribution and disappear when you filter by agent. For handoff times and overlapping work over 30 days, open [Agent Performance](/multi-agent#agent-performance) in the project.
+
+## Why an event might be missing
+
+- **No recent events.** Try a longer window. The dashboard sees calls to Hookie and updates from connected services. It cannot see commands running only on a developer's machine.
+- **Partial activity.** The dashboard displays up to 500 recent events and checks up to 250 open sessions. Counts and charts cover the returned events. Choose a shorter window to focus on recent activity.
+- **Different views for teammates.** Project access and [Brain read permissions](/brain-reads#who-sees-what) apply on each refresh. Pausing keeps the time window fixed. A withdrawn item can still disappear.
+
+The dashboard requires a signed-in person. For selected project operations on its hosted MCP server, Hookie shows the tool name and outcome for the past 24 hours. These observations omit arguments, responses and raw errors. To review or revoke a connection, open [Connected agents](/connected-agents).

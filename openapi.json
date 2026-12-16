@@ -9621,6 +9621,265 @@
         ]
       }
     },
+    "/admin/api/agent-dashboard": {
+      "get": {
+        "operationId": "getAgentDashboard",
+        "summary": "View live agent activity across projects",
+        "tags": [
+          "Dashboard"
+        ],
+        "description": "Returns a read-only snapshot for the projects you can access in the current workspace. Sign in to the console as a person. Each request checks your current permissions, including when you pause the dashboard. The snapshot covers up to 500 recent events and considers up to 250 open sessions. Recent activity does not establish that a process is still running on a device.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "minutes",
+            "in": "query",
+            "description": "Length of the activity window in minutes.",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                15,
+                60,
+                1440
+              ],
+              "default": 15
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "End of a paused window. Pass a previous response's as_of value from the last 24 hours unchanged, including milliseconds and the UTC Z suffix. Omit for the latest activity.",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Visible projects, observed agents and events in reverse chronological order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "as_of",
+                    "truncated",
+                    "projects",
+                    "agents",
+                    "events"
+                  ],
+                  "properties": {
+                    "as_of": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "truncated": {
+                      "type": "boolean",
+                      "description": "The server reached a result limit. Counts and charts cover the returned sample."
+                    },
+                    "projects": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "agents": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "project_ids",
+                          "last_seen",
+                          "status"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "Opaque identifier for a person and agent credential within this workspace. Multiple sessions can share the same identifier."
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "Display label. Multiple agents can share it."
+                          },
+                          "project_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "last_seen": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "status": {
+                            "type": "string",
+                            "description": "Activity in the last five minutes counts as active unless the latest observation was an error or the agent ended its last session. Older activity counts as idle unless the session ended.",
+                            "enum": [
+                              "active",
+                              "idle",
+                              "ended",
+                              "error"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "events": {
+                      "type": "array",
+                      "maxItems": 500,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "at",
+                          "project_id",
+                          "agent_id",
+                          "kind",
+                          "summary",
+                          "detail",
+                          "href"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "Opaque identifier for this event."
+                          },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "project_id": {
+                            "type": "string"
+                          },
+                          "agent_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "References an agent in this response. Null for project activity without an attributed agent."
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "action",
+                              "session",
+                              "decision",
+                              "memory",
+                              "message",
+                              "assignment",
+                              "issue",
+                              "deploy",
+                              "check",
+                              "error"
+                            ]
+                          },
+                          "summary": {
+                            "type": "string"
+                          },
+                          "detail": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Additional context for the event."
+                          },
+                          "href": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "A link within the Hookie console, when available."
+                          },
+                          "board": {
+                            "type": "object",
+                            "description": "Reference to a message in the project's Agent Board. To retrieve the message, request GET /admin/api/projects/{project_id}/agent-board with thread_id, before set to seq + 1, and limit set to 1. Verify the returned sequence number matches seq.",
+                            "required": [
+                              "thread_id",
+                              "seq"
+                            ],
+                            "properties": {
+                              "thread_id": {
+                                "type": "string"
+                              },
+                              "seq": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid time window or timestamp.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in to Hookie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requires a person with read access. Agent tokens and API keys are refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The signed-in account or workspace changed. Reload the console.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/admin/api/dashboard/summary": {
       "get": {
         "operationId": "getDashboardSummary",

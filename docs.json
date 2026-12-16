@@ -118,6 +118,7 @@
             "icon": "robot",
             "pages": [
               "connected-agents",
+              "agent-dashboard",
               "agent-plugins",
               "claude-code-plugin",
               "other-agent-tools",
@@ -620,11 +621,11 @@
             ]
           },
           {
-            "group": "Data workspace",
+            "group": "Data Workspace",
             "icon": "table",
             "pages": [
               {
-                "group": "Data workspace",
+                "group": "Data Workspace",
                 "pages": [
                   "GET /admin/api/data-workspace",
                   "POST /admin/api/data-workspace/provision",
@@ -692,6 +693,7 @@
               {
                 "group": "Dashboard",
                 "pages": [
+                  "GET /admin/api/agent-dashboard",
                   "GET /admin/api/dashboard/summary",
                   "GET /admin/api/dashboard/timeseries",
                   "GET /admin/api/dashboard/analytics"
