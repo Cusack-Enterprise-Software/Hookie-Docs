@@ -176,7 +176,7 @@ In a project with a [connected repository](/repository-sync), Hookie reads each 
 
 - The person who connected the repository owns the captured items and reviews any pending proposals. Saved items are shared with the project. If that person has left the workspace or lost write access to the project, Hookie skips capture.
 - Each pull request is captured once, however often GitHub delivers its merge.
-- Hookie reads the reviews with the repository's own token and writes nothing to GitHub.
+- Hookie reads reviews through the GitHub App or a repository token with **Pull requests** read access. Capturing a review leaves the pull request unchanged.
 
 Captures count against a daily allowance per workspace, which resets at midnight UTC: Free 10, Starter 40, Pro 100, Team 300, Ultimate 1,000 (`429 memory_extraction_limit_reached`). The model's tokens also count against your monthly AI allowance.
 

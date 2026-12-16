@@ -1,31 +1,38 @@
 ---
 title: "Issue trackers"
-description: "Connect Linear or GitHub Issues to a project with your own key, so people and coding agents see its issues beside its decisions and documents."
+description: "Connect GitHub Issues with the GitHub App or a fine-grained token, or connect Linear with a personal API key. Link issues to project decisions and pull requests."
 icon: "list-checks"
 ---
 
 A [project](/projects) can follow its issues in **Linear** or **GitHub Issues**. Hookie keeps a copy of them current, shows them on the project's **Brain** page, and lets connected agents read them and link each one to the decisions, documents and pull requests it relates to. Every plan can connect a tracker.
 
-You bring **your own key**. Hookie runs no app in your tracker: it reads the tracker as the key's user, so use a service user's key. Hookie never writes to the tracker except the webhook it adds for itself.
+Workspace owners, workspace admins and project admins can connect trackers. Hookie reads issues and manages its webhook. It leaves the original issues unchanged.
 
 ## Connect a tracker
 
-1. Open the project and choose **Sources**, then **Issue trackers**.
-2. Choose **Connect** next to Linear or GitHub Issues.
-3. Paste the key:
-   - **Linear**: a personal API key from **Settings → Security & access → Personal API keys**. Optionally name the teams to follow, such as `ENG, OPS`; leave it empty to follow every team the key can see.
-   - **GitHub**: your own fine-grained personal access token, from **GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens**. Give it **Issues: read** on the repository. Then enter the repository as `owner/name`.
-4. Choose **Connect**.
+Open **Sources → Issue trackers** in the project. Each tracker has its own connection. Hookie pulls up to **1,500 issues per tracker**, most recently updated first.
 
-Hookie checks the key with the tracker, stores it encrypted and never shows it again. It then pulls the newest issues: up to **1,500 per tracker**, the most recently updated first.
+### Connect GitHub Issues
 
-Only workspace owners and admins, and the project's project admins, connect trackers. Connected agents cannot set a key.
+1. Choose **Connect** beside **GitHub Issues** and enter `owner/name`. This connection is separate from [repository sync](/repository-sync), even for the same repository.
+2. If **GitHub App** is available, [install and authorize it](/repository-sync#authorize-the-github-app) as a GitHub repository admin. Return to Hookie when the new tab confirms authorization.
+3. Choose **Connect** and check the first pull on **Brain → Issues**.
+
+To use a token instead, choose **Fine-grained token** if the form offers both methods. Grant **Issues** read access on that repository and **Webhooks** read and write access if Hookie should add the webhook. Paste the token and choose **Connect**.
+
+To change how an existing tracker connects, choose **Reconnect**, confirm the same repository, authorize the app or enter a new token, then choose **Save**. This keeps your issue links. **Disconnect** deletes the links.
+
+### Connect Linear
+
+Choose **Connect** beside **Linear**. Paste a personal API key from **Settings → Security & access → Personal API keys** in Linear. Enter team keys such as `ENG, OPS` to limit the sync, or leave the field empty to follow every team the key can see. Choose **Connect**.
+
+Hookie encrypts any personal token or API key you provide and never displays it again.
 
 ## The webhook
 
 Hookie creates an endpoint in the project for the tracker's webhook, and checks the tracker's signature on every delivery before anything is stored.
 
-- If the key may add webhooks (a Linear admin's key, or a GitHub token with webhook access to the repository), Hookie adds the webhook itself.
+- Hookie adds a webhook using the GitHub App, a token with webhook access or a Linear admin’s key.
 - If not, Hookie shows the URL once (and, for GitHub, the secret) for an admin to add by hand. For a Linear webhook added by hand, send Linear's signing secret with `POST /admin/api/projects/{project}/integrations/linear/webhook-secret`.
 
 **Pull now** fetches the newest 1,500 again at any time, and says how many it pulled. Pulls also tidy the copy: an issue the tracker no longer returns (deleted, or moved to a team or repository the project does not follow) is removed once two pulls in a row miss it, and issues older than the newest 1,500 are removed when a pull reaches the cap. Links you made to an issue are kept, and come back if the issue does.
@@ -46,4 +53,4 @@ The project's [context bundle](/project-context) lists the open issues too. Issu
 
 ## Disconnect
 
-**Disconnect** removes the webhook Hookie added, forgets the key, and deletes the project's copy of the issues and their links. Nothing changes in the tracker.
+Choose **Disconnect** to remove the connection and delete the project’s copy of the issues and their links. Hookie tries to remove its webhook. If you already revoked access, check the tracker for a leftover webhook. The original issues and the GitHub App installation stay in place.

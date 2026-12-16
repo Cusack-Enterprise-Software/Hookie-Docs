@@ -58858,7 +58858,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "The issue trackers connected to the project (#670 Linear, #671 GitHub Issues), on every plan: the account whose key is used, the Linear teams or GitHub repository, whether Hookie registered the tracker's webhook, the state and the last sync. The key itself is never returned.",
+        "description": "The issue trackers connected to the project (#670 Linear, #671 GitHub Issues), on every plan: the connected account, the Linear teams or GitHub repository, whether Hookie registered the tracker's webhook, the state and the last sync. The key itself is never returned.",
         "parameters": [
           {
             "name": "project_id",
@@ -58953,7 +58953,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "Connects Linear or GitHub Issues with the customer's own key (no Hookie OAuth app), or replaces the key. Needs a project or workspace admin; refused to connected agents (agent_not_permitted). The key is checked with the tracker (issue_key_rejected when it is refused), encrypted, and never returned. Hookie creates an endpoint in the project (dataset linear_issues or github_issues) that verifies the tracker's signature, registers the tracker's webhook on it when the key may (a Linear admin's key; a token that can manage the repository's webhooks), and pulls the newest issues, up to 1,500 per tracker. When it cannot register the webhook, webhook_setup carries the URL (and, for GitHub, the secret) to add by hand, once.",
+        "description": "Connects Linear or GitHub Issues by key, or replaces a connection. A repository admin can also authorize GitHub Issues through the GitHub App in the console when configured. Needs a project or workspace admin; refused to connected agents (agent_not_permitted). The key is checked with the tracker (issue_key_rejected when it is refused), encrypted, and never returned. Hookie creates an endpoint in the project (dataset linear_issues or github_issues) that verifies the tracker's signature, registers the tracker's webhook on it when the key may (a Linear admin's key; a token that can manage the repository's webhooks), and pulls the newest issues, up to 1,500 per tracker. When it cannot register the webhook, webhook_setup carries the URL (and, for GitHub, the secret) to add by hand, once.",
         "parameters": [
           {
             "name": "project_id",
@@ -60406,7 +60406,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "The project's FIRST connected repository (#669; see GET .../repos for every one, #763), or null: the account whose token is used, the sync paths, whether Hookie registered the push webhook, the last commit synced, how many files are mirrored and skipped, the state and the last error, and the repository map (#766: its document id, the commit it was built at, or why it was not stored). The token is never returned. Also answers default_sync_paths.",
+        "description": "The project's FIRST connected repository (#669; see GET .../repos for every one, #763), or null: the connected account and authentication method (token or github_app), the sync paths, whether Hookie registered the push webhook, the last commit synced, how many files are mirrored and skipped, the state and the last error, and the repository map (#766: its document id, the commit it was built at, or why it was not stored). The token is never returned. Also answers default_sync_paths.",
         "parameters": [
           {
             "name": "project_id",
@@ -60446,7 +60446,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "Connects a repository, or replaces the project's first connection. Mirrors a GitHub repository branch into the project's brain with the customer's own fine-grained token (Contents: read; Webhooks: write lets Hookie add the push webhook). Needs a project or workspace admin; refused to connected agents (agent_not_permitted). The token is checked with GitHub (repo_token_rejected when refused), encrypted and never returned. Hookie creates an endpoint in the project (dataset github_repo_pushes) that verifies GitHub's signature, registers the push webhook on it when the token may, and runs the first sync. When it may not, webhook_setup carries the URL and secret once, to add by hand. Files matching sync_paths (default agentic-context/** and docs/**/*.md), not ignored by .hookieignore or the built-in list, under 256 KB, text and free of credentials are indexed as documents with source repo; anything else is recorded as skipped with the reason. Up to 500 files per repository. To connect more than one, use POST .../repos.",
+        "description": "Connects a repository, or replaces the project's first connection. A repository admin can also connect using the GitHub App in the console when configured. The token API mirrors a GitHub repository branch into the project's brain with the customer's own fine-grained token (Contents: read; Webhooks: write lets Hookie add the push webhook). Needs a project or workspace admin; refused to connected agents (agent_not_permitted). The token is checked with GitHub (repo_token_rejected when refused), encrypted and never returned. Hookie creates an endpoint in the project (dataset github_repo_pushes) that verifies GitHub's signature, registers the push webhook on it when the token may, and runs the first sync. When it may not, webhook_setup carries the URL and secret once, to add by hand. Files matching sync_paths (default agentic-context/** and docs/**/*.md), not ignored by .hookieignore or the built-in list, under 256 KB, text and free of credentials are indexed as documents with source repo; anything else is recorded as skipped with the reason. Up to 500 files per repository. To connect more than one, use POST .../repos.",
         "parameters": [
           {
             "name": "project_id",
@@ -60781,7 +60781,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "Connects a repository as PUT .../repo does, as one more connection: its own token, push endpoint (not counted against the project's endpoint limit) and mirrored files. Connecting a repository the project already has replaces that connection. Past the plan's limit it is refused with 403 repo_limit_reached before anything is created. Needs a project or workspace admin; refused to connected agents.",
+        "description": "Connects a repository as PUT .../repo does, as one more connection with its own credential, push endpoint (not counted against the project's endpoint limit) and mirrored files. Reconnecting the same repository replaces its credentials and resets Package Monitor. Re-enable monitoring and automatic remediation separately as needed. Past the plan's limit it is refused with 403 repo_limit_reached before anything is created. Needs a project or workspace admin; refused to connected agents.",
         "parameters": [
           {
             "name": "project_id",
@@ -60982,7 +60982,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "Removes the push webhook Hookie added, forgets the token, and deletes the documents this connection mirrored that no other connection shares. The project's other repositories stay connected.",
+        "description": "Removes the push webhook Hookie added, forgets the credential, and deletes the documents this connection mirrored that no other connection shares. The project's other repositories stay connected.",
         "parameters": [
           {
             "name": "project_id",
