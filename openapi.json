@@ -9382,6 +9382,14 @@
                         "team"
                       ]
                     },
+                    "trialEndsAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "description": "Expiry of the workspace's active Hookie signup trial, or null. Connecting an agent does not start a trial."
+                    },
                     "workspaceSlug": {
                       "type": [
                         "string",
@@ -60446,7 +60454,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "Connects a repository, or replaces the project's first connection. A repository admin can also connect using the GitHub App in the console when configured. The token API mirrors a GitHub repository branch into the project's brain with the customer's own fine-grained token (Contents: read; Webhooks: write lets Hookie add the push webhook). Needs a project or workspace admin; refused to connected agents (agent_not_permitted). The token is checked with GitHub (repo_token_rejected when refused), encrypted and never returned. Hookie creates an endpoint in the project (dataset github_repo_pushes) that verifies GitHub's signature, registers the push webhook on it when the token may, and runs the first sync. When it may not, webhook_setup carries the URL and secret once, to add by hand. Files matching sync_paths (default agentic-context/** and docs/**/*.md), not ignored by .hookieignore or the built-in list, under 256 KB, text and free of credentials are indexed as documents with source repo; anything else is recorded as skipped with the reason. Up to 500 files per repository. To connect more than one, use POST .../repos.",
+        "description": "Connects a repository, or replaces the project's first connection. A repository admin can also connect using the GitHub App in the console when configured. The token API mirrors a GitHub repository branch into the project's brain with the customer's own fine-grained token (Contents: read; Webhooks: write lets Hookie add the push webhook). Needs a project or workspace admin; refused to connected agents (agent_not_permitted). The token is checked with GitHub (repo_token_rejected when refused), encrypted and never returned. Hookie creates an endpoint in the project (dataset github_repo_pushes) that verifies GitHub's signature, registers the push webhook on it when the token may, and runs the first sync. When it may not, webhook_setup carries the URL and secret once, to add by hand. Files matching sync_paths (default agentic-context/** and docs/**/*.md), not ignored by .hookieignore or the built-in list, under 256 KB, text and free of credentials are indexed as documents with source repo; anything else is recorded as skipped with the reason. Up to 500 files per repository. To connect more than one, use POST .../repos. Reconnecting a monitored repository on the same branch preserves its webhook, monitoring settings and repair history after GitHub verifies repository identity and access. If the check fails, the existing connection stays in place. Change branches separately.",
         "parameters": [
           {
             "name": "project_id",
@@ -60781,7 +60789,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "Connects a repository as PUT .../repo does, as one more connection with its own credential, push endpoint (not counted against the project's endpoint limit) and mirrored files. Reconnecting the same repository replaces its credentials and resets Package Monitor. Re-enable monitoring and automatic remediation separately as needed. Past the plan's limit it is refused with 403 repo_limit_reached before anything is created. Needs a project or workspace admin; refused to connected agents.",
+        "description": "Connects a repository as PUT .../repo does, as one more connection with its own credential, push endpoint (not counted against the project's endpoint limit) and mirrored files. Reconnecting a monitored repository on the same branch preserves its webhook, monitoring settings and repair history after GitHub verifies repository identity and access. If the check fails, the existing connection stays in place. Change branches separately. Past the plan's limit it is refused with 403 repo_limit_reached before anything is created. Needs a project or workspace admin; refused to connected agents.",
         "parameters": [
           {
             "name": "project_id",
@@ -64847,7 +64855,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "One file of Hookie's copy with its text, and when a git edit is waiting for review, that edit's text under conflict.content. 404 when Hookie holds no such file.",
+        "description": "One file of Hookie's copy with its text, and when a git edit is waiting for review, that edit's text under conflict.content. 404 when Hookie holds no such file. For a conflict from repository sync on DECISIONS.md, file.decision_review includes hookie_lines, git_lines, preserves_hookie (Git includes every Hookie line in order), preserves_git (the reverse) and can_resolve (a human workspace owner). When the incoming file preserves a complete Hookie prefix up to a shared decision and Hookie has only appended new marked decisions, an owner may receive combined with content, sha256, added and retained for preview.",
         "parameters": [
           {
             "name": "project_id",
@@ -65052,7 +65060,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "A person settles a git edit that was flagged because Hookie changed the same file. keep hookie sets the git edit aside (git still holding it then reads as waiting for Hookie's rendering, not a new conflict); keep git makes the git text Hookie's (or removes the file, for a deletion). Refused to connected agents (agent_not_permitted). Audited. Needs write access to the project's context.",
+        "description": "A person settles a git edit that was flagged because Hookie changed the same file. keep hookie sets the git edit aside (git still holding it then reads as waiting for Hookie's rendering, not a new conflict); keep git makes the git text Hookie's (or removes the file, for a deletion). Refused to connected agents (agent_not_permitted). Audited. Needs write access to the project's context. For a repository conflict on DECISIONS.md, only a human workspace owner can resolve. Send the reviewed sha256, conflict_sha256, conflict_kind, revision and conflict_source. If taking Git when preserves_hookie is false, or keeping Hookie when preserves_git is false, also confirm the loss explicitly. To preserve both versions, keep both requires the hash of the combined preview. The server checks both inputs again and saves the resulting text as a pending Hookie edit.",
         "parameters": [
           {
             "name": "project_id",
@@ -65082,7 +65090,8 @@
                     "type": "string",
                     "enum": [
                       "hookie",
-                      "git"
+                      "git",
+                      "both"
                     ]
                   },
                   "sha256": {
@@ -65103,6 +65112,26 @@
                       "deleted"
                     ],
                     "description": "The kind of conflict you reviewed. When sent and it no longer matches, the call answers 409."
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "description": "The reviewed Hookie decision log revision."
+                  },
+                  "conflict_source": {
+                    "type": "string",
+                    "enum": [
+                      "repo",
+                      "agent"
+                    ],
+                    "description": "The source of the reviewed change."
+                  },
+                  "combined_sha256": {
+                    "type": "string",
+                    "description": "For keep both, the SHA-256 of the reviewed combined preview."
+                  },
+                  "confirm_loss": {
+                    "type": "boolean",
+                    "description": "Explicitly confirm a choice that would drop or reorder lines in the decision log."
                   }
                 }
               }
@@ -65128,6 +65157,9 @@
           },
           "404": {
             "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "Review data is missing or stale, or the choice needs explicit confirmation."
           }
         }
       }
