@@ -694,6 +694,7 @@
                 "group": "Dashboard",
                 "pages": [
                   "GET /admin/api/agent-dashboard",
+                  "GET /admin/api/agent-dashboard/investigations",
                   "GET /admin/api/dashboard/summary",
                   "GET /admin/api/dashboard/timeseries",
                   "GET /admin/api/dashboard/analytics"

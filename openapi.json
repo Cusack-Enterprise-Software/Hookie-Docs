@@ -9880,6 +9880,466 @@
         }
       }
     },
+    "/admin/api/agent-dashboard/investigations": {
+      "get": {
+        "operationId": "getAgentInvestigations",
+        "summary": "Investigate stalled agent assignments",
+        "tags": [
+          "Dashboard"
+        ],
+        "description": "Lists open Agent Board assignments that have stopped moving in the projects you can access, oldest stall first, with the agent, linked work item, prerequisites and last checkpoint time for each. Also measures time to unblock and duplicate claims over the chosen window. Sign in to the console as a person; agents and API keys are refused. Task text, messages, handoff notes and checkpoint content are never included: open the assignment in its project to read them, and request its signed receipt from `GET /admin/api/projects/{projectId}/execution-receipts?thread_id=`.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "minutes",
+            "in": "query",
+            "description": "Window for the measures, in minutes. Stalls always reflect the current state.",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                60,
+                1440,
+                10080
+              ],
+              "default": 1440
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current stalls and measures for the window.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "as_of",
+                    "window_minutes",
+                    "quiet_minutes",
+                    "stalls",
+                    "metrics",
+                    "truncated"
+                  ],
+                  "properties": {
+                    "as_of": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "window_minutes": {
+                      "type": "integer"
+                    },
+                    "quiet_minutes": {
+                      "type": "integer",
+                      "description": "Silence after which a claimed or claimable assignment counts as stalled (30)."
+                    },
+                    "truncated": {
+                      "type": "boolean",
+                      "description": "A limit was reached: up to 100 stalls, 2,000 claims and 20 duplicated work items."
+                    },
+                    "stalls": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "thread_id",
+                          "project_id",
+                          "reason",
+                          "cause",
+                          "since",
+                          "posted_at",
+                          "recipient",
+                          "agent",
+                          "held_by_person",
+                          "dependencies",
+                          "work_item",
+                          "checkpoint",
+                          "locked_by",
+                          "href"
+                        ],
+                        "properties": {
+                          "thread_id": {
+                            "type": "string"
+                          },
+                          "project_id": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "enum": [
+                              "blocked",
+                              "lapsed",
+                              "quiet",
+                              "locked",
+                              "disconnected",
+                              "unclaimed"
+                            ],
+                            "description": "blocked: a prerequisite is unfinished or missing. lapsed: the lease ended at its expiry, its session's end or its credential's revocation, whichever came first. quiet: claimed, but the holding session has been silent for quiet_minutes. locked: untouched for quiet_minutes, and claims are refused because a live assignment holds an edit lock on the same files. disconnected: untouched for quiet_minutes, and claims are refused because its repository is no longer connected. unclaimed: claimable and untouched for quiet_minutes."
+                          },
+                          "cause": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "expired",
+                              "session_ended",
+                              "credential_revoked",
+                              null
+                            ],
+                            "description": "Why a lapsed lease ended. Null for other reasons."
+                          },
+                          "since": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When the assignment stopped moving."
+                          },
+                          "posted_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "recipient": {
+                            "type": "string"
+                          },
+                          "agent": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "description": "The holder, or the last holder of a lapsed lease. The id matches the Agent Dashboard roster.",
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "held_by_person": {
+                            "type": "boolean"
+                          },
+                          "dependencies": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "thread_id",
+                                "status"
+                              ],
+                              "properties": {
+                                "thread_id": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "completed",
+                                    "claimed",
+                                    "open",
+                                    "missing"
+                                  ]
+                                }
+                              }
+                            }
+                          },
+                          "work_item": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "repository": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "pr_number": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "pr_state": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "ci_state": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "href": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "checkpoint": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "description": "Time of the latest checkpoint saved by a session that worked this assignment, never its content.",
+                            "properties": {
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "session": {
+                                "type": "string",
+                                "enum": [
+                                  "active",
+                                  "ended"
+                                ]
+                              },
+                              "href": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "locked_by": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "description": "For a locked stall, the live assignment whose edit lock refuses the claim.",
+                            "properties": {
+                              "thread_id": {
+                                "type": "string"
+                              },
+                              "href": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "href": {
+                            "type": "string",
+                            "description": "Console location of the assignment."
+                          }
+                        }
+                      }
+                    },
+                    "metrics": {
+                      "type": "object",
+                      "required": [
+                        "unblock",
+                        "reclaimed",
+                        "duplicates"
+                      ],
+                      "properties": {
+                        "unblock": {
+                          "allOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "count",
+                                "median_ms",
+                                "p90_ms"
+                              ],
+                              "properties": {
+                                "count": {
+                                  "type": "integer"
+                                },
+                                "median_ms": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ],
+                                  "description": "Nearest-rank median in milliseconds."
+                                },
+                                "p90_ms": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ],
+                                  "description": "Nearest-rank 90th percentile in milliseconds."
+                                }
+                              }
+                            }
+                          ],
+                          "type": "object",
+                          "description": "Time from when an assignment stopped moving to its next claim, for claims in the window: posted with prerequisites (dependency), released (released) or lease lapsed (lapsed).",
+                          "properties": {
+                            "by_kind": {
+                              "type": "object",
+                              "properties": {
+                                "dependency": {
+                                  "type": "object",
+                                  "required": [
+                                    "count",
+                                    "median_ms",
+                                    "p90_ms"
+                                  ],
+                                  "properties": {
+                                    "count": {
+                                      "type": "integer"
+                                    },
+                                    "median_ms": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ],
+                                      "description": "Nearest-rank median in milliseconds."
+                                    },
+                                    "p90_ms": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ],
+                                      "description": "Nearest-rank 90th percentile in milliseconds."
+                                    }
+                                  }
+                                },
+                                "released": {
+                                  "type": "object",
+                                  "required": [
+                                    "count",
+                                    "median_ms",
+                                    "p90_ms"
+                                  ],
+                                  "properties": {
+                                    "count": {
+                                      "type": "integer"
+                                    },
+                                    "median_ms": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ],
+                                      "description": "Nearest-rank median in milliseconds."
+                                    },
+                                    "p90_ms": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ],
+                                      "description": "Nearest-rank 90th percentile in milliseconds."
+                                    }
+                                  }
+                                },
+                                "lapsed": {
+                                  "type": "object",
+                                  "required": [
+                                    "count",
+                                    "median_ms",
+                                    "p90_ms"
+                                  ],
+                                  "properties": {
+                                    "count": {
+                                      "type": "integer"
+                                    },
+                                    "median_ms": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ],
+                                      "description": "Nearest-rank median in milliseconds."
+                                    },
+                                    "p90_ms": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ],
+                                      "description": "Nearest-rank 90th percentile in milliseconds."
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "reclaimed": {
+                          "type": "integer",
+                          "description": "Claims in the window that took over an assignment last held by a different agent."
+                        },
+                        "duplicates": {
+                          "type": "object",
+                          "required": [
+                            "count",
+                            "items"
+                          ],
+                          "description": "Work items where sessions from two different agents overlapped in the window.",
+                          "properties": {
+                            "count": {
+                              "type": "integer"
+                            },
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "project_id": {
+                                    "type": "string"
+                                  },
+                                  "work_item_id": {
+                                    "type": "string"
+                                  },
+                                  "repository": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "pr_number": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  },
+                                  "last_overlap": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "agent_ids": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "href": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unsupported window."
+          },
+          "401": {
+            "description": "Not signed in."
+          },
+          "403": {
+            "description": "Agents, API keys and agent accounts cannot use this view."
+          },
+          "405": {
+            "description": "Only GET is supported."
+          }
+        }
+      }
+    },
     "/admin/api/dashboard/summary": {
       "get": {
         "operationId": "getDashboardSummary",
