@@ -123,6 +123,7 @@
               "claude-code-plugin",
               "other-agent-tools",
               "multi-agent",
+              "team-controls",
               "agent-self-registration",
               "workos-agent-auth"
             ]
@@ -588,7 +589,14 @@
                   "POST /admin/api/projects/{project_id}/sessions/{session_id}/end",
                   "GET /admin/api/projects/{project_id}/work-items/{work_item_id}/claim",
                   "POST /admin/api/projects/{project_id}/work-items/{work_item_id}/claim",
-                  "DELETE /admin/api/projects/{project_id}/work-items/{work_item_id}/claim"
+                  "DELETE /admin/api/projects/{project_id}/work-items/{work_item_id}/claim",
+                  "GET /admin/api/projects/{project_id}/agent-pause",
+                  "PUT /admin/api/projects/{project_id}/agent-pause",
+                  "DELETE /admin/api/projects/{project_id}/agent-pause",
+                  "GET /admin/api/projects/{project_id}/agent-teams",
+                  "POST /admin/api/projects/{project_id}/agent-teams",
+                  "DELETE /admin/api/projects/{project_id}/agent-teams/{team_id}",
+                  "PATCH /admin/api/projects/{project_id}/agent-teams/{team_id}"
                 ]
               },
               {
@@ -791,7 +799,14 @@
                   "POST /admin/api/workspace/directory-groups/sync",
                   "DELETE /admin/api/workspace/directory-groups/{mapping_id}",
                   "GET /admin/api/encryption",
-                  "POST /admin/api/encryption/rotate"
+                  "POST /admin/api/encryption/rotate",
+                  "GET /admin/api/workspace/agents",
+                  "POST /admin/api/workspace/agents/{agent_id}/suspend",
+                  "POST /admin/api/workspace/agents/{agent_id}/resume",
+                  "POST /admin/api/workspace/agents/{agent_id}/revoke",
+                  "GET /admin/api/workspace/agent-pause",
+                  "PUT /admin/api/workspace/agent-pause",
+                  "DELETE /admin/api/workspace/agent-pause"
                 ]
               },
               {
