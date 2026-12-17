@@ -1,0 +1,56 @@
+---
+title: "Token savings"
+description: "An estimate of how much reading your agents avoided by asking the brain instead of opening files: per project, per agent and per month."
+icon: "gauge"
+---
+
+When an agent asks the brain a question, it gets back the passages, memories and decisions that answer it, instead of reading the files they came from. The token savings meter estimates how much reading that saved.
+
+<Note>
+This is an **estimate**, not a measurement. Hookie never sees your agents' model tokens: the model runs in your agent (Claude Code, Codex or your own), and only its tool calls reach Hookie. The meter is worked out from what Hookie served.
+</Note>
+
+## Where to find it
+
+- **A project:** open the project, then **Brain**, then **Health**. The meter is under the health report.
+- **The whole workspace:** **Settings**, then **Brain reads**. The meter is above the read log.
+- **From an agent:** the MCP tool `get_token_savings`, with a `project_id` for one project or without one for the workspace.
+- **Over the API:** `GET /admin/api/projects/{project_id}/brain/savings` and `GET /admin/api/brain-savings`. Both take `month` (`YYYY-MM`, this month by default).
+
+It is on every plan.
+
+## What it shows
+
+- **Reading avoided:** the estimated tokens your agents did not have to read this month.
+- **Agent retrievals:** searches, knowledge searches and context bundles your agents asked for, and how many of them drew on documents.
+- **Tokens returned:** what the brain handed your agents.
+- **Source documents:** the size of the documents those answers came from.
+- **By agent:** the same numbers for each connected agent and API key. This comes from the [Brain reads](/brain-reads) log, so it reaches back only as far as your plan keeps reads. Owners and admins see every agent; anyone else sees their own.
+- **By month:** the last 12 months. Monthly totals are kept after the read log's retention ends.
+
+## How it is estimated
+
+For each retrieval an agent makes, Hookie records two numbers on its [read log](/brain-reads) entry, and never any text:
+
+- **Returned:** the size of the answer it sent back.
+- **Source:** the size of the distinct documents its hits came from, each counted up to 200,000 characters.
+
+Then:
+
+```
+tokens avoided = sum over retrievals of max(0, source - returned) / 4 × k
+```
+
+Each retrieval is counted on its own, so an answer bigger than its sources never cancels another retrieval's saving.
+
+Four characters is roughly one token. **k** is a calibration factor, currently **0.3**: an agent reading files on its own often greps and opens only part of a file rather than every file whole, so Hookie counts only 30% of the difference. The factor is deliberately conservative and will be updated from measured A/B runs; the API returns the factor in use with every answer, under `method`.
+
+These add nothing to the meter:
+
+- People reading in the console. They spend no model tokens.
+- Opening or downloading a whole document. The agent reads the document either way.
+- Answers made only of memories, decisions, graph nodes or issues. There is no file an agent would have read instead, so they never inflate the number.
+
+## Privacy
+
+The meter stores numbers only: counts and sizes, never a query, a title or any document text. Its monthly totals are deleted with their project, and with the workspace. They are included in a [workspace export](/data-deletion).
