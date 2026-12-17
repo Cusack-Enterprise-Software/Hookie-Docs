@@ -115,6 +115,8 @@ Choose **Pages** beside a source to see every page it found: **Mirrored**, **Ski
 
 Mirrored pages count towards the project's [document allowance](/project-context#documents). When the allowance is full, the sync stops and the connector says why.
 
+Indexing a page also uses the embedding allowance of the person who connected the source. When too little of it is left for a new page's first batch of passages (up to 25), the page stays **Waiting** instead of failing, and nothing is charged for it. Pages already mirrored are still checked for edits and removals. Waiting pages are read once the allowance renews on the first of the month or a workspace owner raises it. A page that was paused part-way keeps its place and resumes on its own; see [Brain health](/project-context#check-brain-health).
+
 ## Syncing
 
 - **When you connect**, and when you save a change with **Edit**. A change of settings reads every page again.
