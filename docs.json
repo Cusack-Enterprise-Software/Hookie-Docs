@@ -540,6 +540,9 @@
                   "GET /admin/api/projects/{project_id}/repos/{repo_id}/packages",
                   "PUT /admin/api/projects/{project_id}/repos/{repo_id}/packages",
                   "POST /admin/api/projects/{project_id}/repos/{repo_id}/packages",
+                  "GET /admin/api/projects/{project_id}/repos/{repo_id}/dependabot-agents",
+                  "PUT /admin/api/projects/{project_id}/repos/{repo_id}/dependabot-agents",
+                  "POST /admin/api/projects/{project_id}/repos/{repo_id}/dependabot-agents",
                   "GET /admin/api/projects/{project_id}/work-items",
                   "GET /admin/api/projects/{project_id}/work-items/{work_item_id}",
                   "GET /admin/api/projects/{project_id}/delivery-sources",
@@ -805,6 +808,7 @@
                   "POST /admin/api/workspace/agents/{agent_id}/suspend",
                   "POST /admin/api/workspace/agents/{agent_id}/resume",
                   "POST /admin/api/workspace/agents/{agent_id}/revoke",
+                  "PUT /admin/api/workspace/agents/{agent_id}/budget",
                   "GET /admin/api/workspace/agent-pause",
                   "PUT /admin/api/workspace/agent-pause",
                   "DELETE /admin/api/workspace/agent-pause"
