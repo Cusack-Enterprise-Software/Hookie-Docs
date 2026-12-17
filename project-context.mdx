@@ -44,14 +44,16 @@ Open **Brain → Health** for a read-only overview of this project. Anyone who c
 
 | Signal | What to check |
 | --- | --- |
-| **Connected sources** | Check the last sync attempt for each repository, issue tracker or knowledge connector. A file can finish syncing before its text is ready for search. |
+| **Connected sources** | Check the last sync attempt for each repository, issue tracker or knowledge connector. A file can finish syncing before its text is ready for search. Each repository and knowledge source also shows its searchable documents, indexed passages, what is not indexed yet (unread, indexing, paused or failed) and about how many passages it needs to finish. |
 | **Indexing failures** | Open **Documents** or **Agentic context** and inspect the error. Correct mirrored files at their source. The counts include only current copies of mirrored files. |
 | **Paused by usage limits** | Check how many documents can retry automatically. With Workspace Brain, the owner can choose **Review member allowances** to [adjust a member’s share](/brain-ingestion#resume-indexing-after-a-usage-limit). For other pauses, check source access and inclusion settings. |
 | **Knowledge freshness** | Review approved, shared memories and decisions with no expiry that haven’t changed in 90 days. They still count as current. Expired and superseded entries are counted separately. |
 
+**Passages to finish** adds a source's paused and queued passages to its unread pages at that source's own average passages per document. It reads **Not known yet** until the source has at least one searchable document. When the total is larger than what is left this month, the capacity panel says so: use a website's [crawl filters](/knowledge-connectors#crawl-filters) to read the pages that matter first, or leave generated pages out.
+
 Only a signed-in workspace owner with unrestricted access sees estimates for how many more passages the workspace and their own account can index. These estimates depend on both remaining embedding tokens and vector writes. The page leaves documents, decisions and allowances unchanged.
 
-Use `GET /admin/api/projects/{project_id}/brain/health` for the project overview. Agent connections and API keys receive project counts and source status without the owner’s capacity estimates.
+Use `GET /admin/api/projects/{project_id}/brain/health` for the project overview. Each source carries `usage` (`null` for issue trackers) with `documents`, `ready`, `waiting`, `paused`, `failed`, `passages`, `pending_passages`, `unread_pages`, `average_passages` and `remaining_passages`, and the report sums them as `remaining_passages` (`null` while any source has no estimate). Agent connections and API keys receive project counts, source status and usage without the owner’s capacity estimates.
 
 ## Check project knowledge
 
