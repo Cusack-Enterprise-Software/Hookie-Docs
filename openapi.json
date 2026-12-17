@@ -60164,6 +60164,14 @@
                         "truncated": {
                           "type": "boolean"
                         },
+                        "compared_sessions": {
+                          "type": "integer",
+                          "description": "Sessions in the comparison: the latest 2,000, less any left unclassified."
+                        },
+                        "unclassified_sessions": {
+                          "type": "integer",
+                          "description": "Older sessions left out because too many Brain reads to check them all."
+                        },
                         "match_window_minutes": {
                           "type": "integer"
                         },
