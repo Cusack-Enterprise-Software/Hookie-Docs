@@ -51,6 +51,60 @@ These add nothing to the meter:
 - Opening or downloading a whole document. The agent reads the document either way.
 - Answers made only of memories, decisions, graph nodes or issues. There is no file an agent would have read instead, so they never inflate the number.
 
+## Measured usage
+
+The estimate above is all Hookie can work out on its own, because your agents' model calls never pass through Hookie. If they go through **OpenRouter** or a **LiteLLM** proxy, your gateway does see them, and can send Hookie the measured numbers. This is on the Pro, Team and Ultimate plans.
+
+Under **Brain → Health → Measured usage**, an owner or admin chooses **Connect a gateway** and picks OpenRouter or LiteLLM. Hookie shows a token once, with the setup to paste:
+
+<Tabs>
+  <Tab title="OpenRouter">
+    In OpenRouter, open **Settings → Observability → Broadcast**, add a **Webhook** destination, and set:
+
+    - **URL:** `https://app.hookie.ai/v1/llm-usage`
+    - **Headers:** `{"Authorization": "Bearer hlg_…"}`
+    - **Privacy Mode:** on. Hookie keeps numbers only either way.
+
+    Then choose **Test Connection**. Hookie answers the test without storing anything.
+  </Tab>
+  <Tab title="LiteLLM">
+    In your proxy's `config.yaml`:
+
+    ```yaml
+    litellm_settings:
+      callbacks: ["hookie"]
+    callback_settings:
+      hookie:
+        callback_type: generic_api
+        endpoint: https://app.hookie.ai/v1/llm-usage
+        headers:
+          Authorization: Bearer hlg_…
+        event_types: [llm_api_success, llm_api_failure]
+    ```
+
+    JSON arrays (the default), NDJSON and single objects all work.
+  </Tab>
+</Tabs>
+
+Hookie then shows, for the month:
+
+- **Sessions that read the Brain** and **sessions that did not:** the median tokens per session, and the average cost when your gateway reports one.
+- **This month:** model calls, tokens (including cached input) and cost.
+- **By model:** calls, input and output tokens, and cost.
+
+### How sessions are matched
+
+Calls are grouped into sessions by your agent's Hookie session id when it tags one, otherwise by the gateway's session or trace id, otherwise one call per session. A session counts as having read the Brain when:
+
+- **Exact:** its calls carry the Hookie session id the agent got from `start_session`, and that same agent read this project's Brain within 5 minutes of the session's calls. Tag it with OpenRouter's `trace` metadata (`{"hookie_session": "<id>"}`) or a LiteLLM request tag (`hookie_session:<id>`).
+- **Approximate:** otherwise, any agent read this project's Brain within 5 minutes of the session's calls.
+
+This is an observation, not a controlled test: sessions that read the Brain may differ in other ways from those that did not. For a like-for-like comparison, run the same tasks with and without Hookie.
+
+### What Hookie stores
+
+Model, token counts, cost, start and end times, and the session, user and Hookie session labels, each cut to 200 characters. Prompts, completions and metadata text are never read, so they are never stored. Usage goes to its own table, not to webhooks, records or deliveries, and does not count toward your monthly events. It is kept as long as your plan keeps Brain history, deleted with its project and with the workspace, and removing a gateway stops its token at once.
+
 ## Privacy
 
 The meter stores numbers only: counts and sizes, never a query, a title or any document text. Its monthly totals are deleted with their project, and with the workspace. They are included in a [workspace export](/data-deletion).

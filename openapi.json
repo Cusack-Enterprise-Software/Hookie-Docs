@@ -38600,6 +38600,160 @@
         }
       }
     },
+    "/v1/llm-usage": {
+      "post": {
+        "operationId": "ingestLlmUsage",
+        "summary": "Receive LLM gateway usage",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Where a customer's own LLM gateway sends per-call usage (#934): OpenRouter Broadcast (OTLP JSON traces) or a LiteLLM generic_api callback (StandardLoggingPayload as a JSON array, NDJSON or one object). Authorization: Bearer hlg_… from Connect an LLM gateway. Numbers only: model, token counts, cost, times, session and user labels, and a Hookie session id tagged as trace metadata `hookie_session` (OpenRouter) or request tag `hookie_session:<id>` (LiteLLM). Prompt and completion text is never read or stored. Retries are deduplicated by the gateway's call id. A request with `X-Test-Connection: true` (OpenRouter's test) stores nothing. Pro plan and above. PUT is accepted the same way.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "description": "OTLP JSON: resourceSpans[].scopeSpans[].spans[] with gen_ai.usage.* attributes."
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "LiteLLM StandardLoggingPayload."
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "accepted": {
+                      "type": "integer"
+                    },
+                    "duplicates": {
+                      "type": "integer"
+                    },
+                    "dropped": {
+                      "type": "integer",
+                      "description": "Past 1,000 calls in one request."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/data/{dataset}": {
       "get": {
         "operationId": "readDataApiDataset",
@@ -59972,6 +60126,65 @@
                       "type": "integer",
                       "description": "max(0, source - returned) / 4 x k. An estimate, not a measurement."
                     },
+                    "measured": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "description": "Measured usage from the project's own LLM gateways (#934), null on the workspace report. Sessions that read the Brain against sessions that did not: an observation, not a controlled test. exact_matches counts sessions tagged with their Hookie session id.",
+                      "properties": {
+                        "connected": {
+                          "type": "boolean"
+                        },
+                        "sessions": {
+                          "type": "integer"
+                        },
+                        "calls": {
+                          "type": "integer"
+                        },
+                        "input_tokens": {
+                          "type": "integer"
+                        },
+                        "cached_tokens": {
+                          "type": "integer"
+                        },
+                        "output_tokens": {
+                          "type": "integer"
+                        },
+                        "cost_usd": {
+                          "type": "number"
+                        },
+                        "with_brain": {
+                          "type": "object"
+                        },
+                        "without_brain": {
+                          "type": "object"
+                        },
+                        "by_model": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "truncated": {
+                          "type": "boolean"
+                        },
+                        "compared_sessions": {
+                          "type": "integer",
+                          "description": "Sessions in the comparison: the latest 2,000, less any left unclassified."
+                        },
+                        "unclassified_sessions": {
+                          "type": "integer",
+                          "description": "Older sessions left out because too many Brain reads to check them all."
+                        },
+                        "match_window_minutes": {
+                          "type": "integer"
+                        },
+                        "note": {
+                          "type": "string"
+                        }
+                      }
+                    },
                     "by_agent": {
                       "type": "array",
                       "items": {
@@ -60000,6 +60213,304 @@
           },
           "403": {
             "description": "Insufficient role, or the project is hidden from the caller"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/llm-gateways": {
+      "get": {
+        "operationId": "listLlmGateways",
+        "summary": "List a project's LLM gateways",
+        "tags": [
+          "Projects"
+        ],
+        "description": "The project's connected LLM gateways for measured token usage (#934): OpenRouter Broadcast or a LiteLLM generic_api callback, each the customer's own gateway account. Tokens are never shown again after creation. `available` is false below the Pro plan.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Project id (UUID) belonging to the caller workspace."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Gateways",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "gateways": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "openrouter",
+                              "litellm"
+                            ]
+                          },
+                          "token_prefix": {
+                            "type": "string",
+                            "description": "hlg_ plus 8 hex: a label, never the token."
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "last_event_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "endpoint": {
+                      "type": "string",
+                      "description": "The URL to give the gateway: /v1/llm-usage."
+                    },
+                    "available": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createLlmGateway",
+        "summary": "Connect an LLM gateway",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Mints a gateway token (hlg_…) for this project, returned once and stored only as its SHA-256. Owners and admins only, never an agent; Pro plan and above (403 plan_upgrade_required); at most 5 per project (409). Point the gateway at `endpoint` with `Authorization: Bearer <token>`.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Project id (UUID) belonging to the caller workspace."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "kind"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "openrouter",
+                      "litellm"
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 80
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The gateway, with its token this once",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "openrouter",
+                            "litellm"
+                          ]
+                        },
+                        "token_prefix": {
+                          "type": "string",
+                          "description": "hlg_ plus 8 hex: a label, never the token."
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "last_event_at": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date-time"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "token": {
+                          "type": "string"
+                        },
+                        "endpoint": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/llm-gateways/{gateway_id}": {
+      "delete": {
+        "operationId": "revokeLlmGateway",
+        "summary": "Remove an LLM gateway",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Revokes the gateway's token at once; usage it sent stays until the plan's history retention removes it. Owners and admins only.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Project id (UUID) belonging to the caller workspace."
+          },
+          {
+            "name": "gateway_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Removed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
