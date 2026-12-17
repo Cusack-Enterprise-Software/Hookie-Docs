@@ -64051,6 +64051,7 @@
                   "required": [
                     "config",
                     "found",
+                    "capped",
                     "index",
                     "excluded",
                     "leaving",
@@ -64066,6 +64067,10 @@
                     "found": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "capped": {
+                      "type": "boolean",
+                      "description": "The sitemaps list more pages than a connector tracks (500); the counts cover the pages found first."
                     },
                     "index": {
                       "type": "integer",

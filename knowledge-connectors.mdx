@@ -105,7 +105,7 @@ Read first:   /docs/quickstart
 
 The start page is always read for its links, even when a filter leaves it out of the brain. Clearing a filter brings the pages it left out back on the next sync. Pages left out by a filter are listed under **Pages** as **Skipped**, with **Excluded by this connector's crawl filters**.
 
-Before saving, choose **Preview what will index**. Hookie reads `robots.txt` and the sitemaps, never the pages themselves, and lists the pages it knows of in the order they would be read. It also counts how many mirrored pages would leave and how many filtered pages would return. Nothing is saved until you choose **Save and sync**. Links found while reading can add pages the preview could not see.
+Before saving, choose **Preview what will index**. Hookie reads `robots.txt` and the sitemaps, never the pages themselves, and lists the pages it knows of in the order they would be read. It also counts how many mirrored pages would leave and how many filtered pages would return. Nothing is saved until you choose **Save and sync**. Links found while reading can add pages the preview could not see. Priority pages are kept even when they come late in a long sitemap. When the sitemaps list more than the 500 pages a connector tracks, the preview says so and its counts cover the pages found first.
 
 ## What is mirrored
 
@@ -169,7 +169,7 @@ All routes are under `/admin/api/projects/{project_id}/connectors`:
 - `GET`, `PUT`, `PATCH` and `DELETE connectors/{provider}`: read, connect, change or disconnect one. `PUT` and `PATCH` take `{"config": {…}, "credential": "…"}`. A `PATCH` without `credential` keeps the stored one.
 - `POST connectors/{provider}/sync`: sync now.
 - `GET connectors/{provider}/pages?offset=&limit=`: the pages it found, and why any were skipped.
-- `POST connectors/web/preview`: what website settings would index, before they are saved. Takes `{"config": {…}}`; settings left out keep what is stored. Returns `found`, `index`, `excluded`, `leaving`, `returning` and up to 200 `pages`, each with its `status` (`index` or `excluded`) and read `order`. It reads no page and writes nothing, and needs the same role as connecting.
+- `POST connectors/web/preview`: what website settings would index, before they are saved. Takes `{"config": {…}}`; settings left out keep what is stored. Returns `found`, `capped` (the sitemaps list more pages than a connector tracks), `index`, `excluded`, `leaving`, `returning` and up to 200 `pages`, each with its `status` (`index` or `excluded`) and read `order`. It reads no page and writes nothing, and needs the same role as connecting.
 
 The `config` for each provider:
 
