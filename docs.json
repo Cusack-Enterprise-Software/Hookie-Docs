@@ -809,6 +809,7 @@
                   "POST /admin/api/workspace/agents/{agent_id}/suspend",
                   "POST /admin/api/workspace/agents/{agent_id}/resume",
                   "POST /admin/api/workspace/agents/{agent_id}/revoke",
+                  "PUT /admin/api/workspace/agents/{agent_id}/budget",
                   "GET /admin/api/workspace/agent-pause",
                   "PUT /admin/api/workspace/agent-pause",
                   "DELETE /admin/api/workspace/agent-pause"

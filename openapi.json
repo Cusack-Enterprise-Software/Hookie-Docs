@@ -61425,7 +61425,7 @@
         "tags": [
           "Workspace"
         ],
-        "description": "Owners and admins, on Team and Ultimate; a person (connected agents are refused). Fields left out keep their value.",
+        "description": "Owners and admins, on Team and Ultimate; a person (connected agents are refused). Fields left out keep their value. The per-agent daily budgets take null for no cap.",
         "parameters": [],
         "responses": {
           "200": {
@@ -61510,6 +61510,36 @@
                     "minimum": 15,
                     "maximum": 1440,
                     "default": 1440
+                  },
+                  "agent_daily_brain_reads": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1000000,
+                    "default": null,
+                    "description": "Per-agent daily budget (#921): the most brain reads one connected agent may use in a UTC day, unless an owner or admin gives it its own. null for no cap; 0 allows none. Over it, the agent is refused with 429 `agent_budget_exceeded` until midnight UTC."
+                  },
+                  "agent_daily_memory_extractions": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 10000,
+                    "default": null,
+                    "description": "Per-agent daily budget (#921): the most memory extractions one connected agent may use in a UTC day, unless an owner or admin gives it its own. null for no cap; 0 allows none. Over it, the agent is refused with 429 `agent_budget_exceeded` until midnight UTC."
+                  },
+                  "agent_daily_ai_tokens": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 100000000,
+                    "default": null,
+                    "description": "Per-agent daily budget (#921): the most AI tokens one connected agent may use in a UTC day, unless an owner or admin gives it its own. null for no cap; 0 allows none. Over it, the agent is refused with 429 `agent_budget_exceeded` until midnight UTC."
                   }
                 }
               }
@@ -69325,7 +69355,7 @@
         "tags": [
           "Workspace"
         ],
-        "description": "Owners and admins, as a person (connected agents and API keys are refused): every live connected agent acting in this workspace, whoever approved it, with its person, factory, approved and effective access (`effective_level` is the grant under the workspace's highest agent access), pins, last use, suspension and whether its factory is allowed. `can_manage` is false for the owner's agents when the caller is an admin.",
+        "description": "Owners and admins, as a person (connected agents and API keys are refused): every live connected agent acting in this workspace, whoever approved it, with its person, factory, approved and effective access (`effective_level` is the grant under the workspace's highest agent access), pins, last use, suspension and whether its factory is allowed. `can_manage` is false for the owner's agents when the caller is an admin. Each agent carries `budget` (#921): `own` (its own daily budgets, null for the workspace default), `effective` (what applies today, null for no cap) and `used_today` (brain reads, memory extractions and AI tokens since midnight UTC, counted on every plan). The response's `budgets` gives `available` (Team and Ultimate), the workspace defaults, the day, when it resets and each budget's maximum.",
         "parameters": [],
         "responses": {
           "200": {
@@ -69524,6 +69554,89 @@
                     "description": "Optional. Shown to the agent and its person, and kept in the audit log."
                   }
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/api/workspace/agents/{agent_id}/budget": {
+      "put": {
+        "operationId": "setWorkspaceAgentBudget",
+        "summary": "Set one agent's daily budget",
+        "tags": [
+          "Workspace"
+        ],
+        "description": "Owners and admins, as a person, on Team and Ultimate (lower plans: 403 `plan_feature_unavailable`). An admin cannot set the budget of the owner's agents. Each field left out keeps its value; null puts the agent back on the workspace default from the policies; 0 allows none. Over a budget the agent is refused with 429 `agent_budget_exceeded` (with `budget`, `limit`, `used` and `resets_at`) until midnight UTC: brain read routes before they run, memory extractions when they are captured, and AI calls before the model runs (the call that crosses the token budget completes). People and API keys are never budgeted. Audited as `agent_budget_changed`. Answers the agent as GET /admin/api/workspace/agents lists it.",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The connected agent's id, from GET /admin/api/workspace/agents."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "brain_reads": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1000000,
+                    "description": "Brain reads per UTC day."
+                  },
+                  "memory_extractions": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 10000,
+                    "description": "Memory extractions per UTC day."
+                  },
+                  "ai_tokens": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 100000000,
+                    "description": "AI tokens per UTC day, input and output together."
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
