@@ -97,9 +97,11 @@
               "delivery-projects",
               "project-context",
               "brain-reads",
+              "token-savings",
               "brain-ingestion",
               "repository-sync",
               "package-monitor",
+              "dependabot-agents",
               "work-items",
               "delivery-events",
               "delivery-workflow-templates",
@@ -503,6 +505,7 @@
                   "GET /admin/api/projects/{project_id}/brain/task-context",
                   "GET /admin/api/projects/{project_id}/brain/task-activity",
                   "POST /admin/api/projects/{project_id}/brain/task-activity",
+                  "GET /admin/api/projects/{project_id}/brain/savings",
                   "GET /admin/api/projects/{project_id}/brain/reads",
                   "POST /admin/api/projects/{project_id}/brain/knowledge",
                   "GET /admin/api/projects/{project_id}/integrations",
@@ -808,6 +811,7 @@
                   "POST /admin/api/workspace/agents/{agent_id}/suspend",
                   "POST /admin/api/workspace/agents/{agent_id}/resume",
                   "POST /admin/api/workspace/agents/{agent_id}/revoke",
+                  "PUT /admin/api/workspace/agents/{agent_id}/budget",
                   "GET /admin/api/workspace/agent-pause",
                   "PUT /admin/api/workspace/agent-pause",
                   "DELETE /admin/api/workspace/agent-pause"
@@ -855,6 +859,7 @@
                 "group": "Audit",
                 "pages": [
                   "GET /admin/api/audit",
+                  "GET /admin/api/brain-savings",
                   "GET /admin/api/brain-reads",
                   "GET /admin/api/brain-reads/readers",
                   "GET /admin/api/audit/actions"

@@ -1,6 +1,6 @@
 ---
 title: "Team controls for agents"
-description: "See and stop every member's coding agents, pause agents during a freeze, set agent policies and route handoffs to agent teams."
+description: "See and stop every member's coding agents, pause agents during a freeze, set agent policies and daily budgets, and route handoffs to agent teams."
 icon: "users-gear"
 ---
 
@@ -11,11 +11,12 @@ Each person approves their own [connected agents](/connected-agents). Team contr
 | [Every member's agents](#every-members-agents): suspend, resume, revoke | Settings → Connected agents | Every plan |
 | [Pause agents](#pause-agents) in a project or the workspace | Work, Agent Board, Agent Dashboard | Every plan |
 | [Agent policies](#agent-policies) | Settings → Policies | Team and Ultimate |
+| [Daily budgets per agent](#daily-budgets-per-agent) | Settings → Policies, Settings → Connected agents | Team and Ultimate |
 | [Agent teams](#agent-teams) for routing handoffs | Work → Agent teams | Pro, Team and Ultimate |
 
 ## Every member's agents
 
-Owners and admins see **Every member's agents** under **Settings → Connected agents**: each live agent acting in the workspace, the person it acts for, its factory, its approved and effective access, whether it is pinned to projects, and when it was last used.
+Owners and admins see **Every member's agents** under **Settings → Connected agents**: each live agent acting in the workspace, the person it acts for, its factory, its approved and effective access, whether it is pinned to projects, when it was last used, and what it used **today** (brain reads, memory extractions and AI tokens since midnight UTC, against its [daily budget](#daily-budgets-per-agent) where it has one).
 
 - **Suspend** stops the agent at once. Every request it makes is refused with `403 agent_suspended` and your reason, except asking who it acts for. Its claims, sessions and handoffs are kept, so it can carry on after you **Resume** it.
 - **Revoke** disconnects it, as its person can. Its next request is refused with `401`; its project pins and team places are removed. Its person can connect it again.
@@ -45,6 +46,27 @@ On **Team** and **Ultimate**, **Settings → Policies** has rules for every conn
 
 People are never limited by these policies. Below Team, agents keep full access, every factory and automatic claiming, and claims have no per-agent limit or shorter longest claim. If the workspace moves below Team, that is what applies again.
 
+## Daily budgets per agent
+
+On **Team** and **Ultimate**, owners and admins cap what one connected agent may spend in a day, so a runaway agent cannot use up the workspace's day.
+
+| Budget | What counts |
+| --- | --- |
+| **Brain reads** | Each read of the brain: a search, a knowledge or context bundle, a memory, a document, a graph walk. The same reads the [Brain read log](/brain-reads) records. |
+| **Memory extractions** | Each [automatic memory capture](/project-context#automatic-memory-capture) from a session transcript. |
+| **AI tokens** | Input and output tokens of the AI calls the agent's own requests make, such as memory capture and suggested crawl filters. |
+
+- **The default for every agent** is under **Settings → Policies → Daily budgets per agent**. No limit is the default.
+- **One agent's own budget**: open **Settings → Connected agents → Every member's agents** and choose **Budget** beside the agent. Leave a field blank to use the workspace default; `0` allows none. An admin cannot set the budget of the owner's agents. Changes are audited as `agent_budget_changed`.
+
+Budgets reset at **midnight UTC**. An agent over a budget is refused with `429 agent_budget_exceeded`, which names the `budget`, its `limit`, what was `used` and when it `resets_at`:
+
+- A brain read is refused before it runs. A read that comes back with a write, such as starting a session or rating a memory, is counted but never refused, so the write is never left half done.
+- A memory extraction is refused before anything is spent, and one is given back if the model never ran. The workspace's own daily extraction allowance is not touched by a refusal.
+- AI tokens are only known once a call finishes, so the call that crosses the budget completes and the next one is refused. Suggested crawl filters fall back to the built-in rules instead of failing.
+
+People and API keys are never budgeted. Usage is counted for every connected agent on every plan, so the **Today** column shows it before you set a budget; it is kept for 35 days.
+
 ## Agent teams
 
 On **Pro**, **Team** and **Ultimate**, a project can group agents into named **agent teams**, such as Reviewers or Release crew. Open **Work → Agent teams**; project admins and workspace owners and admins create teams and **Choose agents** for each, from any member's connected agents.
@@ -57,9 +79,10 @@ Send a handoff to a team by choosing it as the **Recipient** on **New handoff**,
 | --- | --- |
 | `GET /admin/api/workspace/agents` | Every member's agents |
 | `POST /admin/api/workspace/agents/{agent_id}/suspend` · `resume` · `revoke` | Body `{ "reason": "…" }`, optional |
+| `PUT /admin/api/workspace/agents/{agent_id}/budget` | One agent's daily budget: `brain_reads`, `memory_extractions`, `ai_tokens`, each a whole number or `null` for the workspace default |
 | `GET` · `PUT` · `DELETE /admin/api/workspace/agent-pause` | Read, pause or resume agents in every project |
 | `GET` · `PUT` · `DELETE /admin/api/projects/{project_id}/agent-pause` | The same for one project |
-| `GET` · `PUT /admin/api/workspace/policies` | Agent policies are `max_agent_access`, `allowed_factories`, `agent_auto_claim`, `max_live_claims_per_agent` and `max_claim_ttl_minutes` |
+| `GET` · `PUT /admin/api/workspace/policies` | Agent policies are `max_agent_access`, `allowed_factories`, `agent_auto_claim`, `max_live_claims_per_agent` and `max_claim_ttl_minutes`; daily budgets are `agent_daily_brain_reads`, `agent_daily_memory_extractions` and `agent_daily_ai_tokens` (`null` for no limit) |
 | `GET` · `POST /admin/api/projects/{project_id}/agent-teams` | List or create teams |
 | `PATCH` · `DELETE /admin/api/projects/{project_id}/agent-teams/{team_id}` | Rename, set `agent_ids`, or delete |
 
