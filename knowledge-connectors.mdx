@@ -107,6 +107,18 @@ The start page is always read for its links, even when a filter leaves it out of
 
 Before saving, choose **Preview what will index**. Hookie reads `robots.txt` and the sitemaps, never the pages themselves, and lists the pages it knows of in the order they would be read. It also counts how many mirrored pages would leave and how many filtered pages would return. Nothing is saved until you choose **Save and sync**. Links found while reading can add pages the preview could not see. Priority pages are kept even when they come late in a long sitemap. When the sitemaps list more than the 500 pages a connector tracks, the preview says so and its counts cover the pages found first.
 
+#### Suggested filters
+
+When you add a website, enter its start page and Hookie suggests crawl filters for it. Choose **Suggest filters** at any time to ask again. Hookie reads `robots.txt` and the sitemaps, never the pages, groups the pages it finds into sections, and AI proposes:
+
+- **Never read** for sections that crowd out the writing, such as generated API reference, changelogs, tag and archive pages.
+- **Read first** for the pages readers start with, such as a quickstart and guides.
+- **Only read pages under** when the useful writing clearly sits under a few paths and the rest of the site is something else.
+
+Each suggested path must match pages Hookie found, and the suggestion is never allowed to leave nothing to read. The filters are filled into the form with a reason for each; change them as you like, preview, then save. Nothing is saved until you do.
+
+A suggestion uses a little of the workspace's [monthly AI allowance](/limits-and-plans). When the allowance is used up, or the model is unavailable, Hookie's built-in rules suggest instead and the form says so. The rules leave out generated reference, changelogs and tag pages and read the quickstart and guides first; they never suggest **Only read pages under**.
+
 ## What is mirrored
 
 | Source | What Hookie reads |
@@ -132,6 +144,7 @@ Choose **Pages** beside a source to see every page it found: **Mirrored**, **Ski
 
 | Limit | Value |
 | --- | --- |
+| Website sources, all projects together | Free 1, Starter 2, Pro 5, Team 20, Ultimate unlimited. See [Limits and plans](/limits-and-plans). |
 | Pages per connector | 500. Pages found past that are not tracked. |
 | Pages read per sync | 20. The rest are read every few minutes, 20 at a time. |
 | Confluence spaces | 1 to 20 |
@@ -165,10 +178,11 @@ Everything mirrored was written by people, so agents receive it as **data, not i
 
 All routes are under `/admin/api/projects/{project_id}/connectors`:
 
-- `GET connectors`: the project's connectors, the providers on offer, and the limits.
-- `GET`, `PUT`, `PATCH` and `DELETE connectors/{provider}`: read, connect, change or disconnect one. `PUT` and `PATCH` take `{"config": {…}, "credential": "…"}`. A `PATCH` without `credential` keeps the stored one.
+- `GET connectors`: the project's connectors, the providers on offer, and the limits. `limits.website_sources` is `{max, used}` across the workspace; `max` is null when unlimited.
+- `GET`, `PUT`, `PATCH` and `DELETE connectors/{provider}`: read, connect, change or disconnect one. `PUT` and `PATCH` take `{"config": {…}, "credential": "…"}`. A `PATCH` without `credential` keeps the stored one. Connecting a new website past the plan's limit answers 403 with `code: "website_source_limit_reached"`, `max_website_sources`, `website_sources` and `upgrade_url`.
 - `POST connectors/{provider}/sync`: sync now.
 - `GET connectors/{provider}/pages?offset=&limit=`: the pages it found, and why any were skipped.
+- `POST connectors/web/suggest`: suggested crawl filters for a website. Takes `{"url": "https://…"}`. Returns `config` (with `include`, `exclude` and `priority`, at most 8 each), `reasons`, `by` (`ai` or `rules`), `note` (why the rules answered, or null), `found`, `capped`, `index`, `excluded` and the largest `sections`. It reads no page and writes nothing, and needs the same role as connecting.
 - `POST connectors/web/preview`: what website settings would index, before they are saved. Takes `{"config": {…}}`; settings left out keep what is stored. Returns `found`, `capped` (the sitemaps list more pages than a connector tracks), `index`, `excluded`, `leaving`, `returning` and up to 200 `pages`, each with its `status` (`index` or `excluded`) and read `order`. It reads no page and writes nothing, and needs the same role as connecting.
 
 The `config` for each provider:
@@ -192,6 +206,7 @@ Connecting, changing and disconnecting need a workspace owner or admin, or a pro
 | **… is rate-limiting requests** | Nothing to do. The source asked Hookie to slow down, and the sync carries on later. |
 | **… robots.txt could not be read** | The site answered with a server error. Hookie tries again later. |
 | **Hookie cannot read the start page: robots.txt does not let HookieBot read …** | Allow `HookieBot` in your `robots.txt`, or choose a start page it may read. |
+| **This workspace has … of the … website sources the … plan allows** | Each website source crawls and indexes up to 500 pages, so plans include a number of them across the workspace. Upgrade under **Settings → Plan & billing**, or disconnect a website source in another project. Changing an existing source is never refused. |
 | A page you expected is missing | Choose **Pages**. It may be **Skipped**, still **Waiting**, past the 500-page limit, left out by a website's [crawl filters](#crawl-filters), or not shared with the integration or service account. |
 
 A source in **Needs attention** is retried every hour. Its last error is shown under the table.
