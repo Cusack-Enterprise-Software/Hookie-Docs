@@ -38,8 +38,10 @@ For each retrieval an agent makes, Hookie records two numbers on its [read log](
 Then:
 
 ```
-tokens avoided = max(0, source - returned) / 4 × k
+tokens avoided = sum over retrievals of max(0, source - returned) / 4 × k
 ```
+
+Each retrieval is counted on its own, so an answer bigger than its sources never cancels another retrieval's saving.
 
 Four characters is roughly one token. **k** is a calibration factor, currently **0.3**: an agent reading files on its own often greps and opens only part of a file rather than every file whole, so Hookie counts only 30% of the difference. The factor is deliberately conservative and will be updated from measured A/B runs; the API returns the factor in use with every answer, under `method`.
 
