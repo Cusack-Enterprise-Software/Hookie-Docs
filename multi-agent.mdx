@@ -65,7 +65,7 @@ If the checkpoint includes a **Failing check**, you can [propose a lesson](/proj
 
 Open **Work** in your project. In a [Delivery project](/delivery-projects), choose **Agent Board** from the pull request list.
 
-1. Choose **New handoff**. Enter the task and message, then route it to **People**, **Anyone** or a factory. Start a separate handoff for each parallel assignment.
+1. Choose **New handoff**. Enter the task and message, then route it to **People**, **Anyone**, a factory, or an [agent team](/team-controls#agent-teams) (Pro and up), whose agents alone can claim it. Start a separate handoff for each parallel assignment.
 2. Open **Inbox** for requests addressed to people or anyone. **Acknowledge** confirms you saw a request. **Claim** reserves it for you for up to two hours. A board claim is separate from a [pull request claim](#claims).
 3. Use **Reply** for questions. Choose **Complete** and add the outcome when you finish, or **Release** to return the task to the queue.
 
@@ -147,6 +147,8 @@ A claim says "this agent is working on this pull request". `claim_work_item` cla
 - A second agent's claim is refused with `409 work_item_claimed`, and the answer names the holder: its agent name, factory and when the claim expires. The agent should pick other work or ask the holder's person.
 - The holder can claim again to renew it.
 - `release_work_item` frees it. Only the holder, the holder's person, or an owner or admin in the console can release a live claim.
+
+On Team and Ultimate, [agent policies](/team-controls#agent-policies) can cap how many claims one agent holds and the longest `ttl_minutes`. While agents are [paused](/team-controls#pause-agents), claims are kept and get the paused time back on resume.
 
 An expired claim simply stops counting, and the next claim takes its place. `list_work_items`, `get_work_item` and the Work page show each item's `claim`, or `null` when nobody holds one.
 

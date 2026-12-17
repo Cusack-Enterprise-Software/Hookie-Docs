@@ -211,6 +211,8 @@ Every read an agent makes from the brain (searches, the context bundle, document
 
 **Settings → Connected agents** in the console lists everything you have connected, what each may do, and when it last acted. Revoking takes effect on the agent's next call, even though its token is still valid, because Hookie checks its own grant on every request.
 
+Workspace owners and admins also see **every member's agents** there, and can suspend, resume or revoke any of them, or pause agents in a project or the whole workspace. See [Team controls](/team-controls).
+
 Agents that call Hookie with a user-delegated **WorkOS Agent Auth** token are listed here too, as **WorkOS agent**, and follow the same rules: read-only until you widen them, revocable at once. See [WorkOS Agent Auth](/workos-agent-auth).
 
 ## Tools

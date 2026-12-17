@@ -60709,7 +60709,7 @@
         "tags": [
           "Workspace"
         ],
-        "description": "The policies in force: `require_agent_pins` (connected agents must be pinned to projects), `database_access` (read-only databases may be connected and queried) and `db_query_retention_days` (how long the database query audit is kept). Workspaces below Team get the defaults.",
+        "description": "The policies in force: `require_agent_pins` (connected agents must be pinned to projects), `database_access` (read-only databases may be connected and queried), `db_query_retention_days` (how long the database query audit is kept), and the agent policies (#919): `max_agent_access` (the highest access any connected agent has, read, write or manage; a wider grant is clipped and refused with `agent_policy_ceiling`), `allowed_factories` (null for all, else the factories whose agents may act; others are refused with `agent_factory_not_allowed`), `agent_auto_claim` (agents may take work with claim_next; off refuses it with `auto_claim_disabled`), `max_live_claims_per_agent` (work item claims plus Agent Board assignments one agent holds at once, `claim_limit_reached`) and `max_claim_ttl_minutes` (the longest work item claim, `claim_ttl_over_policy`). Workspaces below Team get the defaults.",
         "parameters": [],
         "responses": {
           "200": {
@@ -60779,6 +60779,51 @@
                     "type": "integer",
                     "minimum": 7,
                     "maximum": 365
+                  },
+                  "max_agent_access": {
+                    "type": "string",
+                    "enum": [
+                      "read",
+                      "write",
+                      "manage"
+                    ],
+                    "default": "manage"
+                  },
+                  "allowed_factories": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "claude_code",
+                        "codex",
+                        "cursor",
+                        "devin",
+                        "factory",
+                        "copilot",
+                        "other"
+                      ]
+                    },
+                    "minItems": 1,
+                    "description": "null allows every factory."
+                  },
+                  "agent_auto_claim": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "max_live_claims_per_agent": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "default": 3
+                  },
+                  "max_claim_ttl_minutes": {
+                    "type": "integer",
+                    "minimum": 15,
+                    "maximum": 1440,
+                    "default": 1440
                   }
                 }
               }
@@ -66379,17 +66424,8 @@
                       },
                       "recipient": {
                         "type": "string",
-                        "enum": [
-                          "any",
-                          "person",
-                          "claude_code",
-                          "codex",
-                          "cursor",
-                          "devin",
-                          "factory",
-                          "copilot",
-                          "other"
-                        ]
+                        "pattern": "^(?:any|person|claude_code|codex|cursor|devin|factory|copilot|other|team:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
+                        "description": "An inbox: any, person, claude_code, codex, cursor, devin, factory, copilot, other, or an agent team in this project as `team:<team id>` (only its agents can claim it)."
                       },
                       "body": {
                         "type": "string",
@@ -68027,6 +68063,700 @@
           },
           "503": {
             "description": "Encryption is not set up on this deployment"
+          }
+        }
+      }
+    },
+    "/admin/api/workspace/agents": {
+      "get": {
+        "operationId": "listWorkspaceAgents",
+        "summary": "List every member's connected agents",
+        "tags": [
+          "Workspace"
+        ],
+        "description": "Owners and admins, as a person (connected agents and API keys are refused): every live connected agent acting in this workspace, whoever approved it, with its person, factory, approved and effective access (`effective_level` is the grant under the workspace's highest agent access), pins, last use, suspension and whether its factory is allowed. `can_manage` is false for the owner's agents when the caller is an admin.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/workspace/agents/{agent_id}/suspend": {
+      "post": {
+        "operationId": "suspendWorkspaceAgent",
+        "summary": "Suspend a member's agent",
+        "tags": [
+          "Workspace"
+        ],
+        "description": "Owners and admins, as a person. An admin cannot act on the owner's agents. Stops the agent at once: every request it makes is refused with 403 `agent_suspended` (except `me`), and the reason is shown to it. Nothing it holds is released, so it can be resumed where it stopped. Audited as `agent_suspended`.",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The connected agent's id, from GET /admin/api/workspace/agents."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 300,
+                    "description": "Optional. Shown to the agent and its person, and kept in the audit log."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/api/workspace/agents/{agent_id}/resume": {
+      "post": {
+        "operationId": "resumeWorkspaceAgent",
+        "summary": "Resume a suspended agent",
+        "tags": [
+          "Workspace"
+        ],
+        "description": "Owners and admins, as a person. An admin cannot act on the owner's agents. Lifts a suspension. Audited as `agent_resumed`.",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The connected agent's id, from GET /admin/api/workspace/agents."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 300,
+                    "description": "Optional. Shown to the agent and its person, and kept in the audit log."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/api/workspace/agents/{agent_id}/revoke": {
+      "post": {
+        "operationId": "revokeWorkspaceAgent",
+        "summary": "Revoke a member's agent",
+        "tags": [
+          "Workspace"
+        ],
+        "description": "Owners and admins, as a person. An admin cannot act on the owner's agents. Revokes the grant, as its person can: the agent's next request is refused with 401. Its project pins and team memberships are removed. Audited as `agent_revoked_by_admin`.",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The connected agent's id, from GET /admin/api/workspace/agents."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 300,
+                    "description": "Optional. Shown to the agent and its person, and kept in the audit log."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/api/workspace/agent-pause": {
+      "get": {
+        "operationId": "getWorkspaceAgentPause",
+        "summary": "Read whether agents are paused in every project",
+        "tags": [
+          "Workspace"
+        ],
+        "description": "Anyone who can read. `paused` is true when this scope or the whole workspace is paused; `can_manage` says whether the caller may change it.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      },
+      "put": {
+        "operationId": "pauseWorkspaceAgents",
+        "summary": "Pause agents in every project",
+        "tags": [
+          "Workspace"
+        ],
+        "description": "Workspace owners and admins, as a person. While paused, connected agents' writes are refused with 423 `agents_paused` (reads still work, and people are not affected). Claims and sessions are kept and their expiry clocks stop: resuming moves every live claim's expiry on by the time spent paused. Audited as `agents_paused`.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 300,
+                    "description": "Optional. Shown to the agent and its person, and kept in the audit log."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "resumeWorkspaceAgents",
+        "summary": "Resume agents in every project",
+        "tags": [
+          "Workspace"
+        ],
+        "description": "Workspace owners and admins, as a person. Resumes agents and gives live claims back the paused time. Audited as `agents_resumed`.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/agent-pause": {
+      "get": {
+        "operationId": "getProjectAgentPause",
+        "summary": "Read whether agents are paused in a project",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Anyone who can read. `paused` is true when this scope or the whole workspace is paused; `can_manage` says whether the caller may change it.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      },
+      "put": {
+        "operationId": "pauseProjectAgents",
+        "summary": "Pause agents in a project",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Project admins and workspace owners and admins, as a person. While paused, connected agents' writes are refused with 423 `agents_paused` (reads still work, and people are not affected). Claims and sessions are kept and their expiry clocks stop: resuming moves every live claim's expiry on by the time spent paused. Audited as `agents_paused`.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 300,
+                    "description": "Optional. Shown to the agent and its person, and kept in the audit log."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "resumeProjectAgents",
+        "summary": "Resume agents in a project",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Project admins and workspace owners and admins, as a person. Resumes agents and gives live claims back the paused time. Audited as `agents_resumed`.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/agent-teams": {
+      "get": {
+        "operationId": "listAgentTeams",
+        "summary": "List the project's agent teams",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Named groups of connected agents. Post an Agent Board handoff to a team's `recipient` (`team:<id>`) and only its agents see it in their inbox or can claim it. Managers also get `available_agents`. `available` is false below Pro.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createAgentTeam",
+        "summary": "Create an agent team",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Project admins and workspace owners and admins, as a person, on Pro, Team and Ultimate. At most 25 per project; names are unique in a project. Audited as `agent_team_created`.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "A team with that name exists, or the project has 25 teams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 60
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/agent-teams/{team_id}": {
+      "patch": {
+        "operationId": "updateAgentTeam",
+        "summary": "Rename an agent team or set its agents",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Project admins and workspace owners and admins, as a person. Audited as `agent_team_updated`.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The agent team's id, from GET /admin/api/projects/{project_id}/agent-teams."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "A team with that name exists"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "agent_ids": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "description": "Replaces the members: connected agents of this workspace's members."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteAgentTeam",
+        "summary": "Delete an agent team",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Its open handoffs are routed back to anyone. Audited as `agent_team_deleted`.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The agent team's id, from GET /admin/api/projects/{project_id}/agent-teams."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
           }
         }
       }

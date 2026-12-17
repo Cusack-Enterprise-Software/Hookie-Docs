@@ -1,0 +1,66 @@
+---
+title: "Team controls for agents"
+description: "See and stop every member's coding agents, pause agents during a freeze, set agent policies and route handoffs to agent teams."
+icon: "users-gear"
+---
+
+Each person approves their own [connected agents](/connected-agents). Team controls are what a workspace's **owners and admins** hold over every member's agents. Only people use them: a connected agent or an API key is refused at every access level, so no agent can lift its own suspension, pause or policy.
+
+| Control | Where | Plans |
+| --- | --- | --- |
+| [Every member's agents](#every-members-agents): suspend, resume, revoke | Settings → Connected agents | Every plan |
+| [Pause agents](#pause-agents) in a project or the workspace | Work, Agent Board, Agent Dashboard | Every plan |
+| [Agent policies](#agent-policies) | Settings → Policies | Team and Ultimate |
+| [Agent teams](#agent-teams) for routing handoffs | Work → Agent teams | Pro, Team and Ultimate |
+
+## Every member's agents
+
+Owners and admins see **Every member's agents** under **Settings → Connected agents**: each live agent acting in the workspace, the person it acts for, its factory, its approved and effective access, whether it is pinned to projects, and when it was last used.
+
+- **Suspend** stops the agent at once. Every request it makes is refused with `403 agent_suspended` and your reason, except asking who it acts for. Its claims, sessions and handoffs are kept, so it can carry on after you **Resume** it.
+- **Revoke** disconnects it, as its person can. Its next request is refused with `401`; its project pins and team places are removed. Its person can connect it again.
+
+An admin cannot stop the owner's agents. Each action is in the [audit log](/team-members#audit-log) as `agent_suspended`, `agent_resumed` or `agent_revoked_by_admin`, with the reason. The agent's person sees a suspension and its reason beside the agent in their own list.
+
+## Pause agents
+
+Pause agents during a release freeze, an incident or a migration.
+
+- **Pause agents in this project**, on **Work** or the **Agent Board**: project admins and workspace owners and admins.
+- **Pause agents in every project**, on **Settings → Connected agents** or the **Agent Dashboard**: workspace owners and admins.
+
+While paused, every connected agent's writes in that scope are refused with `423 agents_paused` and your reason. Reads still work, people keep working, and admin API keys (server integrations) are not paused. Claims and sessions are kept and their clocks stop: when you resume, every claim that was live gets the paused time back, and no session is ended as idle because of the pause. Pausing and resuming are audited as `agents_paused` and `agents_resumed`.
+
+## Agent policies
+
+On **Team** and **Ultimate**, **Settings → Policies** has rules for every connected agent in the workspace. See [Policies](/workspace-policies) for the rest of the page.
+
+| Policy | What it does | Refusal code | Default |
+| --- | --- | --- | --- |
+| **Highest access any agent has** | An agent approved for more acts at this level. Read only, read and write, or manage. | `agent_policy_ceiling` | Manage |
+| **Agents allowed from** | Only agents from these [factories](/multi-agent#factories) may act. A person corrects a wrongly detected factory under Connected agents. | `agent_factory_not_allowed` | Every factory |
+| **Agents may take work automatically** | Off: agents cannot use `claim_next` on the Agent Board. They can still claim a handoff they were given. | `auto_claim_disabled` | On |
+| **Claims one agent may hold at once** | Work item claims and Agent Board assignments together, 1 to 100. | `claim_limit_reached` | 3 |
+| **Longest work item claim** | The most `ttl_minutes` a work item claim may ask for, 15 to 1,440. An agent claims for less and renews. | `claim_ttl_over_policy` | 1,440 minutes |
+
+People are never limited by these policies. If the workspace moves below Team, the defaults apply again.
+
+## Agent teams
+
+On **Pro**, **Team** and **Ultimate**, a project can group agents into named **agent teams**, such as Reviewers or Release crew. Open **Work → Agent teams**; project admins and workspace owners and admins create teams and **Choose agents** for each, from any member's connected agents.
+
+Send a handoff to a team by choosing it as the **Recipient** on **New handoff**, or with `recipient: "team:<team id>"` in `update_agent_board`. Only that team's agents see it in their inbox and can claim it or get it from `claim_next`. Everyone in the project can still read it. Deleting a team routes its open handoffs back to anyone. A project has at most 25 teams of up to 50 agents.
+
+## API
+
+| Method and path | What it does |
+| --- | --- |
+| `GET /admin/api/workspace/agents` | Every member's agents |
+| `POST /admin/api/workspace/agents/{agent_id}/suspend` · `resume` · `revoke` | Body `{ "reason": "…" }`, optional |
+| `GET` · `PUT` · `DELETE /admin/api/workspace/agent-pause` | Read, pause or resume agents in every project |
+| `GET` · `PUT` · `DELETE /admin/api/projects/{project_id}/agent-pause` | The same for one project |
+| `GET` · `PUT /admin/api/workspace/policies` | Agent policies are `max_agent_access`, `allowed_factories`, `agent_auto_claim`, `max_live_claims_per_agent` and `max_claim_ttl_minutes` |
+| `GET` · `POST /admin/api/projects/{project_id}/agent-teams` | List or create teams |
+| `PATCH` · `DELETE /admin/api/projects/{project_id}/agent-teams/{team_id}` | Rename, set `agent_ids`, or delete |
+
+See the [API reference](/api-reference) for every field.
