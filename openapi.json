@@ -2813,6 +2813,135 @@
           }
         }
       },
+      "DependabotAgents": {
+        "type": "object",
+        "properties": {
+          "beta": {
+            "type": "boolean"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "can_manage": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "fixes": {
+            "type": "boolean"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "security",
+              "all"
+            ]
+          },
+          "cadence": {
+            "type": "string",
+            "enum": [
+              "hourly",
+              "daily"
+            ]
+          },
+          "minute": {
+            "type": "integer"
+          },
+          "times": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "max_prs": {
+            "type": "integer"
+          },
+          "has_token": {
+            "type": "boolean"
+          },
+          "next_run_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "last_run_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "last_error": {
+            "type": "string",
+            "nullable": true
+          },
+          "running": {
+            "type": "boolean"
+          },
+          "template_url": {
+            "type": "string"
+          },
+          "template_sha256": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "pull_number": {
+                  "type": "integer"
+                },
+                "head_sha": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "fixes": {
+                  "type": "integer",
+                  "enum": [
+                    0,
+                    1
+                  ]
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "dispatched",
+                    "running",
+                    "reviewed",
+                    "fixed",
+                    "failed",
+                    "unverified"
+                  ]
+                },
+                "run_id": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "detail": {
+                  "type": "string"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      },
       "PackageMonitor": {
         "type": "object",
         "required": [
@@ -61296,7 +61425,7 @@
         "tags": [
           "Workspace"
         ],
-        "description": "Owners and admins, on Team and Ultimate; a person (connected agents are refused). Fields left out keep their value.",
+        "description": "Owners and admins, on Team and Ultimate; a person (connected agents are refused). Fields left out keep their value. The per-agent daily budgets take null for no cap.",
         "parameters": [],
         "responses": {
           "200": {
@@ -61381,6 +61510,36 @@
                     "minimum": 15,
                     "maximum": 1440,
                     "default": 1440
+                  },
+                  "agent_daily_brain_reads": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1000000,
+                    "default": null,
+                    "description": "Per-agent daily budget (#921): the most brain reads one connected agent may use in a UTC day, unless an owner or admin gives it its own. null for no cap; 0 allows none. Over it, the agent is refused with 429 `agent_budget_exceeded` until midnight UTC."
+                  },
+                  "agent_daily_memory_extractions": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 10000,
+                    "default": null,
+                    "description": "Per-agent daily budget (#921): the most memory extractions one connected agent may use in a UTC day, unless an owner or admin gives it its own. null for no cap; 0 allows none. Over it, the agent is refused with 429 `agent_budget_exceeded` until midnight UTC."
+                  },
+                  "agent_daily_ai_tokens": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 100000000,
+                    "default": null,
+                    "description": "Per-agent daily budget (#921): the most AI tokens one connected agent may use in a UTC day, unless an owner or admin gives it its own. null for no cap; 0 allows none. Over it, the agent is refused with 429 `agent_budget_exceeded` until midnight UTC."
                   }
                 }
               }
@@ -62571,6 +62730,257 @@
           },
           "409": {
             "description": "Monitoring is disabled or a scan is in progress"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/repos/{repo_id}/dependabot-agents": {
+      "get": {
+        "operationId": "getProjectRepoDependabotAgents",
+        "summary": "Get the Dependabot agents for a connected repository",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Beta. Project members can view the agents' schedule, settings and the last 50 runs for one connected GitHub repository. The dispatch token is never returned. Reading starts no run.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "repo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The connection's id, from GET /admin/api/projects/{project_id}/repos."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Schedule, settings and recent runs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DependabotAgents"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      },
+      "put": {
+        "operationId": "configureProjectRepoDependabotAgents",
+        "summary": "Schedule Dependabot review and fix agents",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Beta. Project or workspace admins only; connected agents cannot change settings. The agents run in the repository's own GitHub Actions through the unmodified Hookie workflow (.github/workflows/hookie-dependabot-agent.yml, published at https://hookie.ai/hookie-dependabot-agent.yml) with the customer's own model key. Hookie lists open Dependabot pull requests with the repository connection (Contents, Pull requests and Dependabot alerts read) and dispatches the workflow with a separate fine-grained token (Actions read and write). Supply the token and the exact repository name the first time you turn the agents on; later saves keep the stored token unless you send a new one. Turning the agents off deletes the token. The agents never merge.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "repo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The connection's id, from GET /admin/api/projects/{project_id}/repos."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "enabled"
+                ],
+                "properties": {
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Run the agents on the schedule."
+                  },
+                  "fixes": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Let the fixer push one commit to the Dependabot branch when the update needs code changes. Needs HOOKIE_AGENT_PUSH_TOKEN in the GitHub environment. Off means review only."
+                  },
+                  "scope": {
+                    "type": "string",
+                    "enum": [
+                      "security",
+                      "all"
+                    ],
+                    "default": "security",
+                    "description": "security: only pull requests GitHub links to an open Dependabot security alert. all: every Dependabot pull request."
+                  },
+                  "cadence": {
+                    "type": "string",
+                    "enum": [
+                      "hourly",
+                      "daily"
+                    ],
+                    "default": "daily"
+                  },
+                  "minute": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 59,
+                    "default": 0,
+                    "description": "Hourly: the local minute past each hour."
+                  },
+                  "times": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                    },
+                    "minItems": 1,
+                    "maxItems": 6,
+                    "default": [
+                      "09:00"
+                    ],
+                    "description": "Daily: local times as HH:MM."
+                  },
+                  "timezone": {
+                    "type": "string",
+                    "default": "UTC",
+                    "description": "IANA time zone for minute and times, such as Europe/London."
+                  },
+                  "max_prs": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10,
+                    "default": 3,
+                    "description": "Most pull requests dispatched per run."
+                  },
+                  "confirm_repository": {
+                    "type": "string",
+                    "description": "The exact owner/name, required with actions_token."
+                  },
+                  "actions_token": {
+                    "type": "string",
+                    "writeOnly": true,
+                    "description": "A separate fine-grained GitHub token for this repository with Actions read and write only. Never returned."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DependabotAgents"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "The connection or settings changed. Reload and try again."
+          },
+          "502": {
+            "description": "GitHub refused the token, or the workflow is missing, modified or inactive"
+          }
+        }
+      },
+      "post": {
+        "operationId": "runProjectRepoDependabotAgents",
+        "summary": "Run the Dependabot agents now",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Beta. Project or workspace admins only. Send an empty JSON object. Dispatches up to max_prs runs for open Dependabot pull requests whose head has no run yet, without moving the schedule.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "repo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The connection's id, from GET /admin/api/projects/{project_id}/repos."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Settings and runs after dispatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DependabotAgents"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "The agents are off or a run is in progress"
           }
         }
       }
@@ -68945,7 +69355,7 @@
         "tags": [
           "Workspace"
         ],
-        "description": "Owners and admins, as a person (connected agents and API keys are refused): every live connected agent acting in this workspace, whoever approved it, with its person, factory, approved and effective access (`effective_level` is the grant under the workspace's highest agent access), pins, last use, suspension and whether its factory is allowed. `can_manage` is false for the owner's agents when the caller is an admin.",
+        "description": "Owners and admins, as a person (connected agents and API keys are refused): every live connected agent acting in this workspace, whoever approved it, with its person, factory, approved and effective access (`effective_level` is the grant under the workspace's highest agent access), pins, last use, suspension and whether its factory is allowed. `can_manage` is false for the owner's agents when the caller is an admin. Each agent carries `budget` (#921): `own` (its own daily budgets, null for the workspace default), `effective` (what applies today, null for no cap) and `used_today` (brain reads, memory extractions and AI tokens since midnight UTC, counted on every plan). The response's `budgets` gives `available` (Team and Ultimate), the workspace defaults, the day, when it resets and each budget's maximum.",
         "parameters": [],
         "responses": {
           "200": {
@@ -69144,6 +69554,89 @@
                     "description": "Optional. Shown to the agent and its person, and kept in the audit log."
                   }
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/api/workspace/agents/{agent_id}/budget": {
+      "put": {
+        "operationId": "setWorkspaceAgentBudget",
+        "summary": "Set one agent's daily budget",
+        "tags": [
+          "Workspace"
+        ],
+        "description": "Owners and admins, as a person, on Team and Ultimate (lower plans: 403 `plan_feature_unavailable`). An admin cannot set the budget of the owner's agents. Each field left out keeps its value; null puts the agent back on the workspace default from the policies; 0 allows none. Over a budget the agent is refused with 429 `agent_budget_exceeded` (with `budget`, `limit`, `used` and `resets_at`) until midnight UTC: brain read routes before they run, memory extractions when they are captured, and AI calls before the model runs (the call that crosses the token budget completes). People and API keys are never budgeted. Audited as `agent_budget_changed`. Answers the agent as GET /admin/api/workspace/agents lists it.",
+        "parameters": [
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The connected agent's id, from GET /admin/api/workspace/agents."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "brain_reads": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1000000,
+                    "description": "Brain reads per UTC day."
+                  },
+                  "memory_extractions": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 10000,
+                    "description": "Memory extractions per UTC day."
+                  },
+                  "ai_tokens": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 100000000,
+                    "description": "AI tokens per UTC day, input and output together."
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
