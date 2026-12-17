@@ -77,6 +77,20 @@ Hookie can request a restoration through GitHub Actions. You supply the workflow
 
 With rollback enabled, the latest deployment before the merge must already report the protected branch’s current commit as healthy. The workflow requests restoration only for a confirmed unhealthy deployment of the exact merge. It waits up to 20 more minutes for confirmation. Missing, stale or conflicting evidence requires manual review.
 
+#### Rehearse before you turn it on
+
+Run these cases in an isolated repository with synthetic deployments before enabling rollback on a real one. Hookie rehearses the same cases against its own template on every change.
+
+| Case | What should happen |
+| --- | --- |
+| Healthy release | Merges, deploys, reports `hookie:healthy`. No rollback request. |
+| Unhealthy release | One rollback request. Your handler restores the previous deployment, which reports `hookie:restored`. |
+| Generic deployment failure | No rollback request. The run asks for manual review. |
+| Newer deployment after the failed probe | No rollback request. The newer deployment stays live. |
+| Newer deployment between the request and the switch | Your handler refuses the switch. Recovery stays unconfirmed. |
+| Restored deployment fails its probe | Recovery stays unconfirmed. Investigate before retrying. |
+| Required CI fails | Nothing merges. |
+
 ## Authorize and follow a fix
 
 In **Configure**, check **Automatically merge eligible fixes and deploy to production**. If you have [prepared rollback](#prepare-optional-rollback), you can also choose **Roll back if production health checks fail**. Enter the **Separate GitHub Actions token**, type the exact `owner/repository` to confirm and choose **Save settings**. Scheduled scans and **Scan now** can both start a run.
