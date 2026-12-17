@@ -9957,6 +9957,7 @@
                           "dependencies",
                           "work_item",
                           "checkpoint",
+                          "locked_by",
                           "href"
                         ],
                         "properties": {
@@ -9972,9 +9973,11 @@
                               "blocked",
                               "lapsed",
                               "quiet",
+                              "locked",
+                              "disconnected",
                               "unclaimed"
                             ],
-                            "description": "blocked: a prerequisite is unfinished or missing. lapsed: the lease expired, or the holding session ended or lost its credential. quiet: claimed, but the holding session has been silent for quiet_minutes. unclaimed: claimable and untouched for quiet_minutes."
+                            "description": "blocked: a prerequisite is unfinished or missing. lapsed: the lease ended at its expiry, its session's end or its credential's revocation, whichever came first. quiet: claimed, but the holding session has been silent for quiet_minutes. locked: untouched for quiet_minutes, and claims are refused because a live assignment holds an edit lock on the same files. disconnected: untouched for quiet_minutes, and claims are refused because its repository is no longer connected. unclaimed: claimable and untouched for quiet_minutes."
                           },
                           "cause": {
                             "type": [
@@ -10102,6 +10105,21 @@
                                   "active",
                                   "ended"
                                 ]
+                              },
+                              "href": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "locked_by": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "description": "For a locked stall, the live assignment whose edit lock refuses the claim.",
+                            "properties": {
+                              "thread_id": {
+                                "type": "string"
                               },
                               "href": {
                                 "type": "string"

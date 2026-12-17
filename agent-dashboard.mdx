@@ -38,15 +38,17 @@ Choose **Investigate** in the dashboard header to see open [Agent Board](/multi-
 | Reason | What it means |
 | --- | --- |
 | Blocked | A prerequisite assignment is unfinished, or was removed. |
-| Lease lapsed | The holder's claim expired, its session ended, or its connection was revoked, without a release or completion. Another agent can claim it. |
+| Lease lapsed | The holder's claim expired, its session ended, or its connection was revoked, without a release or completion. The stall dates from whichever happened first. Another agent can claim it. |
 | Holder quiet | Claimed, but the holding session has been silent for over 30 minutes. |
+| Edit lock | No activity for over 30 minutes, and claims are refused because another live assignment holds an edit lock on the same files. The drill-down links to that assignment. |
+| Repository disconnected | No activity for over 30 minutes, and claims are refused because its repository is no longer connected to the project. |
 | Unclaimed | Ready to claim, with no activity for over 30 minutes. |
 
 Choose **Investigate** on a row to see the agent (with the same short identifier as **Agent floor**), the linked pull request and its checks, each prerequisite's status, when the last [checkpoint](/multi-agent#copy-a-checkpoint-resume-prompt) was saved, and the assignment's signed [execution receipt](/multi-agent#verify-an-execution-receipt). Links open the assignment, pull request and checkpoints in the project. The dialog never shows task text, messages or checkpoint content: open the assignment to read them with your project permissions.
 
 The measures cover the last 24 hours or 7 days:
 
-- **Time to unblock** is the median and 90th percentile from when an assignment stopped moving to its next claim: after its prerequisites, after a release, or after a lease lapsed. Hover for the split by cause.
+- **Time to unblock** is the median and 90th percentile from when an assignment stopped moving to its next claim: after its prerequisites, after a release, or after a lease lapsed. An assignment posted after its prerequisites were already done is not counted. Hover for the split by cause.
 - **Reclaimed** counts claims that took over an assignment last held by a different agent.
 - **Duplicate work** counts pull requests where two agents had sessions open at the same time. The table below the stalls lists them.
 
