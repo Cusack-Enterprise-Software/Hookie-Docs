@@ -53091,7 +53091,7 @@
         "tags": [
           "Data workspace"
         ],
-        "summary": "Set a member’s current monthly embedding limit",
+        "summary": "Set a member\u2019s current monthly embedding limit",
         "description": "Only the workspace owner in the console can change the monthly ceiling. Enter a total up to the workspace allowance or null to restore the plan default. The shared cap and current usage do not change. Eligible indexing resumes in batches.",
         "requestBody": {
           "required": true,
@@ -62602,7 +62602,9 @@
                 "else": {
                   "properties": {
                     "actions_token": false,
-                    "rollback": { "const": false },
+                    "rollback": {
+                      "const": false
+                    },
                     "confirm_repository": false
                   }
                 }
@@ -64502,7 +64504,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "The outside sources the project mirrors into its brain (#685): each connector's provider, settings (no credential), the account it reads as, page counts (mirrored, skipped, waiting), state, last sync and last error. Also answers the providers offered and the limits (500 pages per connector, 20 read per run).",
+        "description": "The outside sources the project mirrors into its brain (#685): each connector's provider, settings (no credential), the account it reads as, page counts (mirrored, skipped, waiting), state, last sync and last error. Also answers the providers offered and the limits (500 pages per connector, 20 read per run). `limits.website_sources` is {max, used} across the workspace (#925); max null is unlimited.",
         "parameters": [
           {
             "name": "project_id",
@@ -64599,7 +64601,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "Mirrors Notion pages, a Google Drive folder, Confluence spaces or a public website into the project's brain, with the customer's own credential. Needs a project or workspace admin; refused to connected agents (agent_not_permitted). The credential and settings are checked with the provider first (connector_credential_rejected when refused), the credential is encrypted and never returned, and the first sync runs. Pages become documents with source connector; a page that changes is re-indexed with its earlier text kept as a version, and a page that is deleted, trashed or no longer shared leaves the brain. A daily sync keeps it current. One connector per provider per project, up to 500 pages each.",
+        "description": "Mirrors Notion pages, a Google Drive folder, Confluence spaces or a public website into the project's brain, with the customer's own credential. Needs a project or workspace admin; refused to connected agents (agent_not_permitted). The credential and settings are checked with the provider first (connector_credential_rejected when refused), the credential is encrypted and never returned, and the first sync runs. Pages become documents with source connector; a page that changes is re-indexed with its earlier text kept as a version, and a page that is deleted, trashed or no longer shared leaves the brain. A daily sync keeps it current. One connector per provider per project, up to 500 pages each. A new website source counts toward the workspace's plan limit (Free 1, Starter 2, Pro 5, Team 20, Ultimate unlimited; #925): one past it is refused with 403 `website_source_limit_reached` carrying `max_website_sources`, `website_sources` and `upgrade_url`. Changing an existing source is never refused.",
         "parameters": [
           {
             "name": "project_id",
@@ -65017,6 +65019,161 @@
                     },
                     "truncated": {
                       "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/connectors/{provider}/suggest": {
+      "post": {
+        "operationId": "suggestProjectConnectorFilters",
+        "summary": "Suggest a website connector's crawl filters",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Crawl filters suggested for a website (#925), before it is connected or changed. Reads robots.txt and the sitemaps under the start page, never a page body, and writes nothing. The pages are grouped into path sections and Workers AI proposes include, exclude and priority patterns, metered against the workspace's monthly AI allowance. Every pattern is checked: robots.txt path syntax, and it must match at least one listed page. When the model is unavailable or the allowance is used up, built-in rules suggest instead (generated API reference, changelogs and tag or archive pages left out; quickstart and guides first) and `by` is `rules`. Apply the suggestion with PUT or PATCH; preview it first. Needs a project or workspace admin. Only the web provider has suggestions (404 otherwise).",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "web"
+              ]
+            },
+            "description": "web (a public website). Other providers answer 404."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "url"
+                ],
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "description": "The website's start URL, as for PUT."
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Suggested filters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "config",
+                    "reasons",
+                    "by",
+                    "note",
+                    "found",
+                    "capped",
+                    "index",
+                    "excluded",
+                    "sections"
+                  ],
+                  "properties": {
+                    "config": {
+                      "type": "object",
+                      "description": "The suggested settings: {url, scope, include, exclude, priority}. At most 8 patterns a list."
+                    },
+                    "reasons": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "One short sentence per suggested pattern."
+                    },
+                    "by": {
+                      "type": "string",
+                      "enum": [
+                        "ai",
+                        "rules"
+                      ],
+                      "description": "Who suggested: the model, or the built-in rules."
+                    },
+                    "note": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Why the built-in rules answered, when they did."
+                    },
+                    "found": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "capped": {
+                      "type": "boolean",
+                      "description": "The sitemaps list more pages than a connector tracks (500)."
+                    },
+                    "index": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Pages found that the suggestion would read."
+                    },
+                    "excluded": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "sections": {
+                      "type": "array",
+                      "maxItems": 20,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "pages"
+                        ],
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "pages": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        }
+                      },
+                      "description": "The site's largest path sections."
                     }
                   }
                 }

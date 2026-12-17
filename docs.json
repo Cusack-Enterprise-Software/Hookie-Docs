@@ -568,6 +568,7 @@
                   "PATCH /admin/api/projects/{project_id}/connectors/{provider}",
                   "POST /admin/api/projects/{project_id}/connectors/{provider}/sync",
                   "POST /admin/api/projects/{project_id}/connectors/{provider}/preview",
+                  "POST /admin/api/projects/{project_id}/connectors/{provider}/suggest",
                   "GET /admin/api/projects/{project_id}/connectors/{provider}/pages",
                   "GET /admin/api/projects/{project_id}/memories/merge-proposals",
                   "POST /admin/api/projects/{project_id}/memories/merge-proposals/{proposal_id}/accept",
