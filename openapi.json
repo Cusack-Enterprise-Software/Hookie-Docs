@@ -58629,7 +58629,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "A read-only snapshot of linked sources, document indexing, recovery eligibility and approved shared knowledge in this project. Returns 404 for a hidden project. Retryable counts a subset of paused documents before the live capacity check. Review counts a subset of current entries with no expiry and no edits for review_days. Capacity estimates remaining passages for the workspace and the requesting member. Only unrestricted human workspace owners on an eligible plan receive these estimates. No retries or allowance changes are triggered.",
+        "description": "A read-only snapshot of linked sources, document indexing, recovery eligibility and approved shared knowledge in this project. Returns 404 for a hidden project. Retryable counts a subset of paused documents before the live capacity check. Review counts a subset of current entries with no expiry and no edits for review_days. Capacity estimates remaining passages for the workspace and the requesting member. Only unrestricted human workspace owners on an eligible plan receive these estimates. No retries or allowance changes are triggered. Each repository and knowledge source carries usage (#910): its documents by state, indexed passages, passages still pending, pages found but not read yet, and an estimate of the passages it needs to finish (pending passages plus unread pages at the source's own average; null before any page is ready). Issue trackers have usage null. remaining_passages sums the estimates, or is null when any is unknown.",
         "parameters": [
           {
             "name": "project_id",
@@ -58655,7 +58655,8 @@
                     "documents",
                     "knowledge",
                     "capacity",
-                    "sources"
+                    "sources",
+                    "remaining_passages"
                   ],
                   "properties": {
                     "project_id": {
@@ -58783,7 +58784,8 @@
                           "name",
                           "kind",
                           "state",
-                          "last_synced_at"
+                          "last_synced_at",
+                          "usage"
                         ],
                         "properties": {
                           "name": {
@@ -58815,9 +58817,104 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "usage": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "documents",
+                                  "ready",
+                                  "waiting",
+                                  "paused",
+                                  "failed",
+                                  "passages",
+                                  "pending_passages",
+                                  "unread_pages",
+                                  "average_passages",
+                                  "remaining_passages"
+                                ],
+                                "properties": {
+                                  "documents": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "ready": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "waiting": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "paused": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "failed": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "passages": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "description": "Indexed passages of the current versions."
+                                  },
+                                  "pending_passages": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "description": "Passages of paused or queued documents still to embed."
+                                  },
+                                  "unread_pages": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "description": "Files or pages the source found but has not read yet."
+                                  },
+                                  "average_passages": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number",
+                                        "minimum": 0
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "Passages per searchable document, to one decimal."
+                                  },
+                                  "remaining_passages": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "Estimated passages to finish this source; null when unread pages have no average yet."
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         }
                       }
+                    },
+                    "remaining_passages": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Sum of the sources' estimates; null when any source cannot be estimated yet."
                     }
                   }
                 }
@@ -63653,7 +63750,7 @@
                 "properties": {
                   "config": {
                     "type": "object",
-                    "description": "The source's settings. notion: {} (every page shared with your own Notion integration). gdrive: {folder_id} (a folder id or its URL, shared with your own service account). confluence: {site, email, space_keys} (site is your-site.atlassian.net; email is the Atlassian account the API token belongs to; up to 20 space keys). web: {url} (an https start page; pages under the same origin and path are read, robots.txt is honoured)."
+                    "description": "The source's settings. notion: {} (every page shared with your own Notion integration). gdrive: {folder_id} (a folder id or its URL, shared with your own service account). confluence: {site, email, space_keys} (site is your-site.atlassian.net; email is the Atlassian account the API token belongs to; up to 20 space keys). web: {url, include?, exclude?, priority?} (an https start page; pages under the same origin and path are read, robots.txt is honoured. include, exclude and priority are lists of up to 20 URL path patterns in robots.txt syntax: a path prefix, * for anything, $ to end the match. When include is set only matching pages are read; pages matching exclude are never read and leave the brain if mirrored; pages matching priority are read first, in pattern order. The start page is always read for its links. On a PATCH a list left out is kept, and null or [] clears it.)"
                   },
                   "credential": {
                     "type": "string",
@@ -63736,7 +63833,7 @@
                 "properties": {
                   "config": {
                     "type": "object",
-                    "description": "The source's settings. notion: {} (every page shared with your own Notion integration). gdrive: {folder_id} (a folder id or its URL, shared with your own service account). confluence: {site, email, space_keys} (site is your-site.atlassian.net; email is the Atlassian account the API token belongs to; up to 20 space keys). web: {url} (an https start page; pages under the same origin and path are read, robots.txt is honoured)."
+                    "description": "The source's settings. notion: {} (every page shared with your own Notion integration). gdrive: {folder_id} (a folder id or its URL, shared with your own service account). confluence: {site, email, space_keys} (site is your-site.atlassian.net; email is the Atlassian account the API token belongs to; up to 20 space keys). web: {url, include?, exclude?, priority?} (an https start page; pages under the same origin and path are read, robots.txt is honoured. include, exclude and priority are lists of up to 20 URL path patterns in robots.txt syntax: a path prefix, * for anything, $ to end the match. When include is set only matching pages are read; pages matching exclude are never read and leave the brain if mirrored; pages matching priority are read first, in pattern order. The start page is always read for its links. On a PATCH a list left out is kept, and null or [] clears it.)"
                   },
                   "credential": {
                     "type": "string",
@@ -63892,6 +63989,158 @@
           },
           "502": {
             "description": "The provider could not be reached"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/connectors/{provider}/preview": {
+      "post": {
+        "operationId": "previewProjectConnector",
+        "summary": "Preview a website connector's crawl filters",
+        "tags": [
+          "Projects"
+        ],
+        "description": "What website settings would index (#910), before they are saved. Lists the pages robots.txt and the sitemaps name under the start page, plus the pages the connector already tracks, and classifies each against the filters in read order. Reads robots.txt and sitemaps only, never a page body, and writes nothing. Settings left out keep what is stored, as a PATCH would. Needs a project or workspace admin. Only the web provider has a preview (404 otherwise).",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "web"
+              ]
+            },
+            "description": "web (a public website). Other providers answer 404."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "config": {
+                    "type": "object",
+                    "description": "Website settings, as for PUT: {url?, include?, exclude?, priority?}."
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What the settings would index",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "config",
+                    "found",
+                    "index",
+                    "excluded",
+                    "leaving",
+                    "returning",
+                    "pages",
+                    "truncated"
+                  ],
+                  "properties": {
+                    "config": {
+                      "type": "object",
+                      "description": "The settings as they would be saved."
+                    },
+                    "found": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "index": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "excluded": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "leaving": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Mirrored pages these settings would take out of the brain."
+                    },
+                    "returning": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Pages earlier filters left out that these settings would read."
+                    },
+                    "pages": {
+                      "type": "array",
+                      "maxItems": 200,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "url",
+                          "status",
+                          "order",
+                          "mirrored"
+                        ],
+                        "properties": {
+                          "url": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "index",
+                              "excluded"
+                            ]
+                          },
+                          "order": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Position in read order, from 0; null when excluded."
+                          },
+                          "mirrored": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    },
+                    "truncated": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
           }
         }
       }

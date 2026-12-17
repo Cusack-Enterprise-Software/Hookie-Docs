@@ -83,6 +83,30 @@ Hookie finds pages through the site's sitemaps (those named in `robots.txt`, or 
 
 Its requests carry the user agent `HookieBot/1.0 (+https://docs.hookie.ai/knowledge-connectors)`. To keep HookieBot out of part of your site, add a `User-agent: HookieBot` group to your `robots.txt`.
 
+#### Crawl filters
+
+Crawl filters choose which pages under the start page Hookie reads, without changing your site's `robots.txt` or disconnecting the source. Set them in **Edit**, one URL path per line, up to 20 in each list:
+
+| Filter | What it does |
+| --- | --- |
+| **Only read pages under** | When set, only pages matching one of these paths are read. Leave it empty to read everything in scope. |
+| **Never read** | Pages matching these paths are never read. Pages already mirrored from them leave the brain on the next sync. |
+| **Read first** | Pages matching these paths are read and indexed before the rest, in the order listed. Use it to index guides before generated reference pages when the embedding allowance is short. |
+
+Paths are written like `robots.txt` rules: `/docs/guides/` matches every page whose path starts with it, `*` matches anything (`/docs/*/changelog`), and `$` ends the match (`/docs/$` matches only that page). A path starts with `/` and has no spaces.
+
+For example, to keep generated API reference out and read the guides first:
+
+```text
+Never read:   /docs/api-reference/
+Read first:   /docs/quickstart
+              /docs/guides/
+```
+
+The start page is always read for its links, even when a filter leaves it out of the brain. Clearing a filter brings the pages it left out back on the next sync. Pages left out by a filter are listed under **Pages** as **Skipped**, with **Excluded by this connector's crawl filters**.
+
+Before saving, choose **Preview what will index**. Hookie reads `robots.txt` and the sitemaps, never the pages themselves, and lists the pages it knows of in the order they would be read. It also counts how many mirrored pages would leave and how many filtered pages would return. Nothing is saved until you choose **Save and sync**. Links found while reading can add pages the preview could not see.
+
 ## What is mirrored
 
 | Source | What Hookie reads |
@@ -115,7 +139,7 @@ Choose **Pages** beside a source to see every page it found: **Mirrored**, **Ski
 
 Mirrored pages count towards the project's [document allowance](/project-context#documents). When the allowance is full, the sync stops and the connector says why.
 
-Indexing a page also uses the embedding allowance of the person who connected the source. When too little of it is left for a new page's first batch of passages (up to 25), the page stays **Waiting** instead of failing, and nothing is charged for it. Pages already mirrored are still checked for edits and removals. Waiting pages are read once the allowance renews on the first of the month or a workspace owner raises it. A page that was paused part-way keeps its place and resumes on its own; see [Brain health](/project-context#check-brain-health).
+Indexing a page also uses the embedding allowance of the person who connected the source. When too little of it is left for a new page's first batch of passages (up to 25), the page stays **Waiting** instead of failing, and nothing is charged for it. Pages already mirrored are still checked for edits and removals. Waiting pages are read once the allowance renews on the first of the month or a workspace owner raises it. For a website, [crawl filters](#crawl-filters) decide which pages are read first. **Brain → Health** shows how many passages each source still needs; see [Brain health](/project-context#check-brain-health). A page that was paused part-way keeps its place and resumes on its own; see [Brain health](/project-context#check-brain-health).
 
 ## Syncing
 
@@ -145,6 +169,7 @@ All routes are under `/admin/api/projects/{project_id}/connectors`:
 - `GET`, `PUT`, `PATCH` and `DELETE connectors/{provider}`: read, connect, change or disconnect one. `PUT` and `PATCH` take `{"config": {…}, "credential": "…"}`. A `PATCH` without `credential` keeps the stored one.
 - `POST connectors/{provider}/sync`: sync now.
 - `GET connectors/{provider}/pages?offset=&limit=`: the pages it found, and why any were skipped.
+- `POST connectors/web/preview`: what website settings would index, before they are saved. Takes `{"config": {…}}`; settings left out keep what is stored. Returns `found`, `index`, `excluded`, `leaving`, `returning` and up to 200 `pages`, each with its `status` (`index` or `excluded`) and read `order`. It reads no page and writes nothing, and needs the same role as connecting.
 
 The `config` for each provider:
 
@@ -153,7 +178,7 @@ The `config` for each provider:
 | `notion` | `{}` | The integration's secret. |
 | `gdrive` | `{"folder_id": "…"}`, an id or a folder link | The service-account key file, as JSON text. |
 | `confluence` | `{"site": "…", "email": "…", "space_keys": ["…"]}` | The Atlassian API token. |
-| `web` | `{"url": "https://…"}` | None. |
+| `web` | `{"url": "https://…", "include": ["/…"], "exclude": ["/…"], "priority": ["/…"]}`. The three lists are optional; on a `PATCH` a list left out is kept, and `[]` or `null` clears it. | None. |
 
 Connecting, changing and disconnecting need a workspace owner or admin, or a project admin. A connected agent is refused with `agent_not_permitted`, whatever its access. See the [API reference](/api-reference) for every field.
 
@@ -167,7 +192,7 @@ Connecting, changing and disconnecting need a workspace owner or admin, or a pro
 | **… is rate-limiting requests** | Nothing to do. The source asked Hookie to slow down, and the sync carries on later. |
 | **… robots.txt could not be read** | The site answered with a server error. Hookie tries again later. |
 | **Hookie cannot read the start page: robots.txt does not let HookieBot read …** | Allow `HookieBot` in your `robots.txt`, or choose a start page it may read. |
-| A page you expected is missing | Choose **Pages**. It may be **Skipped**, still **Waiting**, past the 500-page limit, or not shared with the integration or service account. |
+| A page you expected is missing | Choose **Pages**. It may be **Skipped**, still **Waiting**, past the 500-page limit, left out by a website's [crawl filters](#crawl-filters), or not shared with the integration or service account. |
 
 A source in **Needs attention** is retried every hour. Its last error is shown under the table.
 
