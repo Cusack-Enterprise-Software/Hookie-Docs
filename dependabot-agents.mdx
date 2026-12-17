@@ -1,0 +1,87 @@
+---
+title: "Dependabot agents (beta)"
+description: "Schedule lightweight agents that review each new Dependabot pull request and, if you allow it, push the code changes the update needs. They run in your own GitHub Actions with your own model key, and never merge."
+icon: "robot"
+---
+
+Dependabot agents work through a repository's Dependabot pull requests on a schedule you choose. They are part of the [Package monitor](/package-monitor): open **Work → Package monitor**, select the repository and choose **Agents (beta)**.
+
+- The **reviewer** comments on each new Dependabot update with a verdict, what changed, breaking changes that affect your code, and the risk of merging.
+- The **fixer**, if you turn it on, makes the code changes an update needs when it breaks the build or changes an API, runs your tests and pushes one commit to the Dependabot branch.
+
+The agents never merge. A person reviews and merges the pull request.
+
+<Note>
+Dependabot agents are a beta. They run in your repository's GitHub Actions with your own Anthropic or OpenAI key, so the Actions minutes and model usage are billed to your accounts. Hookie schedules the runs, picks the pull requests and shows the results. Hookie never stores your model key or a token that can change your code.
+</Note>
+
+## How a run works
+
+1. At each scheduled time, Hookie lists the repository's open Dependabot pull requests into the default branch. By default it takes only security updates, which are pull requests GitHub links to an open Dependabot alert. You can include every Dependabot update instead.
+2. Hookie skips any pull request whose current head already has a run. Only a head commit written by Dependabot qualifies. The fixer's own commit never starts another run. When Dependabot rebases a pull request, the new head is reviewed again.
+3. For up to the number of pull requests you set per run (1 to 10, default 3), Hookie starts the `hookie-dependabot-agent.yml` workflow. The workflow then:
+   - verifies that you started the run and that the pull request is an open Dependabot pull request at exactly that head;
+   - checks out the code without credentials and runs Claude Code or OpenAI Codex with only your model key;
+   - on a clean runner, applies the agent's change to the reviewed head if fixes are on. It refuses any change to `.github/`, symlinks, submodules or a patch over 400 KB. It pushes only if the branch still points at that head, then comments the review.
+4. Hookie follows each run and shows its result under **Agent runs**.
+
+| Status | Meaning |
+| --- | --- |
+| Dispatched, Running | GitHub is running the workflow. |
+| Reviewed | The review is a comment on the pull request. |
+| Fixed | The agent pushed a commit to the Dependabot branch. Review it and merge. |
+| Failed | The workflow did not succeed. Open **Workflow run** to see why, for example a missing key or failing tests. |
+| Unverified | Hookie could not confirm the run. Check GitHub Actions. |
+
+A failed run does not turn the agents off. Hookie never starts a second run for the same head.
+
+## Set up the repository
+
+<Steps>
+  <Step title="Connect the default branch">
+    [Connect the repository](/repository-sync#connect-a-repository) to a Delivery project using its default branch. The connection needs **Contents**, **Pull requests** and **Dependabot alerts** read access. The GitHub App's access already includes them.
+  </Step>
+  <Step title="Install the workflow">
+    Review [the workflow](https://hookie.ai/hookie-dependabot-agent.yml) and commit it **unchanged** at `.github/workflows/hookie-dependabot-agent.yml` on the default branch. Hookie checks its SHA-256 when you save the settings and before every run. It uses no third-party actions.
+  </Step>
+  <Step title="Create the GitHub environment">
+    In **Settings → Environments**, create `hookie-dependabot-agent` and limit it to the default branch. Add:
+
+    | Name | Kind | Value |
+    | --- | --- | --- |
+    | `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` | Secret | A dedicated model key with a spending limit. |
+    | `HOOKIE_AGENT_PUSH_TOKEN` | Secret | Needed for fixes only. A fine-grained token for this repository with **Contents** read and write and nothing else. Without the Workflows permission, it cannot change `.github/`. |
+    | `HOOKIE_DISPATCH_ACTOR` | Variable | The exact GitHub login that owns the dispatch token below. |
+    | `HOOKIE_AGENT` | Variable, optional | `claude` (the default) or `codex`. |
+    | `HOOKIE_TEST_COMMAND` | Variable, optional | Your build and test command, such as `npm ci && npm test`. The fixer uses it as a hint. |
+  </Step>
+  <Step title="Create the dispatch token">
+    Create another fine-grained token for this repository with **Actions** read and write only. Keep it separate from the push token and the repository connection.
+  </Step>
+  <Step title="Turn the agents on">
+    In **Agents (beta)**, choose **Configure**. Choose which pull requests to include and whether the agent may push fixes. Then set the schedule, the time zone and the number of pull requests per run. Enter the dispatch token, type the repository name to confirm and choose **Save settings**. Choose **Run now** to start a run without waiting for the schedule.
+  </Step>
+</Steps>
+
+## Schedules
+
+- **Hourly** runs at the minute past the hour you choose.
+- **Daily** runs at up to six times, such as `09:00, 17:30`.
+
+Times are in the [IANA time zone](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) you set, such as `Europe/London` or `America/New_York`. Daylight saving changes keep the same local times. A run can start up to five minutes after its scheduled time. **Run now** does not move the next scheduled run.
+
+## Turn the agents off
+
+In **Configure**, clear **Run the agents on a schedule** and save. Hookie deletes the stored dispatch token. Runs that have already started in GitHub Actions still finish. Revoke the tokens in GitHub if you no longer need them.
+
+<Warning>
+The agent runs your project's install scripts and tests with the updated dependency, and your model key is in its environment. A malicious dependency could read the key. Use a dedicated key with a spending limit, and rotate it if a dependency looks suspect. The agent's job has no token that can write to your repository.
+</Warning>
+
+## Work with automatic remediation
+
+The Package monitor's [automatic remediation](/package-monitor) merges only lockfile-only security updates that pass strict checks. After the fixer changes your code, the pull request is no longer lockfile-only, so automatic remediation leaves it for a person to review and merge. You can use both features on the same repository.
+
+## API
+
+`GET`, `PUT` and `POST /admin/api/projects/{project_id}/repos/{repo_id}/dependabot-agents` read the settings and runs, save the settings, and start a run now. Only project and workspace admins can change settings or start runs. Connected agents and API keys cannot. See the [API reference](/api-reference).
