@@ -142,7 +142,22 @@ If a project document shows **Usage limit**, Hookie has paused indexing. Open [B
 2. As the workspace owner, choose **Adjust member allowance**. Select the member with paused documents and check the estimated tokens and vector writes for the remaining work.
 3. If the member needs more tokens and the workspace has enough capacity, choose **Use estimated total**. Review **Total tokens allowed this month**, which includes tokens already used. Choose **Save allowance** to apply the change.
 
-Changing a member’s share leaves the workspace budget and your bill unchanged. The override expires at the next monthly reset. If the workspace is out of tokens or vector writes, wait for the reset.
+Changing a member’s share leaves the workspace budget and your bill unchanged. By default the change applies to this month only and expires at the next monthly reset. If the workspace is out of tokens or vector writes, wait for the reset.
+
+### Keep a member’s share every month
+
+When one member always does the indexing (for example, the person who connected a website or repository), give them a standing share instead of raising it every month:
+
+1. In **Adjust member allowance**, select the member and enter the total tokens they may use each month.
+2. Check **Keep this share every month** and choose **Save allowance**.
+
+A standing share applies from now until you clear the field and save again. A change for this month only (the box unchecked) still wins for the rest of the month, then the standing share returns. The workspace total always caps every share.
+
+### Warnings before the allowance runs out
+
+Hookie emails the workspace’s owners and admins when the workspace, or a member’s share, reaches **80%** of this month’s embedding tokens, and again when it is too low to index another passage. The member gets the email about their own share too. Each warning is sent at most once a month, from `alerts@system.hookie.ai`.
+
+If the workspace total itself is the limit, contact Hookie support: the operator can add extra embedding tokens to a workspace for one month or every month.
 
 Hookie automatically retries eligible documents when capacity becomes available. Keep the source connected and the document included. You can check the document’s status again without uploading it a second time.
 

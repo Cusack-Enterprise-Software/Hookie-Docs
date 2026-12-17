@@ -53303,7 +53303,7 @@
       "get": {
         "operationId": "getBrainUsage",
         "summary": "Brain document allowance and usage",
-        "description": "Returns the current workspace and member limits and usage. For an owner in the console it includes member embedding usage and temporary overrides. Storage limits are persistent. The remaining limits reset monthly in UTC.",
+        "description": "Returns the current workspace and member limits and usage. For an owner in the console it includes member embedding usage, this month's overrides and standing shares. Storage limits are persistent. The remaining limits reset monthly in UTC. The workspace limits include any extra allowance a Hookie operator granted.",
         "tags": [
           "Data workspace"
         ],
@@ -53328,8 +53328,8 @@
         "tags": [
           "Data workspace"
         ],
-        "summary": "Set a member\u2019s current monthly embedding limit",
-        "description": "Only the workspace owner in the console can change the monthly ceiling. Enter a total up to the workspace allowance or null to restore the plan default. The shared cap and current usage do not change. Eligible indexing resumes in batches.",
+        "summary": "Set a member\u2019s embedding share for this month or every month",
+        "description": "Only the workspace owner in the console can change a member's ceiling. Enter a total up to the workspace allowance, or null to restore the default. With standing: true the share applies every month until cleared and replaces this month's override; otherwise it applies to the current UTC month only. This month's override wins over the standing share, and the workspace total caps both. The shared cap and current usage do not change. Eligible indexing resumes in batches.",
         "requestBody": {
           "required": true,
           "content": {
@@ -53353,6 +53353,11 @@
                     "type": "integer",
                     "minimum": 512,
                     "nullable": true
+                  },
+                  "standing": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Keep this share every month until cleared (#932). Clears this month's override."
                   }
                 }
               }
@@ -53361,7 +53366,7 @@
         },
         "responses": {
           "200": {
-            "description": "Saved member limit and number of jobs queued, or null if the queue check was deferred"
+            "description": "Saved member share (limit is the share now in force), whether it is standing, and the number of jobs queued, or null if the queue check was deferred"
           },
           "400": {
             "description": "Invalid member or ceiling"
