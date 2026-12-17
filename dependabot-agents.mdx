@@ -22,7 +22,7 @@ Dependabot agents are a beta. They run in your repository's GitHub Actions with 
 3. For up to the number of pull requests you set per run (1 to 10, default 3), Hookie starts the `hookie-dependabot-agent.yml` workflow. The workflow then:
    - verifies that you started the run and that the pull request is an open Dependabot pull request at exactly that head;
    - checks out the code without credentials and runs Claude Code or OpenAI Codex with only your model key;
-   - on a clean runner, applies the agent's change to the reviewed head if fixes are on. It refuses any change to `.github/`, symlinks, submodules or a patch over 400 KB. It pushes only if the branch still points at that head, then comments the review.
+   - on a clean runner, applies the agent's change to the reviewed head if fixes are on. It refuses any change to `.github/`, symlinks, submodules or a patch over 90 KB (the review is still posted). It pushes only if the branch still points at that head, then comments the review.
 4. Hookie follows each run and shows its result under **Agent runs**.
 
 | Status | Meaning |
@@ -51,9 +51,10 @@ A failed run does not turn the agents off. Hookie never starts a second run for 
     | --- | --- | --- |
     | `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` | Secret | A dedicated model key with a spending limit. |
     | `HOOKIE_AGENT_PUSH_TOKEN` | Secret | Needed for fixes only. A fine-grained token for this repository with **Contents** read and write and nothing else. Without the Workflows permission, it cannot change `.github/`. |
-    | `HOOKIE_DISPATCH_ACTOR` | Variable | The exact GitHub login that owns the dispatch token below. |
     | `HOOKIE_AGENT` | Variable, optional | `claude` (the default) or `codex`. |
     | `HOOKIE_TEST_COMMAND` | Variable, optional | Your build and test command, such as `npm ci && npm test`. The fixer uses it as a hint. |
+
+    Then, under **Settings → Secrets and variables → Actions → Variables**, add the **repository** variable `HOOKIE_DISPATCH_ACTOR`: the exact GitHub login that owns the dispatch token below. It must be a repository variable, not an environment one, because the read-only check that runs first has no environment.
   </Step>
   <Step title="Create the dispatch token">
     Create another fine-grained token for this repository with **Actions** read and write only. Keep it separate from the push token and the repository connection.
