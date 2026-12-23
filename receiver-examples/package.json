@@ -15,7 +15,7 @@
     "@hookieai/node": "^0.1.1",
     "@hono/node-server": "2.1.9",
     "express": "5.3.0",
-    "hono": "4.13.19",
+    "hono": "4.13.26",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
