@@ -267,6 +267,8 @@ Needs `hookie:write`:
 | `link_memory_to_code` | [Link a memory or decision to code](/project-context#code-context), replace its links or remove them. |
 | `rate_brain_memory` | [Set or clear your rating](/project-context#rate-guidance-and-check-confidence) on the revision you reviewed. |
 | `propose_lesson` | [Propose a lesson](/project-context#propose-a-lesson) for human review after verifying a fix. Requires a workspace member. |
+| `get_lesson_outcomes` | Read [what followed each approved lesson](/project-context#see-what-followed-a-lesson). |
+| `record_lesson_use` | Record that a lesson was applied or dismissed on a pull request. The result comes from its check. |
 | `start_session`, `save_session_checkpoint`, `end_session` | Start a session, [save progress](/multi-agent#recover-an-interrupted-session) and leave a handoff. |
 | `update_agent_board` | [Post, claim or complete a handoff](/multi-agent#let-a-coding-agent-pick-up-work) using a private session handle. |
 | `create_webhook · update_webhook · delete_webhook` | Endpoints. Create needs only a `name`: the `slug` is made from it when left out, and the `dataset` defaults to the name as an identifier, or `default`. Update changes enabled, name, dataset, the IP allowlist, the form redirect URL, the allowed browser origins, the URL verification it answers and its [provider signature verification](/endpoint-verification). The tool tells the agent to ask you for the provider's signing secret rather than invent one; it is never returned. |
