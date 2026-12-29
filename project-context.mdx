@@ -212,6 +212,43 @@ An agent with write access records its use with `record_lesson_use`:
 
 Pass `commit_sha` so Hookie can link the right check. Without it, only a commit pushed afterwards can show a result.
 
+### Turn a repeated failure into agent guidance
+
+If a check keeps failing for the same reason, the Hookie CLI can add the reviewed fix to your repository's `AGENTS.md` or `CLAUDE.md`. You see the exact change and approve it in your terminal.
+
+You need **Suggest and trace lessons** turned on, a lesson shared with the project, and a [connected repository](/repository-sync). Run these from the top folder of the repository.
+
+1. Turn it on for this repository and choose one file.
+
+   ```sh
+   hookie guidance enable --project api --repository acme/api --file AGENTS.md
+   ```
+
+2. List suggestions. A lesson appears once its check has failed on two separate pull requests.
+
+   ```sh
+   hookie guidance list
+   ```
+
+3. Preview the change, then apply it. The preview shows the lines, the failures behind them and which coding agents read the file.
+
+   ```sh
+   hookie guidance apply LESSON_ID --preview
+   hookie guidance apply LESSON_ID
+   ```
+
+4. Review and commit the file yourself. To take the line out again, run `hookie guidance undo LESSON_ID` from the same computer and folder.
+
+<Warning>
+  Lesson text may come from other people or agents. Read the line before you approve it. To use your own words, add `--text "Your line"`. The same check can fail for different reasons, so confirm the fix fits.
+</Warning>
+
+Hookie edits only its own marked section. It stops if the file is a link, has Git conflict markers or changed while you were reviewing, or if someone edited the section. It never commits, pushes or runs a command, and your approvals and results stay on your computer.
+
+To hide a suggestion until the check fails on another pull request, run `hookie guidance dismiss LESSON_ID`. Add `--always` to keep it hidden.
+
+`hookie guidance report` compares how often the check failed before and after you applied each line. It shows counts only until there are five pull requests on each side. Pull requests that ran the check both before and after count for neither. The comparison starts when you apply the line, not when you merge it, and it cannot prove that the line helped.
+
 ## Automatic memory capture
 
 A connected agent can hand Hookie the session it just worked through with `extract_memories`, and Hookie proposes up to 5 memories and decisions worth keeping: decisions and their reasons, facts about your systems, conventions and preferences. It reads the last 20,000 characters of a transcript of up to 300,000, and skips what the project already knows.
