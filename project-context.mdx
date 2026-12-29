@@ -118,6 +118,22 @@ Any memory or decision can carry tags. Four of them mean something to coding age
 
 List the memories with one tag with `list_memories` and `tag`, or `GET memories?tag=convention`. Automatic capture uses these tags when they fit.
 
+### Search memories by meaning
+
+By default, agents find memories and decisions by matching words. An owner or admin can turn on **Search memories by meaning** in **Sources → Capture & storage**. An agent asking what happens when an event arrives twice can then find your idempotency decision, even though the words differ. An agent cannot change this setting.
+
+`search_project_knowledge` and `get_task_context` then use three kinds of evidence:
+
+- **What the query names.** Issue numbers, file paths and identifiers come first, along with memories linked to that issue or file.
+- **Meaning.** Hookie compares the query with your current memories.
+- **Words.** Common words such as "what" and "should" are ignored.
+
+In search results, each memory has its `revision` and a `match` with the reasons and a short quote. `conflicts_with` names another decision you can read when the two are waiting for a conflict review. An empty list means Hookie found nothing relevant.
+
+The same access rules apply as everywhere else. Private memories stay with their author, and pending, replaced and expired ones are left out. Editing a memory removes its old match at once.
+
+Each memory and each search uses the workspace's embedding allowance. When it runs out, or the model is unavailable, search goes back to words and `memory_recall` says why. Hookie indexes the newest 500 memories in a project over several minutes, using the start of each one. Older memories are still found by word, name and link.
+
 ## Decision approval
 
 To save new decisions automatically, open **Brain → Decisions & memories** in the project. Under **Decision approval**, select **Auto-approve** and click **Save**. You can also change the same setting under **Sources → Capture & storage**.
@@ -305,7 +321,7 @@ These MCP tools work on one project. Each takes a `project_id`:
 | `get_task_context` | The context of one task: pass its `issue` (`#765`, `owner/repo#765`, or a Linear id such as `ENG-123`) or its `branch`. See [Task context](#task-context). |
 | `get_code_context` | Get [code context](#code-context) with source citations and a token budget. |
 | `link_memory_to_code` | Link one of your approved entries to a repository and optional names. |
-| `search_project_knowledge` | Searches the project's memories, documents and graph at once. A part that cannot run, such as the graph below Pro, is named in `unavailable`. |
+| `search_project_knowledge` | Searches the project's memories, documents and graph at once. Memories can also be [matched by meaning](#search-memories-by-meaning). A part that cannot run, such as the graph below Pro, is named in `unavailable`. |
 | `get_brain_findings` | [Check project knowledge](#check-project-knowledge) and return evidence for review. |
 | `get_brain_feedback`, `rate_brain_memory` | [Check confidence and rate a revision](#rate-guidance-and-check-confidence). |
 | `get_brain_map` | [Preview related guidance and work](#preview-the-impact-of-a-change). |
