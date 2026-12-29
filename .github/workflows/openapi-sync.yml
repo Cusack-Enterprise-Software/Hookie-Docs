@@ -31,10 +31,10 @@ permissions:
 jobs:
   openapi-sync:
     name: openapi.json matches hookie.ai
-    # A fork's pull request does not run on the paid runner; its change is
+    # A fork's pull request does not run this check; its change is
     # checked again by the push to main and the daily run.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: namespace-profile-default
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
       PUBLISHED_URL: https://hookie.ai/openapi.json
