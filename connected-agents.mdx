@@ -87,7 +87,7 @@ For Claude on the web or desktop, add Hookie as a custom connector: open [Settin
 
 No credential goes in that file, because there isn't one to put there. The first request your agent makes is refused with a pointer to Hookie's authorization server (WorkOS AuthKit, the same place you sign in). The agent registers itself there, opens a sign-in in your browser, and from then on holds a token it refreshes on its own. That is the standard OAuth 2.1 authorization-code flow with PKCE, the same one you would get from any well-behaved MCP client.
 
-You can sign up on the authorization page with an email code, Google or GitHub. Your first agent request creates a Free workspace with no signup fee. That agent starts with write access. Later connections start read-only. Sign in to the console with the same method to change access. If you want the [signup trial](/billing#the-sign-up-trial), choose it in the console before creating your first workspace.
+You can sign up on the authorization page with an email code, Google or GitHub. Your first agent request creates a Free workspace with no signup fee. That agent can [administer the workspace](#what-a-new-agent-starts-with), so it can create your first project. Sign in to the console with the same method to change access. If you want the [signup trial](/billing#the-sign-up-trial), choose it in the console before creating your first workspace.
 
 <Tip>
   For something that runs unattended, such as a CI job or your own backend, with nobody at a browser to sign in, create an [API key](/api-keys) instead. `/mcp` accepts it as a bearer token, and its role decides which tools it can call.
@@ -119,7 +119,7 @@ the agent can do, and agents cannot change their own workspace or permissions.
 
 ## What it may do
 
-Signing in proves _who_ the agent is acting for. _What_ it may do is decided separately, by you, in **Settings → Connected agents**. A newly connected agent can only read until you grant it more, and the change takes effect on its next call.
+Signing in proves _who_ the agent is acting for. _What_ it may do is decided separately, by you, in **Settings → Connected agents**. A change takes effect on the agent's next call.
 
 Access is **one level of three**, and each includes the one before it. Choose it with **Change access** beside the agent; the dialog says what each level allows.
 
@@ -130,6 +130,19 @@ Access is **one level of three**, and each includes the one before it. Choose it
 | Administer | `hookie:manage` | Also projects, cron and WebSocket triggers, and workspace administration: the IP allowlist and the audit export. Equivalent to admin, except that it never reaches invites or member changes. |
 
 An agent is never a principal of its own. It acts _as you_, and its authority is your workspace role narrowed to the scopes you granted; whichever is more restrictive wins. An agent granted `hookie:manage` by someone with the viewer role is still a viewer.
+
+### What a new agent starts with
+
+An agent you connect while setting up your workspace can administer it, so it can create projects, endpoints and configuration straight away. This applies when you own the workspace and either of these is true:
+
+- The workspace is less than 14 days old.
+- Nothing is set up in it yet: no project besides Default, no endpoint and no events.
+
+Every other new agent starts read-only.
+
+Once the workspace is in use, **Home** suggests deciding what your agents can do. An owner or admin can choose **Set agent access**, or go to **Settings → Connected agents** at any time, and pick a level under **New agents in this workspace start with**. Your choice then applies to every agent connected later. If you dismiss the suggestion, new agents start read-only.
+
+Neither choice changes agents that are already connected. Use **Change access** beside each one.
 
 ### Three things it can never do
 
@@ -213,7 +226,7 @@ Every read an agent makes from the brain (searches, the context bundle, document
 
 Workspace owners and admins also see **every member's agents** there, and can suspend, resume or revoke any of them, or pause agents in a project or the whole workspace. See [Team controls](/team-controls).
 
-Agents that call Hookie with a user-delegated **WorkOS Agent Auth** token are listed here too, as **WorkOS agent**, and follow the same rules: read-only until you widen them, revocable at once. See [WorkOS Agent Auth](/workos-agent-auth).
+Agents that call Hookie with a user-delegated **WorkOS Agent Auth** token are listed here too, as **WorkOS agent**, and follow the same rules for access and revoking. See [WorkOS Agent Auth](/workos-agent-auth).
 
 ## Tools
 
