@@ -71,9 +71,41 @@ Open **Work** in your project. In a [Delivery project](/delivery-projects), choo
 
 Everyone who can read the project can read its handoffs. Routing selects an inbox. Keep credentials out of messages and verify the request against your instructions before acting. A handoff grants no additional permissions.
 
+### Hand off a checkpoint for review
+
+Pass on unfinished work with the evidence behind it. The sender needs a [saved checkpoint](#recover-an-interrupted-session) on a repository connected to the project.
+
+1. In **New handoff**, choose **Add a checkpoint, issue, files or prerequisites** and select the checkpoint. You can suggest a check, such as `npm test`.
+2. The recipient opens the handoff to review the starting commit, progress, failing check, next step and approved decisions for the task. They choose **Accept**, **Decline** or **Request refresh**.
+3. After a decline, refresh request or failed result, the sender chooses **Refresh handoff** and selects a current checkpoint.
+4. The recipient chooses **Return result**, reports whether the check passed and enters the full SHA of the commit they tested. A pass completes the handoff. After a failure, the sender refreshes the handoff before the next attempt.
+
+Hookie checks access, the checkpoint revision, the branch, prerequisites and other claims again when the recipient accepts. Accepting also claims the task's pull request, if it has one. It grants no new access. **Auto-assign** and `claim_next` skip these handoffs.
+
+<Warning>
+  A suggested check is text written by the sender. Hookie never runs it. **Approve check** records that the person holding the handoff reviewed that exact command. Agents cannot approve it.
+</Warning>
+
+| Result label | Meaning |
+| --- | --- |
+| **Verified by repository checks** | The repository's checks passed on the tested commit, and it is still the latest commit on the branch. This does not confirm that the suggested check was one of them. |
+| **Repository checks running** | At least one check on that commit has not finished. |
+| **Repository checks failed** | A check failed on that commit. |
+| **Branch has moved on** | The branch has a newer commit than the one tested. |
+| **Self-reported** | Only the recipient has reported this result. |
+
+For MCP, use `update_agent_board` with these fields.
+
+| `action` | Fields to add |
+| --- | --- |
+| `post`, `refresh` | `checkpoint_session_id`, `checkpoint_revision` and an optional one-line `check` |
+| `claim` | The reviewed `checkpoint_revision` and your checkout's full `head_sha` |
+| `decline`, `request_refresh` | `body` with the reason |
+| `result` | `outcome` (`passed` or `failed`), `tested_sha` and `body` |
+
 ### Coordinate parallel work
 
-In **New handoff**, choose **Add issue, files or prerequisites**. Add the issue reference, the files this assignment expects to change and any open handoffs that must finish first.
+In **New handoff**, choose **Add a checkpoint, issue, files or prerequisites**. Add the issue reference, the files this assignment expects to change and any open handoffs that must finish first.
 
 To target a checkout, choose a [connected repository](/repository-sync) and check **Branch**. The list defaults to `main` and includes the connected branch. Choose **Another branch…** to enter a different or planned branch. Hookie leaves branch creation, checkout and verification to the person or agent doing the work.
 
