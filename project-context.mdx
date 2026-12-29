@@ -170,6 +170,48 @@ Use one line per field. The title allows 160 characters and each of the four req
 
 The proposal requires a workspace member with write access. Unclaimed agent accounts cannot propose lessons. Hookie saves a private memory tagged `lesson` in **Waiting for your review**, even when decisions use **Auto-approve**. [Review it](#approve-decisions-already-waiting-for-review) and share it with the project if other team members and their agents should recall the fix.
 
+### Turn a recovered check into a lesson
+
+An owner or admin can turn on **Suggest and trace lessons** in **Sources → Capture & storage**. It is off by default, and an agent cannot change it. It needs a connected repository whose checks reach Hookie.
+
+When a check fails and the same check later passes on a new commit of the same pull request, **Brain → Decisions & memories → Suggested lessons** offers a draft. It has the check, both commits, the date and the linked issue. Hookie never reads the logs. A re-run that turns the same commit green is treated as a flaky check and is not suggested.
+
+1. Choose **Draft lesson**.
+2. Correct the draft and write what fixed it. Hookie leaves this empty because a passing check cannot show the cause.
+3. Choose **Send to review**, then approve it like any other lesson.
+
+Choose **Dismiss** if there is nothing to learn. You can restore a dismissed suggestion.
+
+### See what followed a lesson
+
+**Lesson outcomes** lists approved lessons and what happened on later pull requests.
+
+| Result | Meaning |
+| --- | --- |
+| Shown only | An agent received the lesson with its task. Nobody said they used it. |
+| Dismissed | Someone decided it did not apply. |
+| Check passed or Check failed | The lesson was applied, and its own check then reported on that commit or a later one. |
+| Unknown | The lesson was applied, but its check has not reported. Lessons written by hand stay unknown because no check is linked to them. |
+
+Nobody can enter a result by hand, and a merge does not count as a pass. A pass after a lesson was used does not prove the lesson was the cause.
+
+A lesson **needs review** when its check failed after use, when someone marked it outdated or when it expired. Open it to edit, expire or replace it, or dismiss the review. The review returns when there is new evidence.
+
+An agent with write access records its use with `record_lesson_use`:
+
+```json
+{
+  "memory_id": "76eb58b3-6dce-4681-b4c1-f63a898e4b41",
+  "revision": 2,
+  "repository": "acme/web",
+  "pr_number": 52,
+  "use": "apply",
+  "commit_sha": "3f2a9c1e5b7d4860a1c2e3f4b5d6978801a2b3c4"
+}
+```
+
+Pass `commit_sha` so Hookie can link the right check. Without it, only a commit pushed afterwards can show a result.
+
 ## Automatic memory capture
 
 A connected agent can hand Hookie the session it just worked through with `extract_memories`, and Hookie proposes up to 5 memories and decisions worth keeping: decisions and their reasons, facts about your systems, conventions and preferences. It reads the last 20,000 characters of a transcript of up to 300,000, and skips what the project already knows.
@@ -269,6 +311,8 @@ These MCP tools work on one project. Each takes a `project_id`:
 | `get_brain_map` | [Preview related guidance and work](#preview-the-impact-of-a-change). |
 | `get_brain_maintenance` | [Find documentation updates to review](#review-suggested-updates). |
 | `propose_lesson` | [Capture a verified fix](#propose-a-lesson) for human review. |
+| `get_lesson_outcomes` | Read [what followed each lesson](#see-what-followed-a-lesson) and any suggested lessons. |
+| `record_lesson_use` | Record that you applied or dismissed a lesson on a pull request, or undo that. |
 | `record_decision` | Files a decision, shared with the project by default. |
 | `extract_memories` | Hands over the session's transcript for [automatic memory capture](#automatic-memory-capture). Call it at the end of a session or before compacting. |
 | `list_memory_versions`, `restore_memory_version` | Read a memory's [history](#version-history) and put an earlier version back. |
@@ -345,6 +389,7 @@ All routes are under `/admin/api/projects/{project_id}`:
 - `brain-feedback` (GET `?memory_id=`) returns [ratings and confidence](#rate-guidance-and-check-confidence). POST `memory_id`, `revision` and `rating` to set or clear your rating.
 - `brain-map` (GET) returns the [architecture map](#preview-the-impact-of-a-change). Add `?memory_id=` for a focused preview.
 - `brain-maintenance` (GET) returns [suggested document updates](#review-suggested-updates).
+- `lessons` (GET) reads [lesson outcomes and suggestions](#see-what-followed-a-lesson). `lessons/actions` (POST) records a use or curates the review queue.
 - `lessons` (POST) creates a [private proposal](#propose-a-lesson). Omit `project_id` from the JSON body because the route already specifies the project.
 - `code-context` (GET) returns [code context](#code-context). Repeat a query parameter for each value, such as `paths=src/a.ts&paths=src/b.ts`. POST to the same route to update an entry's links.
 - `brain/task-context` (GET `?issue=` or `?branch=`, and `budget`): [one task's context](#task-context).
