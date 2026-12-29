@@ -51,6 +51,24 @@ These add nothing to the meter:
 - Opening or downloading a whole document. The agent reads the document either way.
 - Answers made only of memories, decisions, graph nodes or issues. There is no file an agent would have read instead, so they never inflate the number.
 
+## Test it on your own repository
+
+`hookie savings` asks your own Claude Code the same questions twice: once with only the files, and once with the project's Brain as well. It then compares the tokens each side used. Run it from the top folder of the repository.
+
+```sh
+hookie savings init --project api
+hookie savings run
+hookie savings report
+```
+
+1. `init` writes `hookie-savings.json`. Add questions your agents really ask and, in `expect`, words or patterns a correct answer contains.
+2. `run` says how many agent runs it will start and asks first. They use your own Claude subscription or API key. If it stops, run it again to continue.
+3. `report` compares the two sides. A question counts only when both sides answered it correctly at least once, so read the number of correct answers too.
+
+The agent can only read. It works on a temporary copy of your last commit, and your Hookie sign-in stays in the CLI. Questions and answers stay on your computer.
+
+To show the result under **Brain → Health**, beside the estimate, run `hookie savings report --upload`. It prints and sends counts, medians and version names only, and needs write access. Hookie shows what was reported and does not check it. The result is about those questions, that repository and that model.
+
 ## Measured usage
 
 The estimate above is all Hookie can work out on its own, because your agents' model calls never pass through Hookie. If they go through **OpenRouter** or a **LiteLLM** proxy, your gateway does see them, and can send Hookie the measured numbers. This is on the Pro, Team and Ultimate plans.

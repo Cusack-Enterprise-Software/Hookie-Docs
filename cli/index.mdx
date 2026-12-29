@@ -35,7 +35,7 @@ hookie login
 That opens Hookie in your browser, waits for you to approve the connection, and stores the resulting token in `~/.hookie/credentials.json` with mode `0600`. Nothing is pasted anywhere: it is the standard OAuth 2.1 authorization-code flow with PKCE, the same one [connected agents](/connected-agents) use, so `hookie login` and an agent you connect share one credential store.
 
 <Note>
-  A new connection starts **read-only**. Widen it in **Settings → Connected agents**, where you can also revoke it — immediately, and per connection. A CLI connection appears in that list exactly like an agent, because it is one.
+  A connection the owner makes while setting up a new workspace can administer it. Other connections start **read-only**, unless the workspace [chose another level](/connected-agents#what-a-new-agent-starts-with). Change it in **Settings → Connected agents**, where you can also revoke it — immediately, and per connection. A CLI connection appears in that list exactly like an agent, because it is one.
 </Note>
 
 Three more commands round that out:

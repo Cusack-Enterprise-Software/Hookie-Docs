@@ -51,7 +51,7 @@ A teammate who trusts the folder is offered the plugin the next time they open C
 
 1. In the repository, run `/hookie:setup`. You can name the project: `/hookie:setup my-project`.
 2. Sign in to Hookie. Run `/mcp`, pick **hookie**, and finish the sign-in in your browser with your own Hookie account. Claude Code keeps the sign-in; the plugin never sees or stores a token.
-3. In the Hookie console, open [Settings → Connected agents](https://app.hookie.ai/#/settings/agents). A newly connected agent is **read-only**: widen its access when you want it to write, and choose **Choose projects** to [pin it](/connected-agents#pin-it-to-projects) to this project. Pinning is done in the console; there is no tool for it.
+3. In the Hookie console, open [Settings → Connected agents](https://app.hookie.ai/#/settings/agents). Check the agent's access. It is **read-only** unless you connected it [while setting up a new workspace](/connected-agents#what-a-new-agent-starts-with) or your workspace chose another level. Change it if the agent needs to write, and choose **Choose projects** to [pin it](/connected-agents#pin-it-to-projects) to this project. Pinning is done in the console; there is no tool for it.
 
 `/hookie:setup` then:
 
@@ -132,4 +132,4 @@ The block `/hookie:setup` writes into `CLAUDE.md` and `AGENTS.md` comes from one
 - **No tokens in the plugin.** The plugin connects to `https://app.hookie.ai/mcp`, and each person signs in with their own Hookie account. The plugin's files hold no token, key or password, and `.hookie/project.json` holds only the project's id, slug, workspace and console link.
 - **Transcripts.** When Claude calls `extract_memories`, Hookie removes credentials from the transcript before any model reads it, and does not store the transcript. Only the proposed memories are kept.
 - **Your credentials stay yours.** A person connects integrations, such as a repository, an issue tracker, a database or a [knowledge source](/knowledge-connectors), in the Hookie console. The plugin never asks for a credential and never supplies one.
-- **Access is your choice.** A new agent is read-only until you widen it, and you can revoke it at any time in **Settings → Connected agents**.
+- **Access is your choice.** You choose [what new agents start with](/connected-agents#what-a-new-agent-starts-with) and what each one may do, and you can revoke an agent at any time in **Settings → Connected agents**.

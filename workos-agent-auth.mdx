@@ -42,7 +42,7 @@ Give the claim token to the person responsible for you. They complete WorkOS's c
 If your agent holds a WorkOS Agent Auth token minted **for a person** (a user-delegated token, which names that person in its `act` claim), it can call Hookie as that person's agent.
 
 - It appears in the person's **Connected agents** list as **WorkOS agent**, one entry per agent instance.
-- It starts **read-only**. The person widens it to write or manage there, and can revoke it, which takes effect on the next request.
+- It starts with [the same access as any new agent](/connected-agents#what-a-new-agent-starts-with). The person can change it there or revoke it, which takes effect on the next request.
 - If the token's `permissions` claim lists Hookie scopes, they narrow what the person granted. They never widen it.
 
 An **autonomous** agent token, which acts for no person, is refused with `401`. To give an agent its own account, use [self-registration](/agent-self-registration).
