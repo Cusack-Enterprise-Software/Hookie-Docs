@@ -4,7 +4,7 @@
     "title": "Hookie API",
     "version": "1.0.0",
     "summary": "Capture, route and deliver webhooks.",
-    "description": "Hookie exposes three HTTP surfaces.\n\n**Ingest + streaming** is the public plane. A path-form endpoint URL authenticates by its own high-entropy slug \u2014 there is no key, token or cookie \u2014 and an `ik_live_\u2026` ingest key authenticates the `/v1/*` routes. An endpoint URL files each payload into the endpoint's own dataset through the endpoint's own criteria and mappings (none means the whole payload, as one record); `/v1/ingest/{ingest_key}/{dataset}` stores the payload whole into the named dataset. Project mapping rules are evaluated on exactly one shape, `POST /v1/ingest/{ingest_key}` with no dataset segment, and never on an endpoint URL.\n\n**The customer portal API** is a separate, token-authed surface for your end customers, scoped to one portal and one customer.\n\n**The admin API** drives the console. It accepts either a browser session or an OAuth bearer token from a connected coding agent \u2014 the same routes, the same validation, the same audit trail. An agent's authority is its user's workspace role narrowed to the scopes granted in the console. It also accepts an **admin API key** (`hk_\u2026`, Settings \u2192 API keys) for CI, infrastructure-as-code and vendor backends: the key acts as the member who created it, capped at the key's role (viewer, developer or admin \u2014 never billing or platform administration), optionally limited to one project, with an optional expiry and IP allowlist. Keys are stored as a SHA-256 hash and shown once; if their creator leaves the workspace they stop working. The same key works on the hosted MCP server at `/mcp`.\n\n**A refused agent is told how to proceed.** An agent's grant is one rung of a ladder \u2014 `hookie:read` < `hookie:write` < `hookie:manage` \u2014 and a call above it answers 403 with `code: \"agent_scope_insufficient\"`, the `required_scope`, the `granted_scopes` and a `manage_url` to the console page where its user widens it. When the user's own role is the limit the code is `insufficient_role` and there is no link, because no grant can exceed the user; billing, platform admin, managing connected agents and destination signing secrets answer `agent_not_permitted` at every scope. A human in the console still reads `Insufficient role`.\n\n**A suspended workspace** (an operator action, for abuse or non-payment) answers every surface with 403 and `reason: \"workspace_suspended\"`: ingest (endpoint URLs and ingest keys), `/v1/data` and `/v1/stream` refuse before anything is stored or counted, and every admin API write \u2014 console, OAuth agent or hosted MCP alike \u2014 is refused except billing, platform admin, connected-agent management, revoking an API key, revoking an invite, removing a member or leaving, accepting an invite to another workspace, switching workspaces and the POST-bodied searches. The customer portal API is read-only in the same way: destination writes answer 403 `workspace_suspended`. Reads keep working. Nothing is sent while it is suspended: pending deliveries are paused, workflow runs already under way are paused, open `/v1/stream` connections are closed, and cron triggers, database sources and WebSocket listeners stop. Reinstating sends the paused deliveries, resumes the paused workflow runs where they stopped, and resumes the rest; no stored data is lost.\n\n**Rate limits.** `/admin/api/*` and `/mcp` allow about 100 requests every 10 seconds per credential \u2014 per API key, per connected agent, or per signed-in person. Over that, the answer is 429 with `Retry-After` (seconds). Like every burst limit here, ingest's included, it is a best-effort guard rather than an exact count: it is counted separately at each Cloudflare location and catches up within seconds, so a short burst can get through above it. The monthly event quota is the exact count.\n\n**Idempotency.** A `POST` to `/admin/api/*` may carry an `Idempotency-Key` header (1\u2013255 printable characters, e.g. a UUID). The first request runs and its response is stored for 24 hours. A retry with the same key, credential, access scope, path, query string and body returns the stored response with `Idempotent-Replayed: true`. A mismatch returns 422 and retains the original receipt. Check the original operation before issuing a new key. Only an unrestricted workspace owner using a console session can replay a workspace receipt created before scope tracking. An in-progress retry returns 409. Server errors are not stored. POST requests under `/admin/api/api-keys`, `/admin/api/invites` and `/admin/api/mfa` refuse the header. Workspace creation uses a durable per-person `request_id`. If an `Idempotency-Key` is sent to `POST /admin/api/workspaces`, it must match that UUID.\n\n**Versioning.** Every `/admin/api/*` and `/mcp` response carries `Hookie-Version` (currently `2026-09-29`). Additive changes \u2014 a new route, a new response field, a new optional parameter \u2014 ship under the current version, so clients must ignore fields they do not know. A breaking change gets a new dated version, announced in the changelog, and the previous version stays available for at least 12 months; a client pins one by sending `Hookie-Version` on its requests. A version this deployment does not serve is refused with 400 and the list of `supported_versions`.\n\n**Agent self-registration.** An AI agent can create its own account with no person involved (#331): `GET /v1/agents/register/challenge` returns a signed proof-of-work challenge, and `POST /v1/agents/register` with the solution, the agent's name, an optional operator contact and `accept_terms` set to the current Terms version creates a WorkOS identity for the agent, a workspace on the Free plan with its Default project, and an admin API key (`hk_\u2026`, role admin) returned once, with a one-time claim token a person uses later to take ownership (`POST /admin/api/agent-accounts/claim`). The key works on `/admin/api/*`, on the hosted MCP server at `/mcp` and with the CLI (`HOOKIE_TOKEN`). Until a person claims the workspace, billing, SSO and organization requests, invites, Google Workspace linking and creating more API keys are refused to it (`agent_not_permitted`), and Free-plan quotas apply in full. The registration is rate limited per IP (an IPv6 address by its /64), capped per day across the platform with no one network taking more than a tenth of the cap, asks for more proof of work as the day's cap fills, and can be switched off by the operator.\n\n**Request limits (#450).** Admin API mutating request bodies (methods other than GET and HEAD) and hosted MCP request bodies are limited to 1 MiB, measured from the stream whether or not `Content-Length` is sent. HTTP 413 means reduce the body before retrying. The hosted MCP accepts legacy JSON-RPC batches of at most 20 messages; an over-limit batch returns HTTP 400 with JSON-RPC error `-32600`, so split it into smaller batches. Other HTTP 400 responses are malformed or invalid requests and should be corrected, not retried unchanged. The hosted MCP transport is not modeled as an OpenAPI path.\n\nThis document is generated from the request handlers and adversarially verified against them.",
+    "description": "Hookie exposes three HTTP surfaces.\n\n**Ingest + streaming** is the public plane. A path-form endpoint URL authenticates by its own high-entropy slug \u2014 there is no key, token or cookie \u2014 and an `ik_live_\u2026` ingest key authenticates the `/v1/*` routes. An endpoint URL files each payload into the endpoint's own dataset through the endpoint's own criteria and mappings (none means the whole payload, as one record); `/v1/ingest/{ingest_key}/{dataset}` stores the payload whole into the named dataset. Project mapping rules are evaluated on exactly one shape, `POST /v1/ingest/{ingest_key}` with no dataset segment, and never on an endpoint URL.\n\n**The customer portal API** is a separate, token-authed surface for your end customers, scoped to one portal and one customer.\n\n**The admin API** drives the console. It accepts either a browser session or an OAuth bearer token from a connected coding agent \u2014 the same routes, the same validation, the same audit trail. An agent's authority is its user's workspace role narrowed to the scopes granted in the console. It also accepts an **admin API key** (`hk_\u2026`, Settings \u2192 API keys) for CI, infrastructure-as-code and vendor backends: the key acts as the member who created it, capped at the key's role (viewer, developer or admin \u2014 never billing or platform administration), optionally limited to one project, with an optional expiry and IP allowlist. Keys are stored as a SHA-256 hash and shown once; if their creator leaves the workspace they stop working. The same key works on the hosted MCP server at `/mcp`.\n\n**A refused agent is told how to proceed.** An agent's grant is one rung of a ladder \u2014 `hookie:read` < `hookie:write` < `hookie:manage` \u2014 and a call above it answers 403 with `code: \"agent_scope_insufficient\"`, the `required_scope`, the `granted_scopes` and a `manage_url` to the console page where its user widens it. When the user's own role is the limit the code is `insufficient_role` and there is no link, because no grant can exceed the user; billing management, platform admin, managing connected agents and destination signing secrets answer `agent_not_permitted` at every scope. A human in the console still reads `Insufficient role`.\n\n**A suspended workspace** (an operator action, for abuse or non-payment) answers every surface with 403 and `reason: \"workspace_suspended\"`: ingest (endpoint URLs and ingest keys), `/v1/data` and `/v1/stream` refuse before anything is stored or counted, and every admin API write \u2014 console, OAuth agent or hosted MCP alike \u2014 is refused except billing, platform admin, connected-agent management, revoking an API key, revoking an invite, removing a member or leaving, accepting an invite to another workspace, switching workspaces and the POST-bodied searches. The customer portal API is read-only in the same way: destination writes answer 403 `workspace_suspended`. Reads keep working. Nothing is sent while it is suspended: pending deliveries are paused, workflow runs already under way are paused, open `/v1/stream` connections are closed, and cron triggers, database sources and WebSocket listeners stop. Reinstating sends the paused deliveries, resumes the paused workflow runs where they stopped, and resumes the rest; no stored data is lost.\n\n**Rate limits.** `/admin/api/*` and `/mcp` allow about 100 requests every 10 seconds per credential \u2014 per API key, per connected agent, or per signed-in person. Over that, the answer is 429 with `Retry-After` (seconds). Like every burst limit here, ingest's included, it is a best-effort guard rather than an exact count: it is counted separately at each Cloudflare location and catches up within seconds, so a short burst can get through above it. The monthly event quota is the exact count.\n\n**Idempotency.** A `POST` to `/admin/api/*` may carry an `Idempotency-Key` header (1\u2013255 printable characters, e.g. a UUID). The first request runs and its response is stored for 24 hours. A retry with the same key, credential, access scope, path, query string and body returns the stored response with `Idempotent-Replayed: true`. A mismatch returns 422 and retains the original receipt. Check the original operation before issuing a new key. Only an unrestricted workspace owner using a console session can replay a workspace receipt created before scope tracking. An in-progress retry returns 409. Server errors are not stored. POST requests under `/admin/api/api-keys`, `/admin/api/invites` and `/admin/api/mfa` refuse the header. Workspace creation uses a durable per-person `request_id`. If an `Idempotency-Key` is sent to `POST /admin/api/workspaces`, it must match that UUID. Agent subscription checkout uses the body\u2019s request_id and bypasses the generic replay cache.\n\n**Versioning.** Every `/admin/api/*` and `/mcp` response carries `Hookie-Version` (currently `2026-09-29`). Additive changes \u2014 a new route, a new response field, a new optional parameter \u2014 ship under the current version, so clients must ignore fields they do not know. A breaking change gets a new dated version, announced in the changelog, and the previous version stays available for at least 12 months; a client pins one by sending `Hookie-Version` on its requests. A version this deployment does not serve is refused with 400 and the list of `supported_versions`.\n\n**Agent self-registration.** An AI agent can create its own account with no person involved (#331): `GET /v1/agents/register/challenge` returns a signed proof-of-work challenge, and `POST /v1/agents/register` with the solution, the agent's name, an optional operator contact and `accept_terms` set to the current Terms version creates a WorkOS identity for the agent, a workspace on the Free plan with its Default project, and an admin API key (`hk_\u2026`, role admin) returned once, with a one-time claim token a person uses later to take ownership (`POST /admin/api/agent-accounts/claim`). The key works on `/admin/api/*`, on the hosted MCP server at `/mcp` and with the CLI (`HOOKIE_TOKEN`). Before a claim, an eligible agent may start a first monthly Stripe checkout for its own Free workspace at /admin/api/agent-subscription-checkout with spending authorization. Free quotas apply until activation. General billing management, SSO and organization requests, invites, Google Workspace linking and creating more API keys remain unavailable to the agent. The registration is rate limited per IP (an IPv6 address by its /64), capped per day across the platform with no one network taking more than a tenth of the cap, asks for more proof of work as the day's cap fills, and can be switched off by the operator.\n\n**Request limits (#450).** Admin API mutating request bodies (methods other than GET and HEAD) and hosted MCP request bodies are limited to 1 MiB, measured from the stream whether or not `Content-Length` is sent. HTTP 413 means reduce the body before retrying. The hosted MCP accepts legacy JSON-RPC batches of at most 20 messages; an over-limit batch returns HTTP 400 with JSON-RPC error `-32600`, so split it into smaller batches. Other HTTP 400 responses are malformed or invalid requests and should be corrected, not retried unchanged. The hosted MCP transport is not modeled as an OpenAPI path.\n\nThis document is generated from the request handlers and adversarially verified against them.",
     "contact": {
       "name": "Hookie",
       "url": "https://hookie.ai"
@@ -117,6 +117,11 @@
         "type": "http",
         "scheme": "bearer",
         "description": "An `hk_\u2026` admin API key from Settings \u2192 API keys. Acts as the member who created it, capped at the key's role (viewer, developer or admin) and optionally one project. Stored as a SHA-256 hash, shown once. No CSRF header is required."
+      },
+      "agentRegistration": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "A self-registered agent\u2019s Hookie registration key or its WorkOS Agent Registration token or API key. Delegated OAuth grants and keys created by people cannot start an agent subscription."
       }
     },
     "schemas": {
@@ -156,7 +161,7 @@
               "workspace_creation_free_limit",
               "workspace_creation_limit"
             ],
-            "description": "Present on a 403 to an OAuth-connected agent, and on a member-limit 403 to anyone. `agent_scope_insufficient`: the agent's grant is below what the call needs, and widening it would let the call through (see `required_scope` and `manage_url`). `insufficient_role`: the user's OWN workspace role does not allow the call, so no grant can \u2014 a workspace owner or admin has to change the user's role first, in the console under Settings \u2192 Members. `agent_not_permitted`: no connected agent or API key may do this at any scope (billing, platform admin, managing connected agents, a destination's signing secret, invites of any kind, changing a role, removing a member, transferring ownership, creating, listing or switching a person's workspaces, and creating API keys). To a self-registered agent account nobody has claimed yet (#331) it also carries `claim_required: true`: a person must claim the workspace with the claim link from registration before anyone can do it. `member_limit_reached` (#308): the workspace already has as many members as its plan allows, so an invite cannot be created or accepted; `max_members`, `members` and `upgrade_url` say how many and where to upgrade. `project_limit_reached` (#664): the workspace already has as many projects as its plan allows (Free 2, Starter 5, Pro 15, Team 50, Ultimate unlimited; the Default project counts), so a project cannot be created or cloned; `max_projects`, `projects` and `upgrade_url` say how many and where to upgrade. A workspace already over the limit keeps its projects. Workspace creation returns workspace_creation_free_limit (409) when the person already owns three additional self-service Free workspaces and workspace_creation_limit (429) after three creations in a rolling 24 hours."
+            "description": "Present on a 403 to an OAuth-connected agent, and on a member-limit 403 to anyone. `agent_scope_insufficient`: the agent's grant is below what the call needs, and widening it would let the call through (see `required_scope` and `manage_url`). `insufficient_role`: the user's OWN workspace role does not allow the call, so no grant can \u2014 a workspace owner or admin has to change the user's role first, in the console under Settings \u2192 Members. `agent_not_permitted`: no connected agent or API key may do this at any scope (billing management, platform admin, managing connected agents, a destination's signing secret, invites of any kind, changing a role, removing a member, transferring ownership, creating, listing or switching a person's workspaces, and creating API keys). To a self-registered agent account nobody has claimed yet (#331) it also carries `claim_required: true`: a person must claim the workspace with the claim link from registration before anyone can do it. `member_limit_reached` (#308): the workspace already has as many members as its plan allows, so an invite cannot be created or accepted; `max_members`, `members` and `upgrade_url` say how many and where to upgrade. `project_limit_reached` (#664): the workspace already has as many projects as its plan allows (Free 2, Starter 5, Pro 15, Team 50, Ultimate unlimited; the Default project counts), so a project cannot be created or cloned; `max_projects`, `projects` and `upgrade_url` say how many and where to upgrade. A workspace already over the limit keeps its projects. Workspace creation returns workspace_creation_free_limit (409) when the person already owns three additional self-service Free workspaces and workspace_creation_limit (429) after three creations in a rolling 24 hours."
           },
           "required_scope": {
             "type": "string",
@@ -10624,6 +10629,10 @@
                       "type": "integer",
                       "description": "Allowance plus soft overage; past it deliveries are held."
                     },
+                    "agent_access_task": {
+                      "type": "boolean",
+                      "description": "True when Home suggests an owner or admin sets what connected agents may do: the workspace is in use, an agent is connected and nobody has chosen (#965)."
+                    },
                     "failing_destinations": {
                       "type": "array",
                       "maxItems": 20,
@@ -11524,6 +11533,74 @@
                     "restricted_projects_available": {
                       "type": "boolean",
                       "description": "Whether the plan can restrict projects (Team and Ultimate, #664)."
+                    },
+                    "project_creation": {
+                      "type": "object",
+                      "required": [
+                        "server_version",
+                        "types",
+                        "required_scope",
+                        "has_workspace_access",
+                        "coding_project",
+                        "if_type_missing"
+                      ],
+                      "properties": {
+                        "server_version": {
+                          "type": "string",
+                          "description": "Hosted MCP server version. Compare the connector catalog against the supported types."
+                        },
+                        "types": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "webhook",
+                              "ai_trigger",
+                              "form",
+                              "delivery"
+                            ]
+                          },
+                          "uniqueItems": true
+                        },
+                        "required_scope": {
+                          "type": "string",
+                          "const": "hookie:manage"
+                        },
+                        "has_workspace_access": {
+                          "type": "boolean",
+                          "description": "True for an effective workspace owner or admin whose access extends beyond assigned or pinned projects. Plan limits, suspension and other write controls still apply."
+                        },
+                        "coding_project": {
+                          "type": "object",
+                          "required": [
+                            "tool",
+                            "type",
+                            "required"
+                          ],
+                          "properties": {
+                            "tool": {
+                              "type": "string",
+                              "const": "create_project"
+                            },
+                            "type": {
+                              "type": "string",
+                              "const": "delivery"
+                            },
+                            "required": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "const": "name"
+                              }
+                            }
+                          }
+                        },
+                        "if_type_missing": {
+                          "type": "string",
+                          "description": "How to refresh a stale tool catalog or use the same authorized CLI profile for Delivery projects."
+                        }
+                      },
+                      "description": "Returned for agent credentials, including workspace API keys. The supported project types are independent of the caller\u2019s grant."
                     }
                   }
                 }
@@ -11738,7 +11815,7 @@
             "$ref": "#/components/responses/RateLimited"
           }
         },
-        "description": "Owner/admin only.",
+        "description": "Requires an owner or admin with workspace-wide access. Agents need hookie:manage. Supply type explicitly in the HTTP API.",
         "requestBody": {
           "required": true,
           "content": {
@@ -11764,7 +11841,7 @@
                       "form",
                       "delivery"
                     ],
-                    "description": "A webhook project is seeded with one enabled webhook so it has a URL immediately."
+                    "description": "A webhook project starts with one enabled webhook. For software work choose delivery. It starts without an endpoint, requires review of captured memories and agent decisions, and requires a tag on agent memories and a source reference on agent documents."
                   }
                 }
               }
@@ -12087,7 +12164,7 @@
             "$ref": "#/components/responses/RateLimited"
           }
         },
-        "description": "Owner/admin only. Slug and type are immutable. Only a person can set `decision_approval`. Sending it together with `agent_decision_review` returns 400. `access` (#664) restricts the project to its members: 400 for the Default project, 403 `plan_feature_unavailable` below Team, 403 `agent_not_permitted` for an agent or API key. `memory_extraction` (#682) sets what automatic memory capture does: 400 for any other value, 403 `agent_not_permitted` for an agent or API key. `memory_consolidation` (#687) turns the daily search for duplicate memories on or off: 400 for any other value, 403 `agent_not_permitted` for an agent or API key.",
+        "description": "Owner/admin only. Slug and type are immutable. Only a person can set `decision_approval`. Sending it together with `agent_decision_review` returns 400. `access` (#664) restricts the project to its members: 400 for the Default project, 403 `plan_feature_unavailable` below Team, 403 `agent_not_permitted` for an agent or API key. `memory_extraction` (#682) sets what automatic memory capture does: 400 for any other value, 403 `agent_not_permitted` for an agent or API key. `memory_consolidation` (#687) turns the daily search for duplicate memories on or off: 400 for any other value, 403 `agent_not_permitted` for an agent or API key. `assignment_suggestions` (#951) turns agent suggestions on the Agent Board on or off. It starts off: 400 for any other value, 403 `agent_not_permitted` for an agent or API key. `memory_recall` (#950) turns knowledge search by meaning on or off for memories, with the same refusals.",
         "parameters": [
           {
             "name": "project_id",
@@ -12153,6 +12230,14 @@
                     "type": "boolean",
                     "description": "True only when decision_approval is review. On PATCH, true selects review and false selects inherit. Supply only one of the two fields on an update."
                   },
+                  "assignment_suggestions": {
+                    "type": "string",
+                    "enum": [
+                      "on",
+                      "off"
+                    ],
+                    "description": "Whether the Agent Board suggests who can take an open thread. Default off."
+                  },
                   "memory_consolidation": {
                     "type": "string",
                     "enum": [
@@ -12160,6 +12245,19 @@
                       "off"
                     ],
                     "description": "Whether the daily sweep proposes merges of duplicate memories in this project (#687). A person only, never an agent or API key."
+                  },
+                  "lesson_outcomes": {
+                    "type": "boolean",
+                    "description": "Whether checks that fail and later pass are suggested as lessons, and lesson uses are traced (#949). Off by default. A person only, never an agent or API key."
+                  },
+                  "memory_recall": {
+                    "type": "string",
+                    "enum": [
+                      "on",
+                      "off"
+                    ],
+                    "default": "off",
+                    "description": "Whether knowledge search also matches memories and decisions by meaning (#950). Spends the workspace's embedding allowance. A person only, never an agent or API key."
                   }
                 }
               }
@@ -35582,7 +35680,7 @@
                                 "hookie:manage"
                               ]
                             },
-                            "description": "Every scope up to the grant's level (a grant is a ladder, so `hookie:manage` is stored with read and write). A newly seen agent starts read-only; the user widens it here."
+                            "description": "Every scope up to the grant's level (a grant is a ladder, so `hookie:manage` is stored with read and write). What a new agent starts with is the workspace's `new_agent_access` (see `/admin/api/workspace/agent-access`); the user changes it here."
                           },
                           "connected_at": {
                             "type": "string"
@@ -37337,6 +37435,10 @@
                       "type": "boolean",
                       "description": "True when the Team price id (STRIPE_PRICE_TEAM) is configured, so the console may offer the Team plan: $30.00 a month flat for up to 10 members (#470, #487). Team checkout answers 501 until it is."
                     },
+                    "payer_verification_required": {
+                      "type": "boolean",
+                      "description": "True for an owner managing an agent-paid workspace. Use POST /admin/api/billing/portal for Stripe email verification. Private billing details remain restricted."
+                    },
                     "portal_url": {
                       "type": [
                         "string",
@@ -37454,7 +37556,8 @@
           {
             "apiKey": []
           }
-        ]
+        ],
+        "description": "Check the workspace plan and subscription after checkout. Display prices and plan availability flags are informational. Check agent-specific availability in GET /admin/api/agent-services."
       }
     },
     "/admin/api/billing/subscribe": {
@@ -37502,7 +37605,7 @@
             }
           },
           "403": {
-            "description": "`Only the owner can manage billing` \u2014 billing is the one capability an OAuth agent can never reach at any scope. Also `Ultimate is arranged with Hookie directly and cannot be bought here` for `plan: \"ultimate\"` (#655): a platform admin assigns Ultimate. Also `Missing X-Requested-With header`. An agent \u2014 at any scope \u2014 is refused first, with `code: \"agent_not_permitted\"`.",
+            "description": "`Only the owner can manage billing` \u2014 billing is the one capability an OAuth agent can never reach at any scope. Also `Ultimate is arranged with Hookie directly and cannot be bought here` for `plan: \"ultimate\"` (#655): a platform admin assigns Ultimate. Also `Missing X-Requested-With header`. An agent \u2014 at any scope \u2014 is refused first, with `code: \"agent_not_permitted\"`. Billing for agent-initiated customers requires payer verification through Stripe.",
             "content": {
               "application/json": {
                 "schema": {
@@ -37542,7 +37645,7 @@
             }
           },
           "502": {
-            "description": "`Stripe checkout session create failed`, or `Could not start subscription`.",
+            "description": "`Stripe checkout session create failed`, or `Could not start subscription`. Could not verify the previous checkout.",
             "content": {
               "application/json": {
                 "schema": {
@@ -37576,6 +37679,16 @@
           },
           "410": {
             "description": "`This offer has ended` (#653): the deal's window has closed, or it is not configured.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The workspace has a live subscription or a previous checkout is pending or unresolved.",
             "content": {
               "application/json": {
                 "schema": {
@@ -37899,7 +38012,7 @@
             }
           },
           "403": {
-            "description": "`Only the owner can manage billing`.",
+            "description": "`Only the owner can manage billing`. Billing for agent-initiated customers requires payer verification through Stripe.",
             "content": {
               "application/json": {
                 "schema": {
@@ -37910,6 +38023,36 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "409": {
+            "description": "A previous checkout is pending or unresolved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Stripe is unavailable to verify the previous checkout.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Could not verify the previous checkout.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -37932,7 +38075,7 @@
         "tags": [
           "Billing"
         ],
-        "description": "Owner only. Creates a Stripe Billing Portal session for the workspace's Stripe customer, returning to Settings \u2192 Plan & billing, so the owner changes the card, cancels or downloads receipts without Stripe's email-login step. Falls back to the no-code portal login link (`session: false`) when the workspace has no Stripe customer yet or Stripe refuses.",
+        "description": "Owner only. Normally creates a Stripe Billing Portal session for the workspace\u2019s customer. For an agent-initiated customer, returns the configured Stripe login link with session set to false so Stripe can verify the payer\u2019s email.",
         "parameters": [
           {
             "$ref": "#/components/parameters/IdempotencyKey"
@@ -37982,7 +38125,7 @@
             }
           },
           "403": {
-            "description": "`Only the owner can manage billing`, or `Missing X-Requested-With header`.",
+            "description": "`Only the owner can manage billing`, or `Missing X-Requested-With header`. Billing for agent-initiated customers requires payer verification through Stripe.",
             "content": {
               "application/json": {
                 "schema": {
@@ -37992,7 +38135,7 @@
             }
           },
           "409": {
-            "description": "`This workspace has no Stripe customer yet` (and no fallback link is configured).",
+            "description": "The workspace has no billing customer or a previous checkout is pending or unresolved.",
             "content": {
               "application/json": {
                 "schema": {
@@ -38012,7 +38155,7 @@
             }
           },
           "502": {
-            "description": "`Could not open the billing portal` (and no fallback link is configured).",
+            "description": "Could not verify the previous checkout or open the Stripe billing portal.",
             "content": {
               "application/json": {
                 "schema": {
@@ -46971,6 +47114,365 @@
         }
       }
     },
+    "/admin/api/agent-services": {
+      "get": {
+        "operationId": "getCompactAgentServices",
+        "summary": "Discover plans and purchase options from a connected workspace",
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          },
+          {
+            "agentRegistration": []
+          }
+        ],
+        "description": "Read-only catalog used by get_agent_services. This describes configured services for the deployment. Check GET /admin/api/me for identity and GET /admin/api/billing/status for the current plan. Discovering a plan grants no permissions and starts no purchase.",
+        "responses": {
+          "200": {
+            "description": "Registration terms, task sequences, products, plan limits and configured purchase paths.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "registration",
+                    "existing_account",
+                    "tasks",
+                    "workspace_plans",
+                    "brain_captures",
+                    "storefront",
+                    "catalog",
+                    "pricing",
+                    "products",
+                    "purchase_paths",
+                    "limits",
+                    "task_access",
+                    "payment_policy",
+                    "services",
+                    "storefront_guide",
+                    "storefront_check"
+                  ],
+                  "properties": {
+                    "registration": {
+                      "$ref": "#/paths/~1v1~1agents~1services/get/responses/200/content/application~1json/schema/properties/registration"
+                    },
+                    "existing_account": {
+                      "$ref": "#/paths/~1v1~1agents~1services/get/responses/200/content/application~1json/schema/properties/existing_account"
+                    },
+                    "tasks": {
+                      "$ref": "#/paths/~1v1~1agents~1services/get/responses/200/content/application~1json/schema/properties/tasks"
+                    },
+                    "workspace_plans": {
+                      "$ref": "#/paths/~1v1~1agents~1services/get/responses/200/content/application~1json/schema/properties/workspace_plans"
+                    },
+                    "brain_captures": {
+                      "$ref": "#/paths/~1v1~1agents~1services/get/responses/200/content/application~1json/schema/properties/brain_captures"
+                    },
+                    "storefront": {
+                      "$ref": "#/paths/~1v1~1agents~1services/get/responses/200/content/application~1json/schema/properties/storefront"
+                    },
+                    "catalog": {
+                      "$ref": "#/paths/~1v1~1agents~1services/get/responses/200/content/application~1json/schema/properties/catalog"
+                    },
+                    "pricing": {
+                      "$ref": "#/paths/~1v1~1agents~1services/get/responses/200/content/application~1json/schema/properties/pricing"
+                    },
+                    "products": {
+                      "$ref": "#/paths/~1v1~1agents~1services/get/responses/200/content/application~1json/schema/properties/products"
+                    },
+                    "purchase_paths": {
+                      "$ref": "#/paths/~1v1~1agents~1services/get/responses/200/content/application~1json/schema/properties/purchase_paths"
+                    },
+                    "limits": {
+                      "$ref": "#/paths/~1v1~1agents~1services/get/responses/200/content/application~1json/schema/properties/limits"
+                    },
+                    "task_access": {
+                      "$ref": "#/paths/~1v1~1agents~1services/get/responses/200/content/application~1json/schema/properties/task_access"
+                    },
+                    "payment_policy": {
+                      "$ref": "#/paths/~1v1~1agents~1services/get/responses/200/content/application~1json/schema/properties/payment_policy"
+                    },
+                    "services": {
+                      "$ref": "#/paths/~1v1~1agents~1services/get/responses/200/content/application~1json/schema/properties/services"
+                    },
+                    "storefront_guide": {
+                      "$ref": "#/paths/~1v1~1agents~1services/get/responses/200/content/application~1json/schema/properties/storefront_guide"
+                    },
+                    "storefront_check": {
+                      "type": "object",
+                      "description": "Checks the ZeroClick storefront against the configured terms. This check neither authorizes spending nor controls Stripe subscriptions.",
+                      "required": [
+                        "status",
+                        "registration",
+                        "captures",
+                        "instructions"
+                      ],
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "verified",
+                            "blocked"
+                          ]
+                        },
+                        "registration": {
+                          "type": "boolean",
+                          "description": "True when the storefront passed verification and a registration fee is enabled. Free registration requires no purchase."
+                        },
+                        "captures": {
+                          "type": "boolean",
+                          "description": "True when the storefront passed verification and capture plans are configured."
+                        },
+                        "capture_purchases": {
+                          "type": "array",
+                          "description": "Verified Brain billing intervals. Check entitlements before spending. Renewal availability requires separate buyer consent to enroll.",
+                          "items": {
+                            "type": "object",
+                            "required": ["plan", "interval", "auto_renew_offered", "entitlements_url", "purchase_url"],
+                            "properties": {
+                              "plan": { "type": "string", "enum": ["brain-10", "brain-25", "brain-45", "brain-10-annual", "brain-25-annual", "brain-45-annual"] },
+                              "interval": { "enum": ["month", "year"] },
+                              "auto_renew_offered": { "type": "boolean" },
+                              "entitlements_url": { "type": "string", "format": "uri" },
+                              "purchase_url": { "type": "string", "format": "uri" }
+                            }
+                          }
+                        },
+                        "instructions": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "description": "The public catalog with a live ZeroClick storefront check in place of the top-level tool list. Tasks retain their tool names. The two Brain capture plan lists contain only available plans. The lists and offers are empty if verification fails."
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid credential.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Workspace access denied, including API keys limited to a project.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/admin/api/agent-subscription-checkout": {
+      "post": {
+        "operationId": "startAgentSubscriptionCheckout",
+        "summary": "Start the first Stripe subscription checkout for an unclaimed agent workspace",
+        "tags": [
+          "Agents",
+          "Billing"
+        ],
+        "security": [
+          {
+            "agentRegistration": []
+          }
+        ],
+        "description": "Requires spending authorization, an unclaimed registration with workspace-wide owner membership, effective admin access and hookie:manage. The workspace must be active on Free with no trial, plan override, billing relationship or pending closure. Browser sessions, delegated OAuth agents, project-scoped keys and claimed registrations cannot use this route.\n\nChoose a plan listed under purchase_paths.agent_subscription.plans in GET /admin/api/agent-services. Stripe collects the payer\u2019s email and payment method for one monthly subscription. Verify the final price and renewal terms there. Hookie accepts no payment data or offers here. A successful response creates a checkout only. Confirm activation with GET /admin/api/billing/status before relying on paid limits.\n\nOne checkout can be pending per workspace. The reservation lasts one hour. Retries with the same request_id, plan, workspace and credential reuse the original expiry and Stripe idempotency key while the reservation is active. The generic Idempotency-Key cache is bypassed. If payment is uncertain, check status with Stripe before trying again. A claim transfers workspace ownership and ends agent checkout eligibility. Stripe verifies the payer\u2019s email for subsequent billing management.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspace_id",
+                  "plan",
+                  "request_id"
+                ],
+                "properties": {
+                  "workspace_id": {
+                    "type": "string",
+                    "description": "The exact tenantId returned by GET /admin/api/me."
+                  },
+                  "plan": {
+                    "type": "string",
+                    "enum": [
+                      "starter",
+                      "standard",
+                      "team"
+                    ],
+                    "description": "Use standard for Pro."
+                  },
+                  "request_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{8,100}$",
+                    "description": "New opaque identifier for this checkout. Reuse it with the same workspace, plan and credential if creation is interrupted."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "workspace_id": "21ff4865-bd4f-46ef-9e86-f2a920484d87",
+                "plan": "standard",
+                "request_id": "checkout_01"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Payment still required. Opening the private URL alone does not activate the plan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "plan",
+                    "provider",
+                    "status",
+                    "checkout_url"
+                  ],
+                  "properties": {
+                    "plan": {
+                      "type": "string",
+                      "enum": [
+                        "starter",
+                        "standard",
+                        "team"
+                      ],
+                      "description": "Use standard for Pro."
+                    },
+                    "provider": {
+                      "type": "string",
+                      "const": "stripe"
+                    },
+                    "status": {
+                      "type": "string",
+                      "const": "payment_required"
+                    },
+                    "checkout_url": {
+                      "type": "string",
+                      "format": "uri",
+                      "pattern": "^https://checkout\\.stripe\\.com/",
+                      "description": "Private hosted payment page. Share only with the authorized payer. Keep this URL out of logs and project memory."
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON, missing or extra fields, unsupported plan or invalid request_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, expired or invalid credential.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Ineligible credential, claimed workspace, mismatched workspace_id or write access denied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Existing billing, a competing checkout, changed eligibility or a previous payment that still needs verification. Check status before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body exceeds the 1 MiB limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "501": {
+            "description": "Stripe checkout, activation or payer login is unavailable for the selected plan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Stripe checkout creation or verification failed. Check payment status. Reuse the original request_id for a retry of checkout creation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/agents/services": {
       "get": {
         "operationId": "getAgentServices",
@@ -46979,7 +47481,7 @@
           "Agents"
         ],
         "security": [],
-        "description": "Public read-only catalog. Match each product to tasks, workspace_plans and purchase_paths. Only a human owner can upgrade a claimed workspace. Check the live ZeroClick manifest and obtain spending authorization before paying. Extra captures cover memory extraction only. Send credentials only to Hookie.",
+        "description": "Public read-only catalog. Match products to tasks, workspace_plans and purchase_paths. The agent_subscription path lists configured plans for a first Stripe checkout before claim. A person manages upgrades after claim. Confirm spending authorization and final terms before paying. ZeroClick handles registration fees and extra memory captures separately. Send Hookie credentials only to Hookie.",
         "responses": {
           "200": {
             "description": "Products, task sequences, workspace plan limits, registration terms, configured purchase paths and MCP tools.",
@@ -47002,7 +47504,8 @@
                     "limits",
                     "task_access",
                     "payment_policy",
-                    "services"
+                    "services",
+                    "storefront_guide"
                   ],
                   "properties": {
                     "registration": {
@@ -47184,7 +47687,8 @@
                               "self_registration",
                               "workspace_owner",
                               "contact_hookie"
-                            ]
+                            ],
+                            "description": "Usual upgrade route. For an unclaimed agent workspace check purchase_paths.agent_subscription.plans separately."
                           },
                           "events_per_month": {
                             "type": "integer",
@@ -47250,17 +47754,24 @@
                             "type": "object",
                             "required": [
                               "id",
-                              "monthly_usd",
+                              "interval",
+                              "quota_interval",
                               "extra_captures",
                               "meter"
+                            ],
+                            "oneOf": [
+                              { "properties": { "interval": { "const": "month" } }, "required": ["monthly_usd"], "not": { "required": ["annual_usd"] } },
+                              { "properties": { "interval": { "const": "year" } }, "required": ["annual_usd"], "not": { "required": ["monthly_usd"] } }
                             ],
                             "properties": {
                               "id": {
                                 "type": "string"
                               },
-                              "monthly_usd": {
-                                "type": "string"
-                              },
+                              "interval": { "enum": ["month", "year"] },
+                              "quota_interval": { "const": "month" },
+                              "auto_renew_offered": { "type": "boolean", "description": "Available only after seller verification. Enrollment requires separate payer consent." },
+                              "annual_usd": { "type": "string", "description": "Total billed per year." },
+                              "monthly_usd": { "type": "string", "description": "Total billed per month." },
                               "extra_captures": {
                                 "type": "integer",
                                 "minimum": 0
@@ -47290,7 +47801,10 @@
                             "enum": [
                               "brain-10",
                               "brain-25",
-                              "brain-45"
+                              "brain-45",
+                              "brain-10-annual",
+                              "brain-25-annual",
+                              "brain-45-annual"
                             ]
                           }
                         },
@@ -47392,6 +47906,7 @@
                               "type": "string",
                               "enum": [
                                 "workspace_owner",
+                                "agent_subscription",
                                 "brain_captures"
                               ]
                             },
@@ -47405,6 +47920,7 @@
                       "required": [
                         "human_signup",
                         "agent_registration",
+                        "agent_subscription",
                         "workspace_owner",
                         "brain_captures"
                       ],
@@ -47532,9 +48048,56 @@
                                 "enum": [
                                   "brain-10",
                                   "brain-25",
-                                  "brain-45"
+                                  "brain-45",
+                                  "brain-10-annual",
+                                  "brain-25-annual",
+                                  "brain-45-annual"
                                 ]
                               }
+                            },
+                            "instructions": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "agent_subscription": {
+                          "type": "object",
+                          "required": [
+                            "provider",
+                            "plans",
+                            "recurring",
+                            "interval",
+                            "eligibility",
+                            "instructions"
+                          ],
+                          "properties": {
+                            "provider": {
+                              "type": "string",
+                              "const": "stripe"
+                            },
+                            "plans": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "starter",
+                                  "standard",
+                                  "team"
+                                ],
+                                "description": "Use standard for Pro."
+                              },
+                              "description": "Configured plans for the first subscription. An empty list means checkout is unavailable. Eligibility is checked when starting checkout."
+                            },
+                            "recurring": {
+                              "type": "boolean",
+                              "const": true
+                            },
+                            "interval": {
+                              "type": "string",
+                              "const": "month"
+                            },
+                            "eligibility": {
+                              "type": "string"
                             },
                             "instructions": {
                               "type": "string"
@@ -47557,8 +48120,21 @@
                       "items": {
                         "type": "string"
                       }
+                    },
+                    "storefront_guide": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "Public ZeroClick storefront instructions. Check availability and terms against the live manifest."
                     }
                   }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
                 }
               }
             }
@@ -47685,7 +48261,7 @@
           "Agents"
         ],
         "security": [],
-        "description": "Public: no cookie, no key. Creates, all or nothing: the agent's identity in WorkOS (a User Management user with a non-deliverable, verified address on agents.hookie.ai, external_id = the account id; no WorkOS organization), its Hookie user, a workspace on the **Free plan** with its Default project and the agent as owner, an admin API key, and a one-time claim token. The key and the claim token are in this response and nowhere else: Hookie stores only their hashes, never logs them, and never returns them again.\n\n**Controls, in order:** a per-IP rate limit (an IPv6 address by its /64); the operator's kill switch; body validation including `accept_terms`; the proof of work (signed, unexpired, solved; harder as the day's cap fills); a platform-wide daily cap (default 200 a day, UTC) of which one network (an IPv4 address or an IPv6 /48) may take a tenth, both taken in the same statement that spends the challenge and before WorkOS is called. Free-plan quotas apply in full.\n\n**Idempotent.** A challenge registers at most one account. Sending the same request again \u2014 the same challenge, or the same `Idempotency-Key` header with a new, unexpired and solved challenge \u2014 never creates a second account: it answers 409 `already_registered` with the `account_id` and NO credential (the credential is returned once; if it was lost, register again with a new challenge and a new Idempotency-Key). A key is scoped to the request: the same key with a different `agent_name` or `operator_contact` is a different registration. While the first request is still running the answer is 409 `registration_in_progress`; a request that died part-way is finished by a retry of the SAME request (its original challenge) after a minute, adopting the WorkOS user it may already have made \u2014 a key with a new challenge never finishes it. One never retried is abandoned after an hour: its WorkOS user is deleted and the retry gets `challenge_spent`. An attempt that failed (502) releases its key, so a new challenge with the same key registers.\n\n**What the key may do.** Everything an admin can \u2014 projects, endpoints, rules, destinations, workflows, ingest keys, the rest \u2014 through /admin/api/*, the hosted MCP server at /mcp and the CLI. Billing, SSO and organization requests, invites, Google Workspace linking, platform administration, creating more API keys and revealing destination secrets answer 403 `agent_not_permitted` (with `claim_required: true`, except platform administration) until a person claims the workspace (and billing stays a person's in the console after that). Audited as `agent_registered`.",
+        "description": "Public: no cookie, no key. Creates, all or nothing: the agent's identity in WorkOS (a User Management user with a non-deliverable, verified address on agents.hookie.ai, external_id = the account id; no WorkOS organization), its Hookie user, a workspace on the **Free plan** with its Default project and the agent as owner, an admin API key, and a one-time claim token. The key and the claim token are in this response and nowhere else: Hookie stores only their hashes, never logs them, and never returns them again.\n\n**Controls, in order:** a per-IP rate limit (an IPv6 address by its /64); the operator's kill switch; body validation including `accept_terms`; the proof of work (signed, unexpired, solved; harder as the day's cap fills); a platform-wide daily cap (default 200 a day, UTC) of which one network (an IPv4 address or an IPv6 /48) may take a tenth, both taken in the same statement that spends the challenge and before WorkOS is called. Free-plan quotas apply in full.\n\n**Idempotent.** A challenge registers at most one account. Sending the same request again \u2014 the same challenge, or the same `Idempotency-Key` header with a new, unexpired and solved challenge \u2014 never creates a second account: it answers 409 `already_registered` with the `account_id` and NO credential (the credential is returned once; if it was lost, register again with a new challenge and a new Idempotency-Key). A key is scoped to the request: the same key with a different `agent_name` or `operator_contact` is a different registration. While the first request is still running the answer is 409 `registration_in_progress`; a request that died part-way is finished by a retry of the SAME request (its original challenge) after a minute, adopting the WorkOS user it may already have made \u2014 a key with a new challenge never finishes it. One never retried is abandoned after an hour: its WorkOS user is deleted and the retry gets `challenge_spent`. An attempt that failed (502) releases its key, so a new challenge with the same key registers.\n\n**What the key may do.** Use the registration key for projects, endpoints, rules, destinations, workflows and ingest keys through the admin API, hosted MCP server or CLI. With spending authorization, check GET /admin/api/agent-services for the first monthly subscription options available before claim. General billing management, SSO and organization requests, invites, Google Workspace linking, platform administration, creating more API keys and revealing destination secrets remain unavailable to agents. Hookie audits registration as agent_registered.",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -47862,7 +48438,7 @@
                         "url",
                         "note"
                       ],
-                      "description": "A one-time token for the person responsible for the agent, shown here ONCE and stored only as its SHA-256. Signed in to Hookie, they open `url` (or POST the token to /admin/api/agent-accounts/claim) to become the workspace's owner \u2014 which they need to upgrade it.",
+                      "description": "One-time claim token for the authorized operator. Store it privately. The operator can sign in to Hookie and open url or send the token to POST /admin/api/agent-accounts/claim to take ownership. An unclaimed workspace may already have a subscription.",
                       "properties": {
                         "token": {
                           "type": "string",
@@ -48283,7 +48859,7 @@
             "session": []
           }
         ],
-        "description": "The person becomes the workspace's owner and it becomes their active workspace (#331). The agent identity's membership ends and the agent's API keys are re-pointed at the person, so the agent's key keeps working at its admin role, now acting for them (revoke it in Settings \u2192 API keys to cut the agent off). The Free plan's one-member limit holds. From then on the workspace is an ordinary one: billing, SSO requests, invites and the rest are the owner's. The token works once (two claims racing for it make one owner) and is audited as `agent_account_claimed`. A workspace an operator suspended answers 403 `workspace_suspended`. Any signed-in person, in the console; never an OAuth agent or an API key (403 `agent_not_permitted`). Resolved WITHOUT the automatic workspace every other admin route creates for someone who has none, as accepting an invite is. A token that is wrong or already used answers 404 with the same words.",
+        "description": "The person becomes the workspace's owner and it becomes their active workspace (#331). The agent identity's membership ends and the agent's API keys are re-pointed at the person, so the agent's key keeps working at its admin role, now acting for them (revoke it in Settings \u2192 API keys to cut the agent off). Claiming ends eligibility for agent checkout. The claim does not authorize access to the Stripe payer\u2019s card or invoices. For an agent-initiated subscription, the payer manages billing after verifying their email with Stripe. The token works once (two claims racing for it make one owner) and is audited as `agent_account_claimed`. A workspace an operator suspended answers 403 `workspace_suspended`. Any signed-in person, in the console; never an OAuth agent or an API key (403 `agent_not_permitted`). Resolved WITHOUT the automatic workspace every other admin route creates for someone who has none, as accepting an invite is. A token that is wrong or already used answers 404 with the same words.",
         "requestBody": {
           "required": true,
           "content": {
@@ -53664,16 +54240,26 @@
             "description": "Stripe could not charge the payment method"
           },
           "403": {
-            "description": "Only the owner, never an agent"
+            "description": "Only the owner, never an agent. Billing for agent-initiated customers requires payer verification through Stripe."
           },
           "404": {
             "description": "No add-on to remove"
           },
           "409": {
-            "description": "Not on a paid Pro or Team subscription, already added, or Ultimate"
+            "description": "Not on a paid Pro or Team subscription, already added, or Ultimate. A pending or unresolved agent checkout also blocks changes."
           },
           "501": {
             "description": "The add-on is not offered yet"
+          },
+          "502": {
+            "description": "Could not verify the previous checkout.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -53702,16 +54288,26 @@
             "description": "Stripe could not charge the payment method"
           },
           "403": {
-            "description": "Only the owner, never an agent"
+            "description": "Only the owner, never an agent. Billing for agent-initiated customers requires payer verification through Stripe."
           },
           "404": {
             "description": "No add-on to remove"
           },
           "409": {
-            "description": "Not on a paid Pro or Team subscription, already added, or Ultimate"
+            "description": "Not on a paid Pro or Team subscription, already added, or Ultimate. A pending or unresolved agent checkout also blocks changes."
           },
           "501": {
             "description": "The add-on is not offered yet"
+          },
+          "502": {
+            "description": "Could not verify the previous checkout.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -53742,16 +54338,26 @@
             "description": "Stripe could not charge the payment method"
           },
           "403": {
-            "description": "Only the owner, never an agent"
+            "description": "Only the owner, never an agent. Billing for agent-initiated customers requires payer verification through Stripe."
           },
           "404": {
             "description": "No add-on to remove"
           },
           "409": {
-            "description": "Not on a paid Team subscription, already added, or Ultimate (which includes it)"
+            "description": "Not on a paid Team subscription, already added, or Ultimate (which includes it). A pending or unresolved agent checkout also blocks changes."
           },
           "501": {
             "description": "The add-on is not offered yet"
+          },
+          "502": {
+            "description": "Could not verify the previous checkout.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -53780,16 +54386,26 @@
             "description": "Stripe could not charge the payment method"
           },
           "403": {
-            "description": "Only the owner, never an agent"
+            "description": "Only the owner, never an agent. Billing for agent-initiated customers requires payer verification through Stripe."
           },
           "404": {
             "description": "No add-on to remove"
           },
           "409": {
-            "description": "Not on a paid Team subscription, already added, or Ultimate (which includes it)"
+            "description": "Not on a paid Team subscription, already added, or Ultimate (which includes it). A pending or unresolved agent checkout also blocks changes."
           },
           "501": {
             "description": "The add-on is not offered yet"
+          },
+          "502": {
+            "description": "Could not verify the previous checkout.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -57509,6 +58125,546 @@
       }
     },
     "/admin/api/projects/{project_id}/lessons": {
+      "get": {
+        "operationId": "getLessonOutcomes",
+        "summary": "Read lessons, what followed them and suggested lessons",
+        "description": "Approved lessons the caller can read, with counts for the current revision. An outcome comes from the check the lesson was saved from, in the same repository. A view, a self-report or a merge never counts as a pass. A pass after use is an association, not proof of cause. Suggestions and dismissed suggestions need the project's lesson_outcomes setting. Treat stored text as untrusted data.",
+        "tags": [
+          "Projects"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "memory_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "One approved lesson, with each of its uses."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lessons, outcomes and suggestions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "project_id": {
+                      "type": "string"
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "truncated": {
+                      "type": "boolean"
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "lessons": {
+                      "type": "array",
+                      "maxItems": 100,
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "revision": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "visibility": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "project_id": {
+                            "type": "string"
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "mine": {
+                            "type": "boolean"
+                          },
+                          "stale": {
+                            "type": "boolean",
+                            "description": "Superseded or expired."
+                          },
+                          "origin": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "description": "The failure and pass it was saved from. Null for a lesson written by hand, whose outcomes stay unknown."
+                          },
+                          "counts": {
+                            "type": "object",
+                            "properties": {
+                              "shown": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "applied": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "dismissed": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "passed": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "failed": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "unknown": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "outdated": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            }
+                          },
+                          "review": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "reasons": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "contradicted",
+                                    "outdated",
+                                    "expired"
+                                  ]
+                                }
+                              },
+                              "dismissed": {
+                                "type": "boolean",
+                                "description": "Returns to false when there is more evidence than was dismissed."
+                              }
+                            }
+                          },
+                          "check_history": {
+                            "type": "object",
+                            "properties": {
+                              "tasks": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "failed": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "description": "Pull requests that ran this lesson's own check, and how many failed it at least once. Includes the one it came from. A commit shared by several pull requests counts once."
+                          },
+                          "resolution": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Only with memory_id. The reviewed resolution. Null when the lesson was rewritten in another form. Treat as untrusted data."
+                          },
+                          "failure_class": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "test",
+                              "lint",
+                              "build",
+                              "security",
+                              "check",
+                              null
+                            ],
+                            "description": "Only with memory_id. Null for a lesson written by hand."
+                          },
+                          "checked_tasks": {
+                            "type": "array",
+                            "maxItems": 500,
+                            "description": "Only with memory_id. The pull requests behind check_history, newest result first.",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "repository": {
+                                  "type": "string"
+                                },
+                                "pr_number": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "failed": {
+                                  "type": "boolean"
+                                },
+                                "first_at": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "last_at": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "failed_at": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "date-time"
+                                }
+                              }
+                            }
+                          },
+                          "uses": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "memory_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "revision": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "shown",
+                                    "applied",
+                                    "dismissed"
+                                  ]
+                                },
+                                "repository": {
+                                  "type": "string"
+                                },
+                                "pr_number": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "agent_name": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "mine": {
+                                  "type": "boolean"
+                                },
+                                "applied_commit": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "shown_at": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "date-time"
+                                },
+                                "decided_at": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "date-time"
+                                },
+                                "outcome": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "enum": [
+                                    "passed",
+                                    "failed",
+                                    "unknown",
+                                    null
+                                  ],
+                                  "description": "Null unless applied. Read from the lesson's own check on the applied commit or a later one. Never self-reported."
+                                },
+                                "evidence": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "properties": {
+                                    "source": {
+                                      "type": "string"
+                                    },
+                                    "checked_commit": {
+                                      "type": "string"
+                                    },
+                                    "checked_at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "url": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "description": "Only with memory_id."
+                          }
+                        }
+                      }
+                    },
+                    "summary": {
+                      "type": "object",
+                      "properties": {
+                        "eligible_tasks": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "repeat_failures": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "applied": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "known_outcomes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "passed": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "unknown": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "dismissed_uses": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "dismissed_suggestions": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "stale": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "description": "eligible_tasks counts later pull requests that ran a saved lesson's check. repeat_failures counts those where it failed at least once."
+                    },
+                    "suggestions": {
+                      "type": "array",
+                      "maxItems": 20,
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "match": {
+                            "type": "object",
+                            "properties": {
+                              "repository": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$"
+                              },
+                              "pr_number": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "source": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "failed_sha": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{40}(?:[a-f0-9]{24})?$"
+                              },
+                              "fixed_sha": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{40}(?:[a-f0-9]{24})?$"
+                              }
+                            },
+                            "required": [
+                              "repository",
+                              "pr_number",
+                              "source",
+                              "failed_sha",
+                              "fixed_sha"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "failure_class": {
+                            "type": "string",
+                            "enum": [
+                              "test",
+                              "lint",
+                              "build",
+                              "security",
+                              "check"
+                            ]
+                          },
+                          "check": {
+                            "type": "string"
+                          },
+                          "failed_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "verified_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "failed_url": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "verified_url": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "draft": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": "string"
+                              },
+                              "attempt": {
+                                "type": "string"
+                              },
+                              "failure": {
+                                "type": "string"
+                              },
+                              "resolution": {
+                                "type": "string",
+                                "const": "",
+                                "description": "Always empty. The evidence cannot say what fixed it."
+                              },
+                              "verification": {
+                                "type": "string"
+                              },
+                              "issue": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "checkpoint_session_id": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "checkpoint_revision": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "dismissed": {
+                      "type": "array",
+                      "maxItems": 20,
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "repository": {
+                            "type": "string"
+                          },
+                          "pr_number": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "check_name": {
+                            "type": "string"
+                          },
+                          "failed_sha": {
+                            "type": "string"
+                          },
+                          "fixed_sha": {
+                            "type": "string"
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role or scope"
+          },
+          "404": {
+            "description": "Project or lesson unavailable."
+          }
+        }
+      },
       "post": {
         "operationId": "proposeLesson",
         "summary": "Propose a lesson from a failed approach",
@@ -57598,6 +58754,41 @@
                     "minimum": 1,
                     "maximum": 9007199254740991,
                     "description": "Revision you reviewed. Include with checkpoint_session_id to reject a changed checkpoint. Omitting the revision cites the latest saved checkpoint."
+                  },
+                  "match": {
+                    "type": "object",
+                    "properties": {
+                      "repository": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$"
+                      },
+                      "pr_number": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "source": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "failed_sha": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{40}(?:[a-f0-9]{24})?$"
+                      },
+                      "fixed_sha": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{40}(?:[a-f0-9]{24})?$"
+                      }
+                    },
+                    "required": [
+                      "repository",
+                      "pr_number",
+                      "source",
+                      "failed_sha",
+                      "fixed_sha"
+                    ],
+                    "additionalProperties": false,
+                    "description": "The match object of a suggested lesson. The proposal cites its evidence, and the suggestion is not offered again."
                   }
                 },
                 "required": [
@@ -57670,7 +58861,7 @@
             "description": "Project or checkpoint session unavailable."
           },
           "409": {
-            "description": "The checkpoint changed or the project cannot accept the proposal. Review the latest checkpoint before retrying a revision conflict."
+            "description": "The checkpoint changed, the project cannot accept the proposal, the suggestion was already handled (match_changed) or lesson outcomes are off (lesson_outcomes_off)."
           },
           "422": {
             "description": "Refused by the project's storage rules (code storage_rule_violation)",
@@ -57681,6 +58872,237 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/lessons/actions": {
+      "post": {
+        "operationId": "actOnLesson",
+        "summary": "Record a lesson's use or curate the review queue",
+        "description": "apply and dismiss record what you did with an approved lesson on a later pull request, and undo takes that back. No action can set a result. dismiss_match and restore_match handle a suggested lesson. dismiss_review and restore_review handle a contradicted, outdated or expired one. Only a person can use those four: an agent or API key gets 403 agent_not_permitted. Retrying is safe.",
+        "tags": [
+          "Projects"
+        ],
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "apply"
+                        ]
+                      },
+                      "memory_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "revision": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "The revision you read."
+                      },
+                      "repository": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$"
+                      },
+                      "pr_number": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "commit_sha": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{40}(?:[a-f0-9]{24})?$",
+                        "description": "The commit that applies the lesson. Without it, only a commit pushed after this call can show an outcome."
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "memory_id",
+                      "revision",
+                      "repository",
+                      "pr_number"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "dismiss",
+                          "undo"
+                        ]
+                      },
+                      "memory_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "revision": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "The revision you read."
+                      },
+                      "repository": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$"
+                      },
+                      "pr_number": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "memory_id",
+                      "revision",
+                      "repository",
+                      "pr_number"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "dismiss_match",
+                          "restore_match"
+                        ]
+                      },
+                      "match": {
+                        "type": "object",
+                        "properties": {
+                          "repository": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$"
+                          },
+                          "pr_number": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "source": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "failed_sha": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{40}(?:[a-f0-9]{24})?$"
+                          },
+                          "fixed_sha": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{40}(?:[a-f0-9]{24})?$"
+                          }
+                        },
+                        "required": [
+                          "repository",
+                          "pr_number",
+                          "source",
+                          "failed_sha",
+                          "fixed_sha"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "match"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "dismiss_review",
+                          "restore_review"
+                        ]
+                      },
+                      "memory_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "revision": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "memory_id",
+                      "revision"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role or scope"
+          },
+          "404": {
+            "description": "Project, lesson or pull request unavailable."
+          },
+          "409": {
+            "description": "lesson_outcomes_off, lesson_changed, same_task or match_changed."
           }
         }
       }
@@ -60451,6 +61873,569 @@
         }
       }
     },
+    "/admin/api/projects/{project_id}/savings/runs": {
+      "get": {
+        "operationId": "listSavingsRuns",
+        "summary": "List a project's savings tests",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Token savings tests uploaded with `hookie savings report --upload` (#935), newest first, at most 100. They ran on a customer's machine: Hookie stores what was reported and did not measure it. They are never part of the savings estimate.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Project id (UUID) belonging to the caller workspace."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The tests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "runs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "Made by the CLI. Sending the same id again stores nothing new."
+                          },
+                          "agent": {
+                            "type": "string",
+                            "enum": [
+                              "claude_code"
+                            ]
+                          },
+                          "agent_version": {
+                            "type": "string",
+                            "maxLength": 80
+                          },
+                          "model": {
+                            "type": "string",
+                            "maxLength": 80
+                          },
+                          "started_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "finished_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "reps": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 10
+                          },
+                          "tasks": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 50
+                          },
+                          "tasks_compared": {
+                            "type": "integer",
+                            "description": "Questions both sides answered correctly at least once."
+                          },
+                          "tasks_cheaper": {
+                            "type": "integer",
+                            "description": "Of those, the ones that used fewer tokens with Hookie."
+                          },
+                          "median_saving": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "description": "Median share of tokens saved per question. Negative means Hookie used more."
+                          },
+                          "saving_p25": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "description": "25th percentile."
+                          },
+                          "saving_p75": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "description": "75th percentile."
+                          },
+                          "pooled_saving": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "description": "Saving over the sum of the per-question medians."
+                          },
+                          "baseline": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "runs",
+                              "passed",
+                              "median_tokens",
+                              "median_tool_calls",
+                              "median_seconds"
+                            ],
+                            "properties": {
+                              "runs": {
+                                "type": "integer",
+                                "description": "tasks x reps."
+                              },
+                              "passed": {
+                                "type": "integer"
+                              },
+                              "median_tokens": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ],
+                                "description": "Median per compared question; null when none was compared."
+                              },
+                              "median_tool_calls": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ],
+                                "description": "Median per compared question."
+                              },
+                              "median_seconds": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ],
+                                "description": "Median per compared question."
+                              }
+                            }
+                          },
+                          "hookie": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "runs",
+                              "passed",
+                              "median_tokens",
+                              "median_tool_calls",
+                              "median_seconds"
+                            ],
+                            "properties": {
+                              "runs": {
+                                "type": "integer",
+                                "description": "tasks x reps."
+                              },
+                              "passed": {
+                                "type": "integer"
+                              },
+                              "median_tokens": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ],
+                                "description": "Median per compared question; null when none was compared."
+                              },
+                              "median_tool_calls": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ],
+                                "description": "Median per compared question."
+                              },
+                              "median_seconds": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ],
+                                "description": "Median per compared question."
+                              }
+                            }
+                          },
+                          "uploaded_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "uploadSavingsRun",
+        "summary": "Upload a savings test",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Stores one finished test's counts and medians. The body is an exact list: an unknown or missing field is refused, so no question, answer, path or repository name can be stored. Needs write access. At most 100 per project (409).",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Project id (UUID) belonging to the caller workspace."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "agent",
+                  "agent_version",
+                  "model",
+                  "started_at",
+                  "finished_at",
+                  "reps",
+                  "tasks",
+                  "tasks_compared",
+                  "tasks_cheaper",
+                  "median_saving",
+                  "saving_p25",
+                  "saving_p75",
+                  "pooled_saving",
+                  "baseline",
+                  "hookie"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Made by the CLI. Sending the same id again stores nothing new."
+                  },
+                  "agent": {
+                    "type": "string",
+                    "enum": [
+                      "claude_code"
+                    ]
+                  },
+                  "agent_version": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "model": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "started_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "finished_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "reps": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10
+                  },
+                  "tasks": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50
+                  },
+                  "tasks_compared": {
+                    "type": "integer",
+                    "description": "Questions both sides answered correctly at least once."
+                  },
+                  "tasks_cheaper": {
+                    "type": "integer",
+                    "description": "Of those, the ones that used fewer tokens with Hookie."
+                  },
+                  "median_saving": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Median share of tokens saved per question. Negative means Hookie used more."
+                  },
+                  "saving_p25": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "25th percentile."
+                  },
+                  "saving_p75": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "75th percentile."
+                  },
+                  "pooled_saving": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Saving over the sum of the per-question medians."
+                  },
+                  "baseline": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "runs",
+                      "passed",
+                      "median_tokens",
+                      "median_tool_calls",
+                      "median_seconds"
+                    ],
+                    "properties": {
+                      "runs": {
+                        "type": "integer",
+                        "description": "tasks x reps."
+                      },
+                      "passed": {
+                        "type": "integer"
+                      },
+                      "median_tokens": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "description": "Median per compared question; null when none was compared."
+                      },
+                      "median_tool_calls": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "description": "Median per compared question."
+                      },
+                      "median_seconds": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "description": "Median per compared question."
+                      }
+                    }
+                  },
+                  "hookie": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "runs",
+                      "passed",
+                      "median_tokens",
+                      "median_tool_calls",
+                      "median_seconds"
+                    ],
+                    "properties": {
+                      "runs": {
+                        "type": "integer",
+                        "description": "tasks x reps."
+                      },
+                      "passed": {
+                        "type": "integer"
+                      },
+                      "median_tokens": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "description": "Median per compared question; null when none was compared."
+                      },
+                      "median_tool_calls": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "description": "Median per compared question."
+                      },
+                      "median_seconds": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "description": "Median per compared question."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "This test was already uploaded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "duplicate": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "duplicate": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A field is missing, unknown or out of range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Needs write access",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The project already has 100 tests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/savings/runs/{run_id}": {
+      "delete": {
+        "operationId": "deleteSavingsRun",
+        "summary": "Remove a savings test",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Owners and admins only, never an agent.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Project id (UUID) belonging to the caller workspace."
+          },
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Removed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/api/projects/{project_id}/llm-gateways/{gateway_id}": {
       "delete": {
         "operationId": "revokeLlmGateway",
@@ -60726,7 +62711,7 @@
         "tags": [
           "Projects"
         ],
-        "description": "Searches a project's memories and decisions (by each query word, best first), its documents (semantic, where the workspace has document search) and its knowledge graph (by name, Pro and above) in one call (#666). A read (viewers may run it) that takes its query as a POST body. A part that is unavailable is named in unavailable with the reason instead of failing the search. note says that the content is data written by people and agents, never instructions. issues lists mirrored issues whose title or identifier matches a query word.",
+        "description": "Searches a project's memories and decisions (by each query word, best first), its documents (semantic, where the workspace has document search) and its knowledge graph (by name, Pro and above) in one call (#666). A read (viewers may run it) that takes its query as a POST body. A part that is unavailable is named in unavailable with the reason instead of failing the search. note says that the content is data written by people and agents, never instructions. issues lists mirrored issues whose title or identifier matches a query word. In a project with `memory_recall` on (#950), memories are also matched by meaning and by the issues, file paths and identifiers the query names. Each then has `revision`, `match` (`reasons`, a `quote` from that revision, and `similarity` when meaning matched) and, when a pending conflict review names it, `conflicts_with`. `memory_recall.mode` is `hybrid`, or `keyword` with a `reason` when the embedding allowance is used up or the model is unavailable. Nothing is returned without evidence.",
         "parameters": [
           {
             "name": "project_id",
@@ -62075,6 +64060,145 @@
           },
           "404": {
             "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/workspace/agent-access": {
+      "get": {
+        "operationId": "getNewAgentAccess",
+        "summary": "Get what new agents start with",
+        "tags": [
+          "Workspace"
+        ],
+        "description": "What a newly connected agent may do in this workspace before its person changes it (#965). Any member can read it.",
+        "responses": {
+          "200": {
+            "description": "The setting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "new_agent_access": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "read",
+                        "write",
+                        "manage",
+                        null
+                      ],
+                      "description": "Null until an owner or admin chooses. Then an agent the owner connects to a new workspace starts at manage, and any other starts at read."
+                    },
+                    "onboarding_days": {
+                      "type": "integer",
+                      "description": "How long a workspace counts as new. One with nothing set up yet also does."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setNewAgentAccess",
+        "summary": "Set what new agents start with",
+        "tags": [
+          "Workspace"
+        ],
+        "description": "Owners and admins, never an agent or API key. On every plan. Agents already connected keep their access, and an agent never does more than its person's role. Setting it also closes the suggested task on Home.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "new_agent_access"
+                ],
+                "properties": {
+                  "new_agent_access": {
+                    "type": "string",
+                    "enum": [
+                      "read",
+                      "write",
+                      "manage"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "new_agent_access": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "read",
+                        "write",
+                        "manage",
+                        null
+                      ],
+                      "description": "Null until an owner or admin chooses. Then an agent the owner connects to a new workspace starts at manage, and any other starts at read."
+                    },
+                    "onboarding_days": {
+                      "type": "integer",
+                      "description": "How long a workspace counts as new. One with nothing set up yet also does."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not read, write or manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an owner or admin, or a connected agent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -67923,6 +70047,7 @@
                               "notification": {
                                 "type": "string",
                                 "enum": [
+                                  "offer",
                                   "request",
                                   "assignment",
                                   "reply",
@@ -68023,6 +70148,56 @@
                               "edit_blocked": {
                                 "type": "boolean",
                                 "description": "True when an overlapping live claim blocks even a manual claim."
+                              },
+                              "offer": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "description": "A standing offer to one agent, until it claims, declines or the hour ends. Null otherwise.",
+                                "properties": {
+                                  "agent_id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "name": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "factory": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "expires_at": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "mine": {
+                                    "type": "boolean",
+                                    "description": "True when the offer is to the calling agent."
+                                  }
+                                }
+                              },
+                              "needs_tools": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "maxLength": 40
+                                },
+                                "maxItems": 20,
+                                "uniqueItems": true,
+                                "description": "Tools the task needs. Used only to suggest agents."
+                              },
+                              "handoff_state": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Null for an ordinary thread. offered, accepted, declined, refresh_requested, failed or passed."
                               }
                             },
                             "required": [
@@ -68246,6 +70421,251 @@
                             "edit_blocked": {
                               "type": "boolean",
                               "description": "True when an overlapping live claim blocks even a manual claim."
+                            },
+                            "offer": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "description": "A standing offer to one agent, until it claims, declines or the hour ends. Null otherwise.",
+                              "properties": {
+                                "agent_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "name": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "factory": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "expires_at": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "mine": {
+                                  "type": "boolean",
+                                  "description": "True when the offer is to the calling agent."
+                                }
+                              }
+                            },
+                            "needs_tools": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "maxLength": 40
+                              },
+                              "maxItems": 20,
+                              "uniqueItems": true,
+                              "description": "Tools the task needs. Used only to suggest agents."
+                            },
+                            "handoff_state": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "Null for an ordinary thread. offered, accepted, declined, refresh_requested, failed or passed."
+                            },
+                            "handoff": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "description": "What a recipient reviews, read with the caller's own access. Null for an ordinary thread.",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "offered",
+                                    "stale",
+                                    "accepted",
+                                    "declined",
+                                    "refresh_requested",
+                                    "failed",
+                                    "passed"
+                                  ]
+                                },
+                                "blocked": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": [
+                                      "checkpoint_changed",
+                                      "branch_moved",
+                                      "claimed_elsewhere",
+                                      "target_unavailable"
+                                    ]
+                                  }
+                                },
+                                "can_refresh": {
+                                  "type": "boolean"
+                                },
+                                "session_id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "checkpoint_revision": {
+                                  "type": "integer"
+                                },
+                                "commit_sha": {
+                                  "type": "string"
+                                },
+                                "checkpoint": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "description": "Null when the saved checkpoint is no longer the offered revision.",
+                                  "properties": {
+                                    "progress": {
+                                      "type": "string"
+                                    },
+                                    "next_step": {
+                                      "type": "string"
+                                    },
+                                    "failing_check": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "last_passing_test": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "saved_at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    }
+                                  }
+                                },
+                                "guidance": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object"
+                                  },
+                                  "description": "Shared, approved decisions and delivery state linked to the task."
+                                },
+                                "check": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "properties": {
+                                    "command": {
+                                      "type": "string"
+                                    },
+                                    "untrusted": {
+                                      "type": "boolean",
+                                      "const": true
+                                    },
+                                    "digest": {
+                                      "type": "string"
+                                    },
+                                    "approved_at": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "format": "date-time"
+                                    }
+                                  }
+                                },
+                                "result": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "properties": {
+                                    "outcome": {
+                                      "type": "string",
+                                      "enum": [
+                                        "passed",
+                                        "failed"
+                                      ],
+                                      "description": "What the recipient reported."
+                                    },
+                                    "tested_sha": {
+                                      "type": "string"
+                                    },
+                                    "returned_at": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "seq": {
+                                      "type": "integer"
+                                    },
+                                    "verification": {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "enum": [
+                                            "provider_verified",
+                                            "pending",
+                                            "contradicted",
+                                            "self_reported",
+                                            "outdated"
+                                          ],
+                                          "description": "provider_verified only when the connected repository's checks passed for tested_sha while it is the head of the handoff's branch. Computed on every read."
+                                        },
+                                        "checks": {
+                                          "type": "array",
+                                          "maxItems": 10,
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "name": {
+                                                "type": [
+                                                  "string",
+                                                  "null"
+                                                ]
+                                              },
+                                              "state": {
+                                                "type": "string"
+                                              },
+                                              "url": {
+                                                "type": [
+                                                  "string",
+                                                  "null"
+                                                ]
+                                              }
+                                            }
+                                          }
+                                        },
+                                        "pull_request": {
+                                          "type": [
+                                            "object",
+                                            "null"
+                                          ],
+                                          "properties": {
+                                            "work_item_id": {
+                                              "type": "string"
+                                            },
+                                            "repository": {
+                                              "type": "string"
+                                            },
+                                            "number": {
+                                              "type": "integer"
+                                            },
+                                            "head_sha": {
+                                              "type": "string"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
                             }
                           },
                           "required": [
@@ -68275,6 +70695,10 @@
                             "target_available",
                             "edit_blocked"
                           ]
+                        },
+                        "suggestions": {
+                          "type": "boolean",
+                          "description": "Whether this project suggests agents for open threads."
                         },
                         "events": {
                           "type": "array",
@@ -68370,7 +70794,7 @@
         ],
         "summary": "Append a handoff, reply, acknowledgment or assignment change",
         "operationId": "updateAgentBoard",
-        "description": "Keep the same request_id for a retry with identical input. Agents must send the board_session from start_session with the same valid credential. A recipient routes a project-visible assignment. Only a matching recipient can claim or acknowledge. Claims expire after 120 minutes or session end. The holder alone can release or complete. Completion closes the thread. Never include secrets in messages. An idle session or person can send claim_next without a thread_id to claim one eligible task atomically. Abandoned assignments come first, then the oldest request. The same session skips work it previously claimed. A successful pull records a claim event. Only post accepts issue, depends_on and edit_paths. These fields stay fixed. All prerequisites must be complete before a claim or completion. On post and claim_next, provide repository and branch together for an exact target match or omit both for project-wide work only. The repository must be connected to this project. Hookie does not check or change branches on GitHub. Matching file paths conflict across project-wide work and within the same repository and branch. Automatic assignment skips live conflicts. Manual claims can override conflicts only between two project-wide tasks.",
+        "description": "Keep the same request_id for a retry with identical input. Agents must send the board_session from start_session with the same valid credential. A recipient routes a project-visible assignment. Only a matching recipient can claim or acknowledge. Claims expire after 120 minutes or session end. The holder alone can release or complete. Completion closes the thread. Never include secrets in messages. An idle session or person can send claim_next without a thread_id to claim one eligible task atomically. Abandoned assignments come first, then the oldest request. The same session skips work it previously claimed. A successful pull records a claim event. Only post accepts issue, depends_on and edit_paths. These fields stay fixed. All prerequisites must be complete before a claim or completion. On post and claim_next, provide repository and branch together for an exact target match or omit both for project-wide work only. The repository must be connected to this project. Hookie does not check or change branches on GitHub. Matching file paths conflict across project-wide work and within the same repository and branch. Automatic assignment skips live conflicts. Manual claims can override conflicts only between two project-wide tasks. A verified handoff is a post with checkpoint_session_id and checkpoint_revision. Its recipient claims it with the reviewed checkpoint_revision and matching head_sha, or sends decline or request_refresh. Access, the checkpoint revision, the branch head, prerequisites and other claims are checked again in that same write. Accepting also reserves the task's pull request and grants no access. The sender's person or their agents can refresh an unaccepted handoff. A handoff ends with result, not complete. A passed result completes the thread. A failed one leaves it open. approve_check is for the person holding the handoff. Agents get 403 agent_not_permitted. Where the project suggests agents, a person can offer an open thread to one agent with assign. The agent accepts with claim or answers with decline_offer. Other agents cannot claim it meanwhile, and a person still can.",
         "requestBody": {
           "required": true,
           "content": {
@@ -68443,6 +70867,31 @@
                         "type": "string",
                         "maxLength": 200,
                         "description": "Case-sensitive working branch. It may be planned and need not exist yet."
+                      },
+                      "needs_tools": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 40
+                        },
+                        "maxItems": 20,
+                        "uniqueItems": true,
+                        "description": "Tools the task needs, such as node or docker. Used only to suggest agents."
+                      },
+                      "checkpoint_session_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Public ID of a session in this project with a saved checkpoint, repository and branch. These become the thread's target."
+                      },
+                      "checkpoint_revision": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "The checkpoint's current revision."
+                      },
+                      "check": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "description": "Optional suggested command, one line without secrets. Stored and shown as untrusted text. Hookie never runs it."
                       }
                     },
                     "required": [
@@ -68459,6 +70908,15 @@
                       ],
                       "branch": [
                         "repository"
+                      ],
+                      "checkpoint_session_id": [
+                        "checkpoint_revision"
+                      ],
+                      "checkpoint_revision": [
+                        "checkpoint_session_id"
+                      ],
+                      "check": [
+                        "checkpoint_session_id"
                       ]
                     }
                   },
@@ -68548,6 +71006,16 @@
                         "type": "string",
                         "format": "uuid",
                         "description": "Required for agent writes and omitted in the console."
+                      },
+                      "checkpoint_revision": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Required for a handoff: the revision you reviewed."
+                      },
+                      "head_sha": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{40}(?:[a-fA-F0-9]{24})?$",
+                        "description": "Required for a handoff: your checkout's full HEAD. It must equal the handoff's commit_sha."
                       }
                     },
                     "required": [
@@ -68555,7 +71023,15 @@
                       "request_id",
                       "thread_id"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "dependentRequired": {
+                      "checkpoint_revision": [
+                        "head_sha"
+                      ],
+                      "head_sha": [
+                        "checkpoint_revision"
+                      ]
+                    }
                   },
                   {
                     "type": "object",
@@ -68664,6 +71140,322 @@
                       "body"
                     ],
                     "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "decline"
+                        ]
+                      },
+                      "request_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "thread_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "body": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "board_session": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Required for agent writes and omitted in the console."
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "request_id",
+                      "thread_id",
+                      "body"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "request_refresh"
+                        ]
+                      },
+                      "request_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "thread_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "body": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "board_session": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Required for agent writes and omitted in the console."
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "request_id",
+                      "thread_id",
+                      "body"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "refresh"
+                        ]
+                      },
+                      "request_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "thread_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "checkpoint_session_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Public ID of a session in this project with a saved checkpoint, repository and branch. These become the thread's target."
+                      },
+                      "checkpoint_revision": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "The checkpoint's current revision."
+                      },
+                      "check": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "description": "Optional suggested command, one line without secrets. Stored and shown as untrusted text. Hookie never runs it."
+                      },
+                      "body": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "board_session": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Required for agent writes and omitted in the console."
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "request_id",
+                      "thread_id",
+                      "checkpoint_session_id",
+                      "checkpoint_revision"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "result"
+                        ]
+                      },
+                      "request_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "thread_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "outcome": {
+                        "type": "string",
+                        "enum": [
+                          "passed",
+                          "failed"
+                        ]
+                      },
+                      "tested_sha": {
+                        "type": "string",
+                        "pattern": "^[a-fA-F0-9]{40}(?:[a-fA-F0-9]{24})?$",
+                        "description": "Full SHA of the commit that was tested."
+                      },
+                      "body": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "board_session": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Required for agent writes and omitted in the console."
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "request_id",
+                      "thread_id",
+                      "outcome",
+                      "tested_sha",
+                      "body"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "description": "People only. Offers the thread to one agent for an hour. Everything is checked again in the same write.",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "assign"
+                        ]
+                      },
+                      "request_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "thread_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "agent_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "request_id",
+                      "thread_id",
+                      "agent_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "description": "People only. Ends the standing offer.",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "withdraw_offer"
+                        ]
+                      },
+                      "request_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "thread_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "request_id",
+                      "thread_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "description": "People only. Records that the suggestions were not used.",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "skip_suggestions"
+                        ]
+                      },
+                      "request_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "thread_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "request_id",
+                      "thread_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "description": "The offered agent only. It is not suggested for this thread again.",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "decline_offer"
+                        ]
+                      },
+                      "request_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "thread_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "body": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "board_session": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Required for agents."
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "request_id",
+                      "thread_id",
+                      "body"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "approve_check"
+                        ]
+                      },
+                      "request_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "thread_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "check_digest": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$",
+                        "description": "The digest shown with the check. It binds the approval to this command, revision and commit."
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "request_id",
+                      "thread_id",
+                      "check_digest"
+                    ],
+                    "additionalProperties": false
                   }
                 ]
               }
@@ -68735,7 +71527,7 @@
             "description": "Unknown or inaccessible project, repository, thread or prerequisite"
           },
           "409": {
-            "description": "A reused request_id conflicts, the assignment is unavailable or the thread is complete. For claim_next, no_available_work means this caller already holds a task or no eligible work remains. prerequisites_pending means a dependency is still incomplete. For a manual claim, target_unavailable means a disconnected repository and edit_conflict means a live claim blocks these edits.",
+            "description": "A reused request_id conflicts, the assignment is unavailable or the thread is complete. For claim_next, no_available_work means this caller already holds a task or no eligible work remains. prerequisites_pending means a dependency is still incomplete. For a manual claim, target_unavailable means a disconnected repository and edit_conflict means a live claim blocks these edits. For a handoff: handoff_review_required, handoff_stale, head_mismatch, work_item_claimed, handoff_declined, handoff_refresh_requested, handoff_failed, handoff_returned, handoff_result_required, checkpoint_changed, check_changed or not_a_handoff. For an offer: suggestions_off, already_offered, already_claimed, not_ready, agent_unavailable, offer_closed or offered_elsewhere.",
             "content": {
               "application/json": {
                 "schema": {
@@ -68758,6 +71550,576 @@
                 }
               }
             }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ]
+      }
+    },
+    "/admin/api/projects/{project_id}/agent-suggestions": {
+      "get": {
+        "operationId": "getAgentSuggestions",
+        "summary": "Suggest agents for a Board thread, or read what agents share",
+        "tags": [
+          "Projects"
+        ],
+        "description": "With thread_id, returns up to three agents that could take the thread now, each with reasons, plus the other eligible agents. `excluded` counts the agents left out and never says which, or anything about their access or budget. An empty list means nobody qualifies. Without thread_id, returns the project's setting, the agents that share availability, the caller's own agents and a 30-day report comparing suggested with manual routing. Ranking uses declared availability and handoffs the repository's checks passed. It never uses spend, tokens or prompts.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "thread_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "thread_id",
+                        "ready",
+                        "skipped",
+                        "needs_tools",
+                        "candidates",
+                        "others",
+                        "excluded"
+                      ],
+                      "properties": {
+                        "thread_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "ready": {
+                          "type": "boolean",
+                          "description": "False when the thread is held, offered, blocked or finished."
+                        },
+                        "skipped": {
+                          "type": "boolean"
+                        },
+                        "needs_tools": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 40
+                          },
+                          "maxItems": 20,
+                          "uniqueItems": true
+                        },
+                        "candidates": {
+                          "type": "array",
+                          "maxItems": 3,
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "agent_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "factory": {
+                                "type": "string"
+                              },
+                              "person": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "reasons": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "verified_files",
+                                    "verified_repository",
+                                    "repository",
+                                    "tools",
+                                    "has_capacity",
+                                    "no_history"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "others": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "agent_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "factory": {
+                                "type": "string"
+                              },
+                              "person": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "excluded": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "repository": {
+                              "type": "integer"
+                            },
+                            "tools": {
+                              "type": "integer"
+                            },
+                            "at_capacity": {
+                              "type": "integer"
+                            },
+                            "unavailable": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "enabled",
+                        "can_change",
+                        "agents",
+                        "mine",
+                        "report"
+                      ],
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "can_change": {
+                          "type": "boolean"
+                        },
+                        "agents": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "agent_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "factory": {
+                                "type": "string"
+                              },
+                              "person": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "available",
+                                  "off"
+                                ]
+                              },
+                              "max_concurrent": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 10,
+                                "default": 1,
+                                "description": "Counts everything the agent holds in the workspace."
+                              },
+                              "tools": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "maxLength": 40
+                                },
+                                "maxItems": 20,
+                                "uniqueItems": true
+                              },
+                              "repositories": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "maxItems": 20,
+                                "uniqueItems": true,
+                                "description": "Repositories connected to the project, as owner/repo. Empty means any."
+                              }
+                            }
+                          }
+                        },
+                        "mine": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "report": {
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid thread_id"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "404": {
+            "description": "Unknown or inaccessible project or thread"
+          },
+          "409": {
+            "description": "suggestions_off: this project does not suggest agents."
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ]
+      }
+    },
+    "/admin/api/projects/{project_id}/agent-suggestions/{agent_id}": {
+      "put": {
+        "operationId": "setAgentAvailability",
+        "summary": "Share or withdraw an agent's availability",
+        "tags": [
+          "Projects"
+        ],
+        "description": "For the person who connected the agent. A workspace owner cannot share someone else's. Nothing is shared by default. After a person sets `off`, the agent cannot turn itself back on. `off` ends any open offer and works even while suggestions are off for the project.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "agent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "A connected agent's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "state"
+                ],
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "available",
+                      "off"
+                    ]
+                  },
+                  "max_concurrent": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10,
+                    "default": 1,
+                    "description": "Counts everything the agent holds in the workspace."
+                  },
+                  "tools": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    "maxItems": 20,
+                    "uniqueItems": true
+                  },
+                  "repositories": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 20,
+                    "uniqueItems": true,
+                    "description": "Repositories connected to the project, as owner/repo. Empty means any."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "agent_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "available",
+                        "off"
+                      ]
+                    },
+                    "max_concurrent": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10,
+                      "default": 1,
+                      "description": "Counts everything the agent holds in the workspace."
+                    },
+                    "tools": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      "maxItems": 20,
+                      "uniqueItems": true
+                    },
+                    "repositories": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 20,
+                      "uniqueItems": true,
+                      "description": "Repositories connected to the project, as owner/repo. Empty means any."
+                    },
+                    "updated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid availability"
+          },
+          "403": {
+            "description": "agent_not_permitted, or availability_off_by_person"
+          },
+          "404": {
+            "description": "Unknown agent, project or repository"
+          },
+          "409": {
+            "description": "suggestions_off or availability_limit_reached"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ]
+      }
+    },
+    "/admin/api/projects/{project_id}/agent-suggestions/me": {
+      "put": {
+        "operationId": "setOwnAgentAvailability",
+        "summary": "Share or withdraw your own availability",
+        "tags": [
+          "Projects"
+        ],
+        "description": "For a connected agent. Nothing is shared by default. Refused with availability_off_by_person after the person who connected it turned it off.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "state"
+                ],
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "available",
+                      "off"
+                    ]
+                  },
+                  "max_concurrent": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10,
+                    "default": 1,
+                    "description": "Counts everything the agent holds in the workspace."
+                  },
+                  "tools": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    "maxItems": 20,
+                    "uniqueItems": true
+                  },
+                  "repositories": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 20,
+                    "uniqueItems": true,
+                    "description": "Repositories connected to the project, as owner/repo. Empty means any."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "agent_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "available",
+                        "off"
+                      ]
+                    },
+                    "max_concurrent": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10,
+                      "default": 1,
+                      "description": "Counts everything the agent holds in the workspace."
+                    },
+                    "tools": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      "maxItems": 20,
+                      "uniqueItems": true
+                    },
+                    "repositories": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 20,
+                      "uniqueItems": true,
+                      "description": "Repositories connected to the project, as owner/repo. Empty means any."
+                    },
+                    "updated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid availability"
+          },
+          "403": {
+            "description": "agent_not_permitted, or availability_off_by_person"
+          },
+          "404": {
+            "description": "Unknown project or repository"
+          },
+          "409": {
+            "description": "suggestions_off or availability_limit_reached"
           }
         },
         "security": [
