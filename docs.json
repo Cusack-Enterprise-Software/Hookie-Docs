@@ -102,7 +102,9 @@
               "repository-sync",
               "package-monitor",
               "dependabot-agents",
+              "artifacts",
               "work-items",
+              "failed-check-handoffs",
               "delivery-events",
               "delivery-workflow-templates",
               "knowledge-connectors",
@@ -587,6 +589,11 @@
                   "GET /admin/api/projects/{project_id}/workflow-templates",
                   "GET /admin/api/projects/{project_id}/workflow-templates/{template_id}",
                   "POST /admin/api/projects/{project_id}/workflow-templates/{template_id}",
+                  "GET /admin/api/projects/{project_id}/artifacts",
+                  "POST /admin/api/projects/{project_id}/artifacts",
+                  "GET /admin/api/projects/{project_id}/artifacts/{artifact_id}",
+                  "DELETE /admin/api/projects/{project_id}/artifacts/{artifact_id}",
+                  "GET /admin/api/projects/{project_id}/artifacts/{artifact_id}/content",
                   "GET /admin/api/projects/{project_id}/agentic-context",
                   "GET /admin/api/projects/{project_id}/agentic-context/file",
                   "PUT /admin/api/projects/{project_id}/agentic-context/file",
@@ -612,6 +619,10 @@
                   "GET /admin/api/projects/{project_id}/agent-pause",
                   "PUT /admin/api/projects/{project_id}/agent-pause",
                   "DELETE /admin/api/projects/{project_id}/agent-pause",
+                  "GET /admin/api/projects/{project_id}/failed-checks",
+                  "PUT /admin/api/projects/{project_id}/failed-checks/settings",
+                  "POST /admin/api/projects/{project_id}/failed-checks/{check_id}/preview",
+                  "POST /admin/api/projects/{project_id}/failed-checks/{check_id}/approve",
                   "GET /admin/api/projects/{project_id}/agent-teams",
                   "POST /admin/api/projects/{project_id}/agent-teams",
                   "DELETE /admin/api/projects/{project_id}/agent-teams/{team_id}",
@@ -887,7 +898,8 @@
                   "DELETE /admin/api/agents/{grant_id}",
                   "PATCH /admin/api/agents/{grant_id}",
                   "GET /admin/api/agents/{grant_id}/projects",
-                  "PUT /admin/api/agents/{grant_id}/projects"
+                  "PUT /admin/api/agents/{grant_id}/projects",
+                  "POST /admin/api/agents/{grant_id}/restore"
                 ]
               },
               {

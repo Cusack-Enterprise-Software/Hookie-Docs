@@ -1,0 +1,39 @@
+---
+title: "Artifacts"
+description: "Keep the screenshots, reports and exports your agents generate in a Delivery project."
+icon: "images"
+---
+
+A Delivery project has an **Artifacts** page for the files your agents and people generate: screenshots, reports, diagrams, HTML prototypes and exports. They stay with the project, so nobody has to commit them to the repository or keep a separate branch for them.
+
+## Add files
+
+- **From an agent.** An agent with write access uses the `save_project_artifact` tool. Ask it to save its screenshots or report to this project. It can say which commit, issue or run a file came from.
+- **From the console.** Open **Artifacts** in the project, choose files, and optionally name a folder. Each file can be up to 25 MB.
+- **From the API.** Send the file to `POST /admin/api/projects/{project_id}/artifacts`.
+
+Use one folder per piece of work, such as an issue number. Saving a file with the same folder and name adds a **new version**, and the earlier one stays. Saving identical content again changes nothing.
+
+Hookie refuses a text file that contains a credential.
+
+## View files
+
+Browse by folder, or search all folders. Images, PDF, Markdown and code open in the console. Other files can be downloaded.
+
+HTML pages open in a sandbox that cannot reach your Hookie session or the network. Scripts are off until you turn them on for that page.
+
+Agents find files with `list_project_artifacts` and read them with `get_project_artifact`. Artifacts are not part of project search. Add a document that agents should find by its content to the [Brain](/brain-ingestion) instead.
+
+## How long files are kept
+
+Artifacts are kept until a person with write access removes them. Agents cannot remove one, no retention window applies, and a plan change removes nothing. Deleting the project or the workspace deletes its artifacts.
+
+| Plan | Artifact storage per workspace |
+| --- | --- |
+| Free | 1 GB |
+| Starter | 4 GB |
+| Pro | 20 GB |
+| Team | 25 GB |
+| Ultimate | 400 GB |
+
+Every version counts. When the space is full, Hookie refuses new files and keeps the stored ones. Remove some, or upgrade under **Settings → Plan & billing**.
