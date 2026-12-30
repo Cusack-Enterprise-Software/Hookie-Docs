@@ -260,6 +260,165 @@
           }
         }
       },
+      "ProjectArtifactImport": {
+        "type": "object",
+        "description": "One import of a GitHub branch into a Delivery project's artifacts (#969). files = unchanged_files + imported_files + skipped_files + pending_files, except after a stop, when pending_files is 0 and the rest were not imported. Right after a stop, pending_files can stay above 0 for a short time while the last files are counted. The totals are final once it is 0.",
+        "required": [
+          "id",
+          "repository",
+          "branch",
+          "commit_sha",
+          "state",
+          "reason",
+          "files",
+          "bytes",
+          "unchanged_files",
+          "imported_files",
+          "skipped_files",
+          "pending_files",
+          "pending_bytes",
+          "next_at",
+          "created_at",
+          "listed_at",
+          "started_at",
+          "updated_at",
+          "finished_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "repository": {
+            "type": "string",
+            "description": "owner/name on GitHub."
+          },
+          "branch": {
+            "type": "string"
+          },
+          "commit_sha": {
+            "type": "string",
+            "description": "The commit every file is read from, fixed when the import is created."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "listing",
+              "ready",
+              "running",
+              "paused",
+              "stopped",
+              "done"
+            ],
+            "description": "listing counts the files, ready waits for a person to start it, running stores them, paused needs a person to continue it. stopped and done are final."
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it is waiting (github_rate_limit, space_reserved, or a paused reason while it is being retried), paused (allowance_full, repository_disconnected, repository_moved, token_rejected, access_lost, github_unavailable, storage_unavailable, starter_left) or stopped (by_person, expired, too_many_files, tree_unreadable, repository_changed, commit_gone)."
+          },
+          "files": {
+            "type": "integer",
+            "description": "Files listed so far."
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "unchanged_files": {
+            "type": "integer",
+            "description": "Already stored, so not imported again."
+          },
+          "imported_files": {
+            "type": "integer"
+          },
+          "skipped_files": {
+            "type": "integer"
+          },
+          "pending_files": {
+            "type": "integer",
+            "description": "Still to import."
+          },
+          "pending_bytes": {
+            "type": "integer"
+          },
+          "next_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When a waiting import goes on."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "listed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When a person started it, moved later by any time it was paused since."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "ProjectArtifactImportSkipped": {
+        "type": "object",
+        "required": [
+          "n",
+          "path",
+          "byte_size",
+          "reason"
+        ],
+        "properties": {
+          "n": {
+            "type": "integer",
+            "description": "The file's position in the listing."
+          },
+          "path": {
+            "type": "string",
+            "description": "For display: credential-shaped text is redacted, control and invisible characters are escaped and it is cut at 512 characters."
+          },
+          "byte_size": {
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "too_large",
+              "empty",
+              "symlink",
+              "submodule",
+              "bad_path",
+              "path_taken",
+              "secret_file",
+              "credential_path",
+              "credential",
+              "lfs_pointer",
+              "gone",
+              "failed"
+            ],
+            "description": "Why the file was not imported. secret_file: its name is one used for keys and passwords (.env, .env.*, *.pem, *.key, *.p12, *.pfx, id_rsa*, id_ed25519*), which repository sync never reads either. credential_path and credential: a credential in the path or the text. failed: it could not be read from GitHub in three tries."
+          }
+        }
+      },
       "ProjectArtifactList": {
         "type": "object",
         "required": [
@@ -66063,6 +66222,86 @@
         }
       }
     },
+    "/admin/api/projects/{project_id}/repos/{repo_id}/branches": {
+      "get": {
+        "operationId": "listProjectRepoBranches",
+        "summary": "List a connected repository's branches",
+        "description": "100 branches a page, read from GitHub with the connection's own credential. main is on the first page when it exists. Only names made of letters, numbers, dots, dashes, underscores and slashes are listed, so a page can hold fewer than 100. Workspace owners and admins only; agents and API keys are refused.",
+        "tags": [
+          "Projects"
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "repo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The connection's id, from GET /admin/api/projects/{project_id}/repos."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "branches",
+                    "more"
+                  ],
+                  "properties": {
+                    "branches": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "more": {
+                      "type": "boolean",
+                      "description": "There is another page."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Not a person (code agent_not_permitted), or not a workspace owner or admin"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "502": {
+            "description": "GitHub refused the connection or did not answer"
+          }
+        }
+      }
+    },
     "/admin/api/projects/{project_id}/repos/{repo_id}/dependabot-agents": {
       "get": {
         "operationId": "getProjectRepoDependabotAgents",
@@ -70040,7 +70279,7 @@
       "post": {
         "operationId": "addProjectArtifact",
         "summary": "Store an artifact",
-        "description": "Stores a generated file of up to 25 MB in a Delivery project (#967). Send the raw bytes as the body with ?path=, or JSON {path, text} or {path, content_base64} within the 1 MiB request limit. path is relative, with / between folders, no . or .. parts and no control characters. The type is decided from the name and the bytes; the request's Content-Type is ignored, and a file that is not what its name says is kept as a download. The same bytes at the same path answer 200 with duplicate: true; different bytes become a new version and the earlier one is kept. A text file that holds a credential-shaped value is refused with 400 (code credential_found). Artifacts are permanent: no retention applies, and when the plan's allowance is full a new file is refused with 403 (code artifact_allowance_full) and nothing is removed. Needs write in the project; agents and API keys may add.",
+        "description": "Stores a generated file of up to 25 MB in a Delivery project (#967). Send the raw bytes as the body with ?path=, or JSON {path, text} or {path, content_base64} within the 1 MiB request limit. path is relative, with / between folders, no . or .. parts and no control characters. The type is decided from the name and the bytes; the request's Content-Type is ignored, and a file that is not what its name says is kept as a download. The same bytes at the same path answer 200 with duplicate: true; different bytes become a new version and the earlier one is kept. A text file that holds a credential-shaped value is refused with 400 (code credential_found), and so is one in the path or in the details sent with the file; where says which: content, path or details. Artifacts are permanent: no retention applies, and when the plan's allowance is full a new file is refused with 403 (code artifact_allowance_full) and nothing is removed. Needs write in the project; agents and API keys may add.",
         "tags": [
           "Projects"
         ],
@@ -70193,6 +70432,446 @@
           },
           "503": {
             "description": "Artifact storage is not configured"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/artifacts/imports": {
+      "get": {
+        "operationId": "listProjectArtifactImports",
+        "summary": "List branch imports",
+        "description": "The project's 10 newest imports of a GitHub branch into its artifacts (#969), newest first, with the space used against the plan's allowance.",
+        "tags": [
+          "Projects"
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "note",
+                    "imports",
+                    "usage"
+                  ],
+                  "properties": {
+                    "note": {
+                      "type": "string"
+                    },
+                    "imports": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ProjectArtifactImport"
+                      }
+                    },
+                    "usage": {
+                      "type": "object",
+                      "description": "Bytes of artifacts, every version counted.",
+                      "required": [
+                        "used_bytes",
+                        "project_bytes",
+                        "limit_bytes",
+                        "max_file_bytes"
+                      ],
+                      "properties": {
+                        "used_bytes": {
+                          "type": "integer"
+                        },
+                        "project_bytes": {
+                          "type": "integer"
+                        },
+                        "limit_bytes": {
+                          "type": "integer"
+                        },
+                        "max_file_bytes": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "Not a Delivery project (code delivery_project_required)"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createProjectArtifactImport",
+        "summary": "Count the files of a branch to import",
+        "description": "Creates an import of one branch of a connected GitHub repository, at its current commit, and starts counting its files. Nothing is stored until a person starts it. The repository's .hookieignore applies to repository sync, not to imports. Workspace owners and admins only; agents and API keys are refused. One import may be active in a workspace, of at most 100,000 files, and 10 may be created in 24 hours, also when their project was deleted since.",
+        "tags": [
+          "Projects"
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "repo_id",
+                  "branch"
+                ],
+                "properties": {
+                  "repo_id": {
+                    "type": "string",
+                    "description": "A repository connected to this project."
+                  },
+                  "branch": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "pattern": "^[A-Za-z0-9._/-]+$",
+                    "description": "A branch named with letters, numbers, dots, dashes, underscores and slashes."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Created; its files are being counted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "import"
+                  ],
+                  "properties": {
+                    "import": {
+                      "$ref": "#/components/schemas/ProjectArtifactImport"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, a branch name Hookie cannot import, or the repository has no such branch"
+          },
+          "403": {
+            "description": "Not a person (code agent_not_permitted), or not a workspace owner or admin"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "Not a Delivery project (code delivery_project_required), another import is active in the workspace (import_active), the last one is still finishing (import_finishing), or the repository connection needs attention (repository_moved, repository_changed, token_rejected, access_lost)"
+          },
+          "429": {
+            "description": "10 imports were created in the last 24 hours (code import_daily_limit)"
+          },
+          "502": {
+            "description": "GitHub did not answer (code github_unavailable)"
+          },
+          "503": {
+            "description": "GitHub's request limit is used up (code github_rate_limit)"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/artifacts/imports/{import_id}": {
+      "get": {
+        "operationId": "getProjectArtifactImport",
+        "summary": "Get a branch import",
+        "description": "One import's progress.",
+        "tags": [
+          "Projects"
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "import_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The import's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "note",
+                    "import"
+                  ],
+                  "properties": {
+                    "note": {
+                      "type": "string"
+                    },
+                    "import": {
+                      "$ref": "#/components/schemas/ProjectArtifactImport"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "Not a Delivery project (code delivery_project_required)"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/artifacts/imports/{import_id}/skipped": {
+      "get": {
+        "operationId": "listProjectArtifactImportSkipped",
+        "summary": "List the files an import skipped",
+        "description": "Each file that was not imported, and why, in listing order. The list of an older import is cleared once a newer one has counted its files: total is then 0 while skipped_files keeps the count.",
+        "tags": [
+          "Projects"
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "import_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The import's id."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "note",
+                    "skipped",
+                    "total",
+                    "limit",
+                    "offset"
+                  ],
+                  "properties": {
+                    "note": {
+                      "type": "string"
+                    },
+                    "skipped": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ProjectArtifactImportSkipped"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "limit": {
+                      "type": "integer"
+                    },
+                    "offset": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "Not a Delivery project (code delivery_project_required)"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/artifacts/imports/{import_id}/start": {
+      "post": {
+        "operationId": "startProjectArtifactImport",
+        "summary": "Start or continue a branch import",
+        "description": "Starts a ready import, or continues a paused one, under the caller's name. Workspace owners and admins only; agents and API keys are refused.",
+        "tags": [
+          "Projects"
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "import_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The import's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "import"
+                  ],
+                  "properties": {
+                    "import": {
+                      "$ref": "#/components/schemas/ProjectArtifactImport"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a person (code agent_not_permitted), or not a workspace owner or admin"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "Not a Delivery project (code delivery_project_required), or the import is not ready or paused (import_not_startable)"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/artifacts/imports/{import_id}/stop": {
+      "post": {
+        "operationId": "stopProjectArtifactImport",
+        "summary": "Stop a branch import",
+        "description": "Stops an import for good. Files already imported stay. A person with write access only: agents and API keys are refused.",
+        "tags": [
+          "Projects"
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "import_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The import's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "import"
+                  ],
+                  "properties": {
+                    "import": {
+                      "$ref": "#/components/schemas/ProjectArtifactImport"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a person (code agent_not_permitted), or no write access to the project"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "Not a Delivery project (code delivery_project_required), or the import has already ended (import_ended)"
           }
         }
       }

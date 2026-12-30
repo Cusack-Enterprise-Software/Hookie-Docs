@@ -10,11 +10,63 @@ A Delivery project has an **Artifacts** page for the files your agents and peopl
 
 - **From an agent.** An agent with write access uses the `save_project_artifact` tool. Ask it to save its screenshots or report to this project. It can say which commit, issue or run a file came from.
 - **From the console.** Open **Artifacts** in the project, choose files, and optionally name a folder. Each file can be up to 25 MB.
+- **From a terminal or a CI job.** Push a whole folder with [`hookie artifacts push`](#push-a-folder-from-the-cli).
+- **From a Git branch.** [Import a branch](#import-a-branch) of a connected repository.
 - **From the API.** Send the file to `POST /admin/api/projects/{project_id}/artifacts`.
 
 Use one folder per piece of work, such as an issue number. Saving a file with the same folder and name adds a **new version**, and the earlier one stays. Saving identical content again changes nothing.
 
 Hookie refuses a text file that contains a credential.
+
+## Push a folder from the CLI
+
+```bash
+hookie artifacts push ./screenshots --project api --to screenshots/issue-42 --dry-run
+hookie artifacts push ./screenshots --project api --to screenshots/issue-42
+```
+
+The command uploads every file under the folder and keeps the folders inside it. It needs [CLI](/cli) 0.11.0 or later and a connection with write access. `--dry-run` lists the files and their total size without sending anything.
+
+Run it again after an interruption or after each build. Files already stored with the same content are skipped, and a changed file becomes a new version.
+
+| Flag | What it does |
+| --- | --- |
+| `--to` | Put the files under this folder of the project |
+| `--commit`, `--issue`, `--source-url` | Save where the files came from |
+| `--hidden` | Include files and folders whose name starts with a dot |
+| `--dry-run` | List what would be uploaded, without uploading |
+
+Symbolic links are not followed. `.git` and files named like keys and passwords, such as `.env` and `*.pem`, are never uploaded.
+
+A file Hookie refuses does not stop the others. It is listed with the reason, and the command exits with code 5. A full allowance also exits with 5. Code 6 means Hookie could not be reached, and 130 means you interrupted it.
+
+<Note>
+  Run `hookie --version` first. If npm gives you an older version, install the current one from Hookie with `npm i -g https://app.hookie.ai/cli/hookie-cli.tgz`.
+</Note>
+
+## Import a branch
+
+If a repository keeps generated files on a separate branch, you can copy that branch into the project. A workspace owner or admin can import, once the repository is [connected](/repository-sync).
+
+<Steps>
+  <Step title="Choose the branch">
+    Open **Artifacts**, click **Import a branch**, then pick a repository and a branch.
+  </Step>
+  <Step title="Check the count">
+    Hookie counts the files and shows how many there are, how much space they need and about how long the import takes. Nothing is stored yet.
+  </Step>
+  <Step title="Start the import">
+    Click **Start import**. It runs in the background, so you can leave the page.
+  </Step>
+</Steps>
+
+GitHub limits how fast files can be read, so allow about an hour for every 4,000 files. One import can hold up to 100,000 files, and a workspace imports one branch at a time.
+
+If something gets in the way, such as full storage or a disconnected repository, the import pauses and says what to do. You can stop it at any time. Files already imported stay.
+
+**What is skipped.** Each skipped file is listed with its reason. Hookie skips files over 25 MB, empty files, Git LFS files, key and password files such as `.env`, and files that look like they hold a credential. Your `.hookieignore` file applies to repository sync, not to imports.
+
+**Importing again.** Only new or changed files are added. Files you removed from **Artifacts** are imported again. Files deleted from the branch stay in Hookie.
 
 ## View files
 
