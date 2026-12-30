@@ -84,6 +84,8 @@ On a new branch, use [code context](/project-context#code-context) to look up gu
 
 As agents work they record decisions with `record_decision` and leave a hand-off note as a thread summary, so the next agent in any tool starts from it. When a pull request merges, its description and review comments are read and proposed as memories, following the project's capture setting.
 
+To keep the screenshots and reports agents generate, have them save to the project's [Artifacts](/artifacts) page. When a check fails on a pull request, you can send it to an agent team with a [failed-check handoff](/failed-check-handoffs).
+
 ## 8. Keep a person in the loop
 
 Workflows can pause for a person's approval, and two templates are made for Delivery projects: **CI red on an agent branch** sends a diagnosis back to the coding agent once someone approves, and **Incident after a deploy** builds a context pack and calls your rollback hook only after approval. A connected agent or API key can never approve. See [Delivery workflow templates](/delivery-workflow-templates).

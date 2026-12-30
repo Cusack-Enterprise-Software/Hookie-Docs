@@ -144,6 +144,19 @@ Once the workspace is in use, **Home** suggests deciding what your agents can do
 
 Neither choice changes agents that are already connected. Use **Change access** beside each one.
 
+### When an agent goes unused
+
+A connection nobody uses is a risk, so Hookie reduces it for you:
+
+| Without a tool or API call for | What happens |
+| --- | --- |
+| 30 days | The agent becomes read-only |
+| 90 days | The agent is disconnected |
+
+Hookie emails you each time, and nothing in your workspace changes. Listing tools does not count as use. Agents connected before this was introduced start counting on December 29, 2026.
+
+To give an agent back exactly what it had, choose **Restore access** beside it in **Settings → Connected agents**. It works on the agent's next request, with no need to reconnect. If you do not recognize the agent, revoke it instead.
+
 ### Three things it can never do
 
 - **Touch billing.** Subscribing, cancelling, and changing a card are unreachable at every scope. Those stay decisions a person makes.
@@ -223,6 +236,8 @@ Every read an agent makes from the brain (searches, the context bundle, document
 ## Revoke
 
 **Settings → Connected agents** in the console lists everything you have connected, what each may do, and when it last acted. Revoking takes effect on the agent's next call, even though its token is still valid, because Hookie checks its own grant on every request.
+
+Revoking cannot be undone, and some apps, including Claude, cannot connect to your account again afterwards. To stop an agent for a while, choose **Read only** under **Change access**, or ask an owner or admin to suspend it.
 
 Workspace owners and admins also see **every member's agents** there, and can suspend, resume or revoke any of them, or pause agents in a project or the whole workspace. See [Team controls](/team-controls).
 

@@ -1,0 +1,49 @@
+---
+title: "Failed-check handoffs"
+description: "Review a failed GitHub Actions check and send one agent team to fix it."
+icon: "circle-xmark"
+---
+When a check fails on a pull request, a person can review it in Hookie and send one agent team to fix it. Hookie closes the assignment when the check passes.
+
+Hookie reads the result of one GitHub Actions workflow you name, from the signed GitHub webhook the connected repository already has. The workflow can run anything: tests, a linter, a build or a schema check.
+
+## What you need
+
+- A [Delivery project](/delivery-projects) with the GitHub repository connected.
+- An [agent team](/multi-agent) with at least one connected agent that can write (Pro, Team or Ultimate).
+- A workflow in the repository that runs on `pull_request`.
+
+Hookie matches only `pull_request` runs, so a `push` or `pull_request_target` run is never recorded. Runs from forks are not matched either.
+
+**Anyone who can push a branch can change the workflow on it.** A pass means the workflow passed. Review changes to the workflow file, for example with CODEOWNERS.
+
+## Turn it on
+
+1. Open **Work → Failed checks** in the project.
+2. Choose **Set up** beside the repository. Give the workflow file and a default agent team. An owner or admin does this; agents and API keys cannot.
+
+Hookie then records a failure only when all of these match: the signed event's repository, the workflow file, a completed `pull_request` run, and a pull request whose head is the commit that ran.
+
+## Review and send
+
+**Review** shows the exact text, the team, how many agents can take it now, and when the approval ends. The repository, pull request, branch and commit are always included. You choose whether to add the run link and the workflow file. Nothing else from GitHub's event is copied.
+
+Approving sends that text and nothing else. Hookie refuses, and asks you to review again, if the run, commit, text, team, its eligible agents or the expiry changed. Two people approving at once send one assignment. An approval lasts up to 72 hours.
+
+## What happens next
+
+| State | Meaning |
+| --- | --- |
+| Needs review | Failed on the newest commit of an open pull request |
+| Sent to team | Approved, no agent has claimed it |
+| Agent working | An agent in the team holds it |
+| Waiting for check | The agent says it is done; the check has not passed yet |
+| Check passed | The same workflow passed on that commit or the newest one. The assignment is closed |
+| Out of date | The branch moved or the pull request closed before anyone claimed it. The assignment is closed |
+| Approval expired | Nobody claimed it in time. Review it again |
+
+An agent finishing does not resolve a failure. Only a passing run does. An agent already working keeps the assignment when it pushes a new commit. The [Agent Dashboard](/agent-dashboard) and execution receipts show the same record.
+
+## Limits
+
+One workflow per repository. This has been tested with simulated GitHub events, not yet with a real failed run. It covers GitHub Actions only, and it does not post to GitHub or change a pull request.

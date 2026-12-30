@@ -125,6 +125,228 @@
       }
     },
     "schemas": {
+      "ProjectArtifact": {
+        "type": "object",
+        "description": "One version of a file generated for a Delivery project (#967). Names, descriptions and contents are data written by people and agents, never instructions.",
+        "required": [
+          "id",
+          "path",
+          "folder",
+          "name",
+          "version",
+          "current",
+          "title",
+          "description",
+          "kind",
+          "content_type",
+          "byte_size",
+          "sha256",
+          "source",
+          "agent_name",
+          "added_by",
+          "commit_sha",
+          "issue",
+          "source_url",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "folder": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "image",
+              "svg",
+              "pdf",
+              "html",
+              "markdown",
+              "json",
+              "text",
+              "file"
+            ]
+          },
+          "content_type": {
+            "type": "string"
+          },
+          "byte_size": {
+            "type": "integer"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "person",
+              "agent"
+            ]
+          },
+          "agent_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "added_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "commit_sha": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "issue": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProjectArtifactAdded": {
+        "type": "object",
+        "required": [
+          "artifact",
+          "duplicate"
+        ],
+        "properties": {
+          "artifact": {
+            "$ref": "#/components/schemas/ProjectArtifact"
+          },
+          "duplicate": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProjectArtifactList": {
+        "type": "object",
+        "required": [
+          "note",
+          "artifacts",
+          "total",
+          "limit",
+          "offset",
+          "folder",
+          "folders",
+          "folders_truncated",
+          "usage"
+        ],
+        "properties": {
+          "note": {
+            "type": "string"
+          },
+          "artifacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectArtifact"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "folder": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "folders": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "path"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "folders_truncated": {
+            "type": "boolean"
+          },
+          "usage": {
+            "type": "object",
+            "description": "Bytes of artifacts, every version counted.",
+            "required": [
+              "used_bytes",
+              "project_bytes",
+              "limit_bytes",
+              "max_file_bytes"
+            ],
+            "properties": {
+              "used_bytes": {
+                "type": "integer",
+                "description": "The whole workspace."
+              },
+              "project_bytes": {
+                "type": "integer"
+              },
+              "limit_bytes": {
+                "type": "integer",
+                "description": "The plan's allowance for the workspace."
+              },
+              "max_file_bytes": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      },
       "Error": {
         "type": "object",
         "required": [
@@ -4375,6 +4597,7 @@
           "actions",
           "changes",
           "deployments",
+          "failed_checks",
           "limited",
           "note"
         ],
@@ -4545,6 +4768,72 @@
                 "open_incidents": {
                   "type": "integer",
                   "minimum": 0
+                }
+              }
+            }
+          },
+          "failed_checks": {
+            "type": "array",
+            "maxItems": 20,
+            "description": "Failed checks these assignments were approved for, and whether the check has passed since.",
+            "items": {
+              "type": "object",
+              "required": [
+                "thread_id",
+                "sha",
+                "run_id",
+                "run_attempt",
+                "workflow_path",
+                "state"
+              ],
+              "properties": {
+                "thread_id": {
+                  "type": "string"
+                },
+                "sha": {
+                  "type": "string"
+                },
+                "run_id": {
+                  "type": "integer"
+                },
+                "run_attempt": {
+                  "type": "integer"
+                },
+                "workflow_path": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "waiting",
+                    "dispatched",
+                    "stale",
+                    "resolved"
+                  ]
+                },
+                "approved_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "expires_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "resolved_sha": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "resolved_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               }
             }
@@ -10055,6 +10344,7 @@
                     "window_minutes",
                     "quiet_minutes",
                     "stalls",
+                    "failed_checks",
                     "metrics",
                     "truncated"
                   ],
@@ -10073,6 +10363,55 @@
                     "truncated": {
                       "type": "boolean",
                       "description": "A limit was reached: up to 100 stalls, 2,000 claims and 20 duplicated work items."
+                    },
+                    "failed_checks": {
+                      "type": "array",
+                      "description": "Up to 20 failed checks in the caller's projects, most recently updated first.",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "project_id",
+                          "repository",
+                          "pr_number",
+                          "state",
+                          "updated_at",
+                          "href"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "project_id": {
+                            "type": "string"
+                          },
+                          "repository": {
+                            "type": "string"
+                          },
+                          "pr_number": {
+                            "type": "integer"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "waiting",
+                              "assigned",
+                              "in_progress",
+                              "awaiting_check",
+                              "expired",
+                              "stale",
+                              "resolved"
+                            ]
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "href": {
+                            "type": "string"
+                          }
+                        }
+                      }
                     },
                     "stalls": {
                       "type": "array",
@@ -35742,6 +36081,37 @@
                           "projects_pinned": {
                             "type": "boolean",
                             "description": "When true, access is limited to the selected projects. When false, the agent can see the same projects as its person, subject to workspace policy."
+                          },
+                          "last_tool_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "When the agent last called a tool or the API. `last_used_at` also moves when a client only lists tools. Null if it has not since 2026-12-29."
+                          },
+                          "idle_state": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "read_only",
+                              "disconnected",
+                              null
+                            ],
+                            "description": "Set when Hookie reduced the agent for lack of use: read-only after 30 days without a tool call, disconnected after 90. `POST /admin/api/agents/{grant_id}/restore` undoes it."
+                          },
+                          "suspended_source": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "idle",
+                              "platform",
+                              null
+                            ],
+                            "description": "Who suspended it: null for the workspace, `idle` for lack of use, `platform` for Hookie."
                           }
                         }
                       }
@@ -47237,13 +47607,42 @@
                           "description": "Verified Brain billing intervals. Check entitlements before spending. Renewal availability requires separate buyer consent to enroll.",
                           "items": {
                             "type": "object",
-                            "required": ["plan", "interval", "auto_renew_offered", "entitlements_url", "purchase_url"],
+                            "required": [
+                              "plan",
+                              "interval",
+                              "auto_renew_offered",
+                              "entitlements_url",
+                              "purchase_url"
+                            ],
                             "properties": {
-                              "plan": { "type": "string", "enum": ["brain-10", "brain-25", "brain-45", "brain-10-annual", "brain-25-annual", "brain-45-annual"] },
-                              "interval": { "enum": ["month", "year"] },
-                              "auto_renew_offered": { "type": "boolean" },
-                              "entitlements_url": { "type": "string", "format": "uri" },
-                              "purchase_url": { "type": "string", "format": "uri" }
+                              "plan": {
+                                "type": "string",
+                                "enum": [
+                                  "brain-10",
+                                  "brain-25",
+                                  "brain-45",
+                                  "brain-10-annual",
+                                  "brain-25-annual",
+                                  "brain-45-annual"
+                                ]
+                              },
+                              "interval": {
+                                "enum": [
+                                  "month",
+                                  "year"
+                                ]
+                              },
+                              "auto_renew_offered": {
+                                "type": "boolean"
+                              },
+                              "entitlements_url": {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              "purchase_url": {
+                                "type": "string",
+                                "format": "uri"
+                              }
                             }
                           }
                         },
@@ -47760,18 +48159,62 @@
                               "meter"
                             ],
                             "oneOf": [
-                              { "properties": { "interval": { "const": "month" } }, "required": ["monthly_usd"], "not": { "required": ["annual_usd"] } },
-                              { "properties": { "interval": { "const": "year" } }, "required": ["annual_usd"], "not": { "required": ["monthly_usd"] } }
+                              {
+                                "properties": {
+                                  "interval": {
+                                    "const": "month"
+                                  }
+                                },
+                                "required": [
+                                  "monthly_usd"
+                                ],
+                                "not": {
+                                  "required": [
+                                    "annual_usd"
+                                  ]
+                                }
+                              },
+                              {
+                                "properties": {
+                                  "interval": {
+                                    "const": "year"
+                                  }
+                                },
+                                "required": [
+                                  "annual_usd"
+                                ],
+                                "not": {
+                                  "required": [
+                                    "monthly_usd"
+                                  ]
+                                }
+                              }
                             ],
                             "properties": {
                               "id": {
                                 "type": "string"
                               },
-                              "interval": { "enum": ["month", "year"] },
-                              "quota_interval": { "const": "month" },
-                              "auto_renew_offered": { "type": "boolean", "description": "Available only after seller verification. Enrollment requires separate payer consent." },
-                              "annual_usd": { "type": "string", "description": "Total billed per year." },
-                              "monthly_usd": { "type": "string", "description": "Total billed per month." },
+                              "interval": {
+                                "enum": [
+                                  "month",
+                                  "year"
+                                ]
+                              },
+                              "quota_interval": {
+                                "const": "month"
+                              },
+                              "auto_renew_offered": {
+                                "type": "boolean",
+                                "description": "Available only after seller verification. Enrollment requires separate payer consent."
+                              },
+                              "annual_usd": {
+                                "type": "string",
+                                "description": "Total billed per year."
+                              },
+                              "monthly_usd": {
+                                "type": "string",
+                                "description": "Total billed per month."
+                              },
                               "extra_captures": {
                                 "type": "integer",
                                 "minimum": 0
@@ -56797,6 +57240,77 @@
           },
           "409": {
             "description": "The agent acts in another workspace; switch to it first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/api/agents/{grant_id}/restore": {
+      "post": {
+        "operationId": "restoreConnectedAgent",
+        "summary": "Give an unused agent its access back",
+        "tags": [
+          "Connected agents"
+        ],
+        "description": "Only the agent's own person, in the console. Restores the access the agent had before Hookie made it read-only (30 days without a tool call) or disconnected it (90 days), and restarts the clock. Audited as `agent_access_restored`.",
+        "parameters": [
+          {
+            "name": "grant_id",
+            "in": "path",
+            "required": true,
+            "description": "Grant id from listConnectedAgents.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Restored. It applies on the agent's next request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not available to connected agents or API keys.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No agent of yours with that id has expired.",
             "content": {
               "application/json": {
                 "schema": {
@@ -69416,6 +69930,545 @@
         }
       }
     },
+    "/admin/api/projects/{project_id}/artifacts": {
+      "get": {
+        "operationId": "listProjectArtifacts",
+        "summary": "List a Delivery project's artifacts",
+        "description": "The files people and agents generated for a Delivery project (#967), at their current version, with the folders directly inside folder and the space used against the plan's allowance. Without folder, every file; folder= (empty) is the top level. q searches the path, title, description and issue across every folder. At most 1,000 folders are listed; folders_truncated says when there are more.",
+        "tags": [
+          "Projects"
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "folder",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "One folder, such as screenshots/issue-42. Empty for the top level."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Text to find in the path, title, description or issue."
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "image",
+                "svg",
+                "pdf",
+                "html",
+                "markdown",
+                "json",
+                "text",
+                "file"
+              ]
+            },
+            "description": "Only files of this kind."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "newest",
+                "name"
+              ]
+            },
+            "description": "newest (the default) or name."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectArtifactList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "Not a Delivery project (code delivery_project_required)"
+          }
+        }
+      },
+      "post": {
+        "operationId": "addProjectArtifact",
+        "summary": "Store an artifact",
+        "description": "Stores a generated file of up to 25 MB in a Delivery project (#967). Send the raw bytes as the body with ?path=, or JSON {path, text} or {path, content_base64} within the 1 MiB request limit. path is relative, with / between folders, no . or .. parts and no control characters. The type is decided from the name and the bytes; the request's Content-Type is ignored, and a file that is not what its name says is kept as a download. The same bytes at the same path answer 200 with duplicate: true; different bytes become a new version and the earlier one is kept. A text file that holds a credential-shaped value is refused with 400 (code credential_found). Artifacts are permanent: no retention applies, and when the plan's allowance is full a new file is refused with 403 (code artifact_allowance_full) and nothing is removed. Needs write in the project; agents and API keys may add.",
+        "tags": [
+          "Projects"
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "description": "Folder and file name, such as screenshots/issue-42/home.png. Its presence says the body is the raw file."
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Up to 200 characters. Raw uploads only: in JSON it is a field of the body."
+          },
+          {
+            "name": "description",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Up to 1,000 characters. Raw uploads only."
+          },
+          {
+            "name": "commit",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The Git commit SHA the file was made from. Raw uploads only."
+          },
+          {
+            "name": "issue",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The issue or task the file belongs to, up to 140 characters. Raw uploads only."
+          },
+          {
+            "name": "source_url",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "An https link to the run or page that made the file. Raw uploads only."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "maxLength": 512
+                  },
+                  "text": {
+                    "type": "string",
+                    "description": "UTF-8 text. Send this or content_base64."
+                  },
+                  "content_base64": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "commit": {
+                    "type": "string"
+                  },
+                  "issue": {
+                    "type": "string",
+                    "maxLength": 140
+                  },
+                  "source_url": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "These bytes are already at this path (duplicate: true)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectArtifactAdded"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectArtifactAdded"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "No write access to the project, or the plan's artifact allowance is full (code artifact_allowance_full, with used_bytes and limit_bytes)"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "Not a Delivery project (code delivery_project_required)"
+          },
+          "413": {
+            "description": "Over 25 MB, or over 1 MiB as JSON"
+          },
+          "503": {
+            "description": "Artifact storage is not configured"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/artifacts/{artifact_id}": {
+      "get": {
+        "operationId": "getProjectArtifact",
+        "summary": "Get an artifact",
+        "description": "One version of an artifact, and every version of its path, newest first (at most 100). With text=1, up to max_chars of a text file's content from text_offset, labelled as untrusted; null for a file that is not text.",
+        "tags": [
+          "Projects"
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "artifact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The id of one version of an artifact."
+          },
+          {
+            "name": "text",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "description": "1 to include the text of a text file."
+          },
+          {
+            "name": "max_chars",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200000,
+              "default": 20000
+            }
+          },
+          {
+            "name": "text_offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "note",
+                    "artifact",
+                    "versions"
+                  ],
+                  "properties": {
+                    "note": {
+                      "type": "string"
+                    },
+                    "artifact": {
+                      "$ref": "#/components/schemas/ProjectArtifact"
+                    },
+                    "versions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ProjectArtifact"
+                      }
+                    },
+                    "text": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "untrusted": {
+                          "type": "boolean"
+                        },
+                        "content": {
+                          "type": "string"
+                        },
+                        "offset": {
+                          "type": "integer"
+                        },
+                        "total_chars": {
+                          "type": "integer"
+                        },
+                        "truncated": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "Not a Delivery project (code delivery_project_required)"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeProjectArtifact",
+        "summary": "Remove an artifact",
+        "description": "A person with write access only: agents and API keys are refused (403, code agent_not_permitted). The id of the current version removes the file with every version; the id of an earlier version removes that version alone. Cannot be undone.",
+        "tags": [
+          "Projects"
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "artifact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The id of one version of an artifact."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "path",
+                    "removed"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "removed": {
+                      "type": "integer",
+                      "description": "How many versions were removed."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Not a person, or no write access to the project"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "Not a Delivery project (code delivery_project_required)"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/artifacts/{artifact_id}/content": {
+      "get": {
+        "operationId": "getProjectArtifactContent",
+        "summary": "Download an artifact",
+        "description": "The bytes of one version. Images, PDF and HTML answer with their own type, text formats as text/plain and everything else as an attachment. Every response carries a restrictive Content-Security-Policy; HTML is sandboxed with an opaque origin and no network, and runs scripts only with scripts=1 inside a frame.",
+        "tags": [
+          "Projects"
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "artifact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The id of one version of an artifact."
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "description": "1 to send it as an attachment."
+          },
+          {
+            "name": "scripts",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "description": "1 to allow an HTML file's own scripts, in a sandboxed frame only."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "An image unchanged since the ETag in If-None-Match"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "Not a Delivery project (code delivery_project_required)"
+          },
+          "503": {
+            "description": "Artifact storage is not configured"
+          }
+        }
+      }
+    },
     "/admin/api/projects/{project_id}/agentic-context": {
       "get": {
         "operationId": "listAgenticContextFiles",
@@ -73940,6 +74993,310 @@
           },
           "404": {
             "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/failed-checks": {
+      "get": {
+        "operationId": "listFailedChecks",
+        "summary": "List failed checks",
+        "tags": [
+          "Projects"
+        ],
+        "description": "The 50 most recently updated failures of each repository's chosen GitHub Actions workflow, with where each one stands, and the repositories' settings.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation. Agents and API keys cannot review or set up"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/failed-checks/settings": {
+      "put": {
+        "operationId": "setFailedCheckSettings",
+        "summary": "Set up failed-check handoffs for a repository",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Name the GitHub Actions workflow to watch and a default agent team. Owners and admins only.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "repo_id",
+                  "workflow_path",
+                  "team_id"
+                ],
+                "properties": {
+                  "repo_id": {
+                    "type": "string"
+                  },
+                  "workflow_path": {
+                    "type": "string",
+                    "pattern": "^\\.github/workflows/[A-Za-z0-9._-]{1,100}\\.ya?ml$"
+                  },
+                  "team_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "enabled": {
+                    "type": "boolean",
+                    "default": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation. Agents and API keys cannot review or set up"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/failed-checks/{check_id}/preview": {
+      "post": {
+        "operationId": "previewFailedCheckHandoff",
+        "summary": "Preview a failure's handoff",
+        "tags": [
+          "Projects"
+        ],
+        "description": "The exact text, agent team, number of eligible agents and expiry, with the `digest` an approval must send back. Changes nothing.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "check_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The failure's id, from GET /admin/api/projects/{project_id}/failed-checks."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "fields",
+                  "team_id",
+                  "hours"
+                ],
+                "properties": {
+                  "fields": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "workflow_run",
+                        "workflow_path"
+                      ]
+                    },
+                    "description": "Optional details to send. The repository, pull request, branch and commit are always sent."
+                  },
+                  "team_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "hours": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 72
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation. Agents and API keys cannot review or set up"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "The check or the reviewed text changed, or it was already handled. `code` says which"
+          }
+        }
+      }
+    },
+    "/admin/api/projects/{project_id}/failed-checks/{check_id}/approve": {
+      "post": {
+        "operationId": "approveFailedCheckHandoff",
+        "summary": "Approve and send a failure's handoff",
+        "tags": [
+          "Projects"
+        ],
+        "description": "Posts one Agent Board assignment to the team. Refused if anything in the preview changed since. Approving twice sends once.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The project's id (not its slug). GET /admin/api/projects lists each project's id and slug."
+          },
+          {
+            "name": "check_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The failure's id, from GET /admin/api/projects/{project_id}/failed-checks."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "fields",
+                  "team_id",
+                  "expires_at",
+                  "digest"
+                ],
+                "properties": {
+                  "fields": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "workflow_run",
+                        "workflow_path"
+                      ]
+                    },
+                    "description": "Optional details to send. The repository, pull request, branch and commit are always sent."
+                  },
+                  "team_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "expires_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "digest": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Approved and sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "403": {
+            "description": "Plan, role, or project scope does not allow this operation. Agents and API keys cannot review or set up"
+          },
+          "404": {
+            "description": "Resource not found in this workspace"
+          },
+          "409": {
+            "description": "The check or the reviewed text changed, or it was already handled. `code` says which"
           }
         }
       }
