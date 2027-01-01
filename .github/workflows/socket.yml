@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   socket:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, hookie-isolated]
     timeout-minutes: 12
     steps:
       - name: Verify Socket's project report and pull request alerts
