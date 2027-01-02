@@ -72252,6 +72252,12 @@
                                 "can_refresh": {
                                   "type": "boolean"
                                 },
+                                "refresh_seq": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991,
+                                  "description": "Newest event a sender can review before refreshing this handoff. Only on a current writable thread page. Send it as expected_seq with refresh."
+                                },
                                 "session_id": {
                                   "type": "string",
                                   "format": "uuid"
@@ -73071,6 +73077,12 @@
                       "thread_id": {
                         "type": "string",
                         "format": "uuid"
+                      },
+                      "expected_seq": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991,
+                        "description": "Use the refresh_seq from the reviewed thread. If another event arrived, refresh fails with HTTP 409 and the original handoff stays in place."
                       },
                       "checkpoint_session_id": {
                         "type": "string",
